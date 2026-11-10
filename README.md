@@ -1,0 +1,51 @@
+# SPTD: Limitation and Fix
+
+Group project for *Advanced Topics in Machine Learning* (MSc in Artificial Intelligence). We reproduce *Selective Prediction via Training Dynamics* (Rabanser et al., TMLR 2025, [arXiv:2205.13532](https://arxiv.org/abs/2205.13532)), identify a limitation, and try to correct it.
+
+**Start here:** [`docs/next_steps.md`](docs/next_steps.md) has the current findings and the task list.
+
+## Repository layout
+
+```
+.
+├── sptd_code/      1. Original code from the paper's authors
+├── notebooks/      2. Our prototyping notebook(s)
+├── experiments/    3. Our new code: analysis scripts, cluster jobs, new methods
+└── docs/           Notes, plan and setup guide
+```
+
+| Folder | Contents |
+|---|---|
+| `sptd_code/` | The authors' code: `main.py`, `models/`, `sc_methods/`, `utils/`, plus their `README.md` and `sptd_synth.ipynb`. We only made the fixes needed to run it, all documented in `docs/reproducibility_notes.md`: the epsilon in the entropy `log` (`main.py:162`), `cat` → `stack` for `preds_val` (`main.py:605`), and saving the true labels (`main.py:669–671`). Running it creates `datasets/`, `results/` and `wandb/` here; these are not in git. |
+| `notebooks/` | `diverse_checkpoint_selection.ipynb`, the diverse checkpoint selection prototype. It reads predictions from `sptd_code/results/` and saves its figure next to itself. |
+| `experiments/analysis/` | `sanity_checks.py`, the control baselines and ties analysis behind `docs/next_steps.md`. It needs only NumPy. |
+| `experiments/slurm/` | `treino2.sh`, the cluster job for the baseline run. |
+| `docs/` | `reproducibility_notes.md` (bugs found and fixed, in Portuguese), `next_steps.md` (findings and plan), `setup_windows.md` (Windows/conda setup). |
+
+## How to run
+
+Install dependencies with `pip install -r sptd_code/requirements.txt`. On Windows, follow `docs/setup_windows.md`.
+
+**Training** (original code). Run from inside `sptd_code/`, because `main.py` uses paths relative to that folder:
+
+```bash
+cd sptd_code
+WANDB_MODE=offline python main.py --sc-method nntd --epochs 100 --dataset cifar10 \
+  --gpu-id 0 --seed 42 --lr 0.01 --weight-decay 0.0001
+```
+
+On the cluster: `cd sptd_code && sbatch ../experiments/slurm/treino2.sh`
+
+**Notebook:** open `notebooks/diverse_checkpoint_selection.ipynb` with the `notebooks/` folder as the working directory, which is the default in Jupyter and VS Code.
+
+**Analysis**, from the repository root:
+
+```bash
+python experiments/analysis/sanity_checks.py
+```
+
+## Conventions
+
+- Keep changes to `sptd_code/` minimal (bug fixes, or extra outputs such as saving softmax scores), and record each one in `docs/reproducibility_notes.md`.
+- New scripts and methods go in `experiments/`, notebooks in `notebooks/`, and notes in `docs/`.
+- Run outputs stay in `sptd_code/results/`, which is not in git. Commit only small figures and tables.

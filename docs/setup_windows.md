@@ -34,7 +34,7 @@ run:
 ## 4. Running the Code
 Due to PowerShell's specific syntax on Windows, the environment variable to disable Weights & Biases cloud syncing (WANDB_MODE) must be declared differently than on Linux.
 
-To run the training locally, use the following command:
+To run the training locally, open the terminal in the `sptd_code/` folder and use the following command:
     ```powershell
     $env:WANDB_MODE="offline"; python main.py --sc-method nntd --epochs 50 --dataset cifar10 --gpu-id 0 --seed 42
 

@@ -1,0 +1,8 @@
+# macOS and zip artefacts
+__MACOSX/
+.DS_Store
+
+# Python and Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/

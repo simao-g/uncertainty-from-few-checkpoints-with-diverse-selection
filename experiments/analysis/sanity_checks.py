@@ -102,11 +102,11 @@ def aurc(labels, predictions, scores):
     return float(trapezoid(1 - accuracy[idx], grid))
 
 
-def exact_aurc(labels, predictions, scores):
-    """Exact AURC: mean selective risk over coverages 1/n, 2/n, ..., 1, with no threshold grid.
+def expected_errors(labels, predictions, scores):
+    """Expected number of errors among the m lowest-score points, for m = 1, ..., n.
 
-    Points are accepted from the lowest score up. Ties count as broken at random, so a tied
-    group contributes its average error rate. Unlike `aurc`, this resolves scores of any size.
+    Points are accepted from the lowest score up. Ties count as broken at random, so a
+    partially accepted tied group contributes its average error rate.
     """
     order = np.argsort(scores, kind="stable")
     errors = (predictions != labels)[order].astype(float)
@@ -115,8 +115,46 @@ def exact_aurc(labels, predictions, scores):
     errors_before = np.concatenate([[0], np.cumsum(group_errors)[:-1]])
     m = np.arange(1, len(scores) + 1)  # number of accepted points
     g = np.searchsorted(start, m - 1, side="right") - 1  # tie group of the m-th accepted point
-    expected_errors = errors_before[g] + (m - start[g]) * group_errors[g] / counts[g]
-    return float(np.mean(expected_errors / m))
+    return errors_before[g] + (m - start[g]) * group_errors[g] / counts[g]
+
+
+def exact_aurc(labels, predictions, scores):
+    """Exact AURC: mean selective risk over coverages 1/n, 2/n, ..., 1, with no threshold grid.
+
+    Unlike `aurc`, this resolves scores of any size. Ties count as broken at random.
+    """
+    errors = expected_errors(labels, predictions, scores)
+    return float(np.mean(errors / np.arange(1, len(scores) + 1)))
+
+
+def paired_bootstrap(labels, pred_a, scores_a, pred_b, scores_b, n_boot=1000, seed=0):
+    """Exact AURC difference A - B with a 95% percentile interval from a paired bootstrap.
+
+    Each resample draws n test points with replacement and recomputes both AURCs on it, so the
+    interval reflects test-set sampling only (not training randomness). Returns the observed
+    difference, the interval bounds, and the share of resamples in which A is better (lower).
+    """
+    rng = np.random.RandomState(seed)
+    n = len(labels)
+    diffs = np.empty(n_boot)
+    for i in range(n_boot):
+        rows = rng.randint(0, n, n)
+        diffs[i] = (exact_aurc(labels[rows], pred_a[rows], scores_a[rows])
+                    - exact_aurc(labels[rows], pred_b[rows], scores_b[rows]))
+    observed = exact_aurc(labels, pred_a, scores_a) - exact_aurc(labels, pred_b, scores_b)
+    low, high = np.percentile(diffs, [2.5, 97.5])
+    return observed, low, high, float(np.mean(diffs < 0))
+
+
+def selective_accuracy(labels, predictions, scores, coverages):
+    """Accuracy on the round(c * n) lowest-score points, for each coverage c (the paper's Table 1 metric).
+
+    Ties count as broken at random, as in `exact_aurc`.
+    """
+    errors = expected_errors(labels, predictions, scores)
+    n = len(scores)
+    accepted = [max(1, int(round(c * n))) for c in coverages]
+    return np.array([1 - errors[m - 1] / m for m in accepted])
 
 
 def select_diverse(a_t, k, warmup_frac=0.1):
@@ -279,6 +317,78 @@ def main():
         print(f"  {name:26s} test AURC={aurc(true_te, final_te, s):.4f}  distinct scores={len(np.unique(s)):5d}  "
               f"score 0 for {zero.mean():6.1%} of test points (= lowest selectable coverage), "
               f"error among them={errors[zero].mean():.3f}")
+
+    # ---- 4. final metrics (task 1.6) ---------------------------------------------------------
+    print("\n=== 4. Final metrics: selective accuracy (%) at fixed coverage, and exact AURC ===")
+    coverages = [1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1]
+    methods = {}
+    if softmax_path.exists():
+        methods["SR, stable form"] = (sr_pred, others.sum(1))
+        methods["SR, 1 - max p (original code)"] = (sr_pred, 1 - softmax_te.max(1))
+    methods[f"SPTD, all {T_te} checkpoints"] = (final_te, sptd_score(preds_te, range(T_te)))
+    methods["SPTD last 3 epochs, k=3"] = (
+        final_te, sptd_score(preds_te, map_indices(list(range(T_val - 4, T_val - 1)), T_val, T_te)))
+    methods["SPTD epochs 10, 17, 24 (post hoc), k=3"] = (
+        final_te, sptd_score(preds_te, map_indices([10, 17, 24], T_val, T_te)))
+    window = (6, 65)  # chosen on validation in notebook section 8d
+    for k in (3, 10):
+        for name, idx in [
+            ("uniform", uniform_notebook(T_val, k)),
+            ("diverse 0.10 (not validated)", select_diverse(a_val, k)),
+            (f"evenly spaced {window[0]}-{window[1]} (validation)",
+             sorted(set(np.round(np.linspace(*window, k)).astype(int).tolist()))),
+        ]:
+            methods[f"SPTD {name}, k={k}"] = (final_te, sptd_score(preds_te, map_indices(idx, T_val, T_te)))
+    header = " ".join(f"{int(c * 100):>6d}%" for c in coverages)
+    print(f"  {'method':44s} {header}  exact AURC")
+    for name, (pred, s) in methods.items():
+        accuracy = selective_accuracy(true_te, pred, s, coverages)
+        print(f"  {name:44s} " + " ".join(f"{100 * a:7.2f}" for a in accuracy) + f"  {exact_aurc(true_te, pred, s):10.4f}")
+
+    # ---- 5. weighting exponent (task 1.7) ----------------------------------------------------
+    print("\n=== 5. Exact AURC by weighting exponent k_w (the paper uses 2 for CIFAR-10; the code defaults to 3) ===")
+    print(f"  {'SPTD selection':44s}" + "".join(f"   k_w={w}" for w in (1, 2, 3)))
+    for name, (pred, _) in methods.items():
+        if not name.startswith("SPTD"):
+            continue
+        idx = None
+        if "all" in name:
+            idx = range(T_te)
+        elif "last 3" in name:
+            idx = map_indices(list(range(T_val - 4, T_val - 1)), T_val, T_te)
+        elif "10, 17, 24" in name:
+            idx = map_indices([10, 17, 24], T_val, T_te)
+        else:
+            k = int(name.rsplit("k=", 1)[1])
+            if "uniform" in name:
+                chosen = uniform_notebook(T_val, k)
+            elif "diverse" in name:
+                chosen = select_diverse(a_val, k)
+            else:
+                chosen = sorted(set(np.round(np.linspace(*window, k)).astype(int).tolist()))
+            idx = map_indices(chosen, T_val, T_te)
+        values = [exact_aurc(true_te, pred, sptd_score(preds_te, idx, w)) for w in (1, 2, 3)]
+        print(f"  {name:44s}" + "".join(f"  {v:7.4f}" for v in values))
+
+    # ---- 6. bootstrap confidence intervals (task 1.8) ----------------------------------------
+    if softmax_path.exists():
+        print("\n=== 6. Exact AURC differences A - B (negative = A better), 95% paired bootstrap intervals ===")
+        win = f"SPTD evenly spaced {window[0]}-{window[1]} (validation)"
+        pairs = [
+            ("mid-training (10,17,24) vs last 3 epochs, k=3", "SPTD epochs 10, 17, 24 (post hoc), k=3",
+             "SPTD last 3 epochs, k=3"),
+            ("mid-training (10,17,24) vs uniform, k=3", "SPTD epochs 10, 17, 24 (post hoc), k=3", "SPTD uniform, k=3"),
+            ("diverse vs uniform, k=3", "SPTD diverse 0.10 (not validated), k=3", "SPTD uniform, k=3"),
+            ("diverse vs uniform, k=10", "SPTD diverse 0.10 (not validated), k=10", "SPTD uniform, k=10"),
+            (f"diverse vs window {window[0]}-{window[1]}, k=3", "SPTD diverse 0.10 (not validated), k=3", f"{win}, k=3"),
+            (f"diverse vs window {window[0]}-{window[1]}, k=10", "SPTD diverse 0.10 (not validated), k=10", f"{win}, k=10"),
+            ("SR (stable) vs diverse, k=10", "SR, stable form", "SPTD diverse 0.10 (not validated), k=10"),
+            (f"SR (stable) vs SPTD all {T_te}", "SR, stable form", f"SPTD, all {T_te} checkpoints"),
+            ("SR (stable) vs SR (original code)", "SR, stable form", "SR, 1 - max p (original code)"),
+        ]
+        for label, a, b in pairs:
+            diff, low, high, share = paired_bootstrap(true_te, *methods[a], *methods[b])
+            print(f"  {label:48s} {diff:+.4f}  [{low:+.4f}, {high:+.4f}]  A better in {share:4.0%} of resamples")
 
 
 if __name__ == "__main__":

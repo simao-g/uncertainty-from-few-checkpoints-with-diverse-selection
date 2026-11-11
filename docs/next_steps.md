@@ -68,7 +68,7 @@ Tasks 1.1–1.8 (see the git history): limitation draft, controls, ties analysis
 ### Phase 2: infrastructure (no training)
 
 - [ ] **2.1** Fix the results-folder collision in `determine_derived_params` (`main.py:76–96`): add the dataset settings and training settings to `args.identifier`, so a new run never reloads an old one (Problem 4).
-- [ ] **2.2** *(Decision pending, section 6)* Record validation predictions every 50 batches, like test, so validation and test checkpoints line up exactly. This makes runs about 20% longer.
+- [ ] **2.2** Record validation predictions every 50 batches, like test, so validation and test checkpoints line up exactly (decided: yes). This makes runs about 20% longer.
 - [ ] **2.3** One SLURM script per dataset and seed in `experiments/slurm/`, with the settings of the seed-42 run.
 - [ ] **2.4** Move the notebook's analysis into a module in `experiments/` that runs on any results folder and aggregates results across seeds and datasets. The notebook then only shows results.
 - [ ] **2.5** Implement rules R0–R6 (section 3) in that module.
@@ -80,7 +80,15 @@ Tasks 1.1–1.8 (see the git history): limitation draft, controls, ties analysis
 - [ ] **3.2** CIFAR-100, seeds 42, 43 and 44.
 - [ ] **3.3** SVHN, seeds 42, 43 and 44.
 
-All runs use 100 epochs and the seed-42 settings: SGD with learning rate 0.01, momentum 0.9 and weight decay 1e-4, the learning rate halved every 25 epochs, and validation without augmentation. `--log-checkpoints` isn't needed. A CIFAR-10 run took about 5 hours; SVHN, with more training images, will take longer.
+All runs use 100 epochs and the seed-42 settings: SGD with learning rate 0.01, momentum 0.9 and weight decay 1e-4, the learning rate halved every 25 epochs, and validation without augmentation. `--log-checkpoints` isn't needed.
+
+**Cluster constraints** (from the cluster README):
+- **Jobs:** students use partition `normal` with QoS `gpu_batch`, batch jobs only. The README says 16 hours per job, but the QoS actually enforces **12 hours** (`sacctmgr`, checked November 2026). Per user: at most **2 GPUs in use at once** (so 2 one-GPU runs in parallel) and at most **10 jobs submitted** at once. There's no GPU-hour quota. The partition has 10 GPUs (2 + 4 L40S, 4 H100).
+- **Run times:** CIFAR-10 and CIFAR-100 about 6 h (5 h before task 2.2); SVHN about 8–10 h, which is close to the 12-hour limit. Before submitting everything, time a 2-epoch run on the cluster to measure the time per epoch, and set `#SBATCH --time=12:00:00`.
+- **Plan:** submit all 9 runs at once (within the 10-job limit); they run 2 at a time, so about 30 hours of wall-clock time in total.
+- **Testing scripts:** partition `fast` (CPU only, 30 min) is for checking that a script starts, not for training.
+- **Disk:** home is limited to 10 GB, so write results to the group space (`/data/01`) with `--base-results-path`.
+- **Datasets:** check `/data/db` for CIFAR-10, CIFAR-100 and SVHN before downloading, and use `--dataset-path`.
 
 ### Phase 4: experiments
 
@@ -121,8 +129,8 @@ Only start this once Phases 2–4 are done on the image datasets.
 
 ## 6. Open decisions
 
-- **Validation granularity (task 2.2):** recommended, at about 20% longer runs.
-- **Seeds:** 3 per dataset (9 runs, about 45+ GPU-hours) or 2 on CIFAR-100 and SVHN. This depends on the cluster's quota and how many jobs can run in parallel.
+- **Validation granularity (task 2.2):** decided, yes.
+- **Seeds:** decided, 3 per dataset (9 runs, about 60–70 GPU-hours, about 30 hours of wall-clock time with 2 runs in parallel). There's no GPU-hour quota. The one risk is SVHN against the 12-hour job limit, which the 2-epoch timing run checks (section 4, Phase 3).
 
 ## References
 

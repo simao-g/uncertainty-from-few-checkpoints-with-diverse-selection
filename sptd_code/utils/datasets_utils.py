@@ -105,7 +105,7 @@ def load_data(args):
             args.dataset_path,
             train=True,
             download=True,
-            transform=train_transform if not args.dp else test_transform,
+            transform=test_transform,  # no augmentation on validation (docs/reproducibility_notes.md, Problem 5)
         )
         train_set, val_set = train_val_split(
             train_set, val_set, args.val_frac, args.dataset
@@ -144,7 +144,7 @@ def load_data(args):
             args.dataset_path,
             train=True,
             download=True,
-            transform=train_transform if not args.dp else test_transform,
+            transform=test_transform,  # no augmentation on validation (docs/reproducibility_notes.md, Problem 5)
         )
         train_set, val_set = train_val_split(
             train_set, val_set, args.val_frac, args.dataset
@@ -189,7 +189,7 @@ def load_data(args):
         val_set = ImageNet(
             args.dataset_path,
             split="train",
-            transform=train_transform if not args.dp else test_transform,
+            transform=test_transform,  # no augmentation on validation (docs/reproducibility_notes.md, Problem 5)
         )
         train_set, val_set = train_val_split(
             train_set, val_set, args.val_frac, args.dataset
@@ -234,7 +234,7 @@ def load_data(args):
             args.dataset_path,
             train=True,
             download=True,
-            transform=train_transform if not args.dp else test_transform,
+            transform=test_transform,  # no augmentation on validation (docs/reproducibility_notes.md, Problem 5)
         )
         train_set, val_set = train_val_split(
             train_set, val_set, args.val_frac, args.dataset
@@ -281,7 +281,7 @@ def load_data(args):
             args.dataset_path,
             train=True,
             download=True,
-            transform=train_transform if not args.dp else test_transform,
+            transform=test_transform,  # no augmentation on validation (docs/reproducibility_notes.md, Problem 5)
         )
         train_set, val_set = train_val_split(
             train_set, val_set, args.val_frac, args.dataset
@@ -322,7 +322,7 @@ def load_data(args):
             args.dataset_path,
             split="train",
             download=True,
-            transform=train_transform if not args.dp else test_transform,
+            transform=test_transform,  # no augmentation on validation (docs/reproducibility_notes.md, Problem 5)
         )
         train_set, val_set = train_val_split(
             train_set, val_set, args.val_frac, args.dataset
@@ -373,7 +373,7 @@ def load_data(args):
             args.dataset_path,
             split="train",
             download=True,
-            transform=train_transform if not args.dp else test_transform,
+            transform=test_transform,  # no augmentation on validation (docs/reproducibility_notes.md, Problem 5)
         )
         train_set, val_set = train_val_split(
             train_set, val_set, args.val_frac, args.dataset
@@ -433,7 +433,7 @@ def load_data(args):
             args.dataset_path,
             train=True,
             download=True,
-            transform=train_transform if not args.dp else test_transform,
+            transform=test_transform,  # no augmentation on validation (docs/reproducibility_notes.md, Problem 5)
         )
         train_set, val_set = train_val_split(
             train_set, val_set, args.val_frac, args.dataset
@@ -491,7 +491,7 @@ def load_data(args):
             args.dataset_path,
             train=True,
             download=True,
-            transform=train_transform if not args.dp else test_transform,
+            transform=test_transform,  # no augmentation on validation (docs/reproducibility_notes.md, Problem 5)
         )
         train_set, val_set = train_val_split(
             train_set, val_set, args.val_frac, args.dataset

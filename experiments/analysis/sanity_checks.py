@@ -102,6 +102,23 @@ def aurc(labels, predictions, scores):
     return float(trapezoid(1 - accuracy[idx], grid))
 
 
+def exact_aurc(labels, predictions, scores):
+    """Exact AURC: mean selective risk over coverages 1/n, 2/n, ..., 1, with no threshold grid.
+
+    Points are accepted from the lowest score up. Ties count as broken at random, so a tied
+    group contributes its average error rate. Unlike `aurc`, this resolves scores of any size.
+    """
+    order = np.argsort(scores, kind="stable")
+    errors = (predictions != labels)[order].astype(float)
+    _, start, counts = np.unique(scores[order], return_index=True, return_counts=True)
+    group_errors = np.add.reduceat(errors, start)
+    errors_before = np.concatenate([[0], np.cumsum(group_errors)[:-1]])
+    m = np.arange(1, len(scores) + 1)  # number of accepted points
+    g = np.searchsorted(start, m - 1, side="right") - 1  # tie group of the m-th accepted point
+    expected_errors = errors_before[g] + (m - start[g]) * group_errors[g] / counts[g]
+    return float(np.mean(expected_errors / m))
+
+
 def select_diverse(a_t, k, warmup_frac=0.1):
     """Greedy farthest-first selection from the notebook (starts at the last non-trivial checkpoint)."""
     T = a_t.shape[1]
@@ -171,6 +188,18 @@ def main():
           f"test={np.mean(final_te == true_te):.4f}")
     print(f"References: all {T_te} test checkpoints AURC={aurc(true_te, final_te, sptd_score(preds_te, range(T_te))):.4f}; "
           f"epoch {anchor} alone AURC={test_aurc([anchor]):.4f}")
+    softmax_path = run / "softmax_te.pt"
+    if softmax_path.exists():  # saved by main.py since task 1.5
+        softmax_te = load_pt(softmax_path)
+        sr_pred = softmax_te.argmax(1)
+        others = softmax_te.copy()
+        others[np.arange(len(others)), sr_pred] = 0
+        for name, s in [("1 - max p, as in the original code", 1 - softmax_te.max(1)),
+                        ("stable form (sum of the other probabilities)", others.sum(1))]:
+            print(f"Softmax Response, {name}: AURC={aurc(true_te, sr_pred, s):.4f} (grid), "
+                  f"{exact_aurc(true_te, sr_pred, s):.4f} (exact)")
+        print(f"SPTD with all {T_te} checkpoints: exact AURC="
+              f"{exact_aurc(true_te, final_te, sptd_score(preds_te, range(T_te))):.4f}")
 
     # ---- 1. selection strategies -------------------------------------------------------------
     print("\n=== 1. Test AURC by selection strategy (selection on validation, mapped to test) ===")
@@ -247,8 +276,9 @@ def main():
     }.items():
         s = sptd_score(preds_te, range(T_te)) if idx is None else sptd_score(preds_te, map_indices(idx, T_val, T_te))
         zero = s == 0
-        print(f"  {name:26s} distinct scores={len(np.unique(s)):5d}  score 0 for {zero.mean():6.1%} of test points "
-              f"(= lowest selectable coverage), error among them={errors[zero].mean():.3f}")
+        print(f"  {name:26s} test AURC={aurc(true_te, final_te, s):.4f}  distinct scores={len(np.unique(s)):5d}  "
+              f"score 0 for {zero.mean():6.1%} of test points (= lowest selectable coverage), "
+              f"error among them={errors[zero].mean():.3f}")
 
 
 if __name__ == "__main__":

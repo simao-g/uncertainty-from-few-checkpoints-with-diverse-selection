@@ -187,6 +187,75 @@ ls -la results/{identifier}/model_epoch*
 
 ---
 
+## Problema 5 — Conjunto de validação avaliado com *data augmentation* (encontrado depois do baseline)
+
+**Sintoma:** ao escolher hiperparâmetros na validação (tarefa 1.4 em
+`docs/next_steps.md`), as escolhas não se transferiam para o teste. Por
+exemplo, a validação escolhia `warmup_frac = 0.40` para a seleção diversa,
+que no teste é claramente pior do que 0.10. No fim do treino, quando o
+modelo já quase não muda, as previsões de validação mudavam de uma época
+para a seguinte 3–4 vezes mais do que as de teste (épocas 75–99: 9,2% dos
+pontos por época na validação, contra 2,8% no teste), e a accuracy de
+validação (0,887) ficava abaixo da de teste (0,897).
+
+**Causa:** em `utils/datasets_utils.py`, o conjunto de validação era
+construído com a mesma transformação do treino:
+```python
+val_set = CIFAR10(..., transform=train_transform if not args.dp else test_transform)
+```
+O `train_transform` inclui `RandomCrop(32, padding=4)` e
+`RandomHorizontalFlip()`. Por isso, em cada época, cada imagem de validação
+era vista com um recorte e um flip aleatórios diferentes, e as discordâncias
+`a_t` na validação misturam a dinâmica de treino com ruído da
+*augmentation*. O conjunto de teste usa `test_transform` (sem
+*augmentation*) e não tem este problema. O mesmo padrão existia em todos os
+datasets (MNIST, FashionMNIST, ImageNet, CIFAR-10, CIFAR-100, SVHN, GTSRB,
+Cars, Food).
+
+**Correção:** o `val_set` passa a usar sempre `test_transform`:
+```python
+val_set = CIFAR10(..., transform=test_transform)
+```
+O `train_set` mantém a *augmentation*, por isso o treino não muda; só as
+previsões de validação passam a ser feitas sobre as imagens originais.
+
+**Consequência:** as previsões de validação da run de seed 42
+(`preds_val_epoch100_run0.pt`) estão contaminadas e não podem ser
+corrigidas sem voltar a treinar, porque os checkpoints de cada época não
+foram guardados. Tudo o que nesta run usa a validação deve ser repetido com
+as runs novas (Tier 2 em `docs/next_steps.md`): a escolha de
+hiperparâmetros e a própria seleção diversa, que mede distâncias entre as
+previsões de validação.
+
+---
+
+## Outras alterações ao código (saídas extra, não são bugs)
+
+- `main.py:669–671`: guardar os rótulos verdadeiros de validação e de teste
+  (`true_val.pt`, `true_te.pt`), usados no notebook.
+- `main.py:672–674` (tarefa 1.5): guardar as probabilidades softmax do
+  modelo final (`softmax_val.pt`, `softmax_te.pt`), usadas no baseline
+  Softmax Response. Para a run de seed 42, obtiveram-se voltando a correr o
+  comando original: como o `model_epoch100_run0.pt` já existe, o `main.py`
+  não treina e só reavalia o modelo (ver Problema 4). Os rótulos guardados
+  nessa reavaliação são idênticos aos da run original, por isso a divisão
+  treino/validação é a mesma.
+
+## Observação — empates no score do Softmax Response (precisão float32)
+
+O código calcula o score do Softmax Response como `1 - max p` em float32
+(`get_sc_scores` em `main.py`). No modelo de seed 42, a maior probabilidade
+é exatamente 1,0 em float32 para 57,1% dos pontos de teste, por isso todos
+esses pontos ficam empatados com score 0: nenhum limiar os consegue
+separar, e não é possível escolher uma cobertura abaixo de 57%. Somar as
+outras nove probabilidades dá a mesma quantidade sem este cancelamento e
+sem empates (AURC exata 0,0175 em vez de 0,0198). Não alterámos o código;
+a análise usa a forma estável (secção 8e do notebook). Se os resultados de
+SR do artigo foram calculados desta forma, podem estar subestimados para
+coberturas baixas; vale a pena confirmar antes de o afirmar.
+
+---
+
 ## Ficheiros finais usados (baseline válido, 100 épocas, lr=0.01, wd=0.0001)
 
 Localização: `results/cifar10_nntd_seed42_epsiloninf/`
@@ -198,6 +267,8 @@ Localização: `results/cifar10_nntd_seed42_epsiloninf/`
 | `true_te.pt` | Rótulos verdadeiros do test set |
 | `true_val.pt` | Rótulos verdadeiros do validation set |
 | `model_epoch100_run0.pt` | Pesos do modelo final |
+| `softmax_te.pt` | Probabilidades softmax do modelo final no test set — shape `[N_test, 10]` (tarefa 1.5) |
+| `softmax_val.pt` | Probabilidades softmax do modelo final no validation set, sem *augmentation* (Problema 5) — shape `[N_val, 10]` |
 
 Estes ficheiros foram reutilizados diretamente no notebook de
 prototipagem da variante (seleção diversa de checkpoints).

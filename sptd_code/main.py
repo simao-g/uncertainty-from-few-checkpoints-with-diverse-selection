@@ -669,6 +669,9 @@ def main(args):
             # Parte adicionada: guardar os rótulos verdadeiros para usar depois no notebook 
             torch.save(true_targets_val.cpu(), f"{args.results_path}true_val.pt")
             torch.save(true_targets_te.cpu(), f"{args.results_path}true_te.pt")
+            # Parte adicionada (tarefa 1.5): guardar as softmaxes do modelo final para o baseline Softmax Response
+            torch.save(softmaxes_val.cpu(), f"{args.results_path}softmax_val.pt")
+            torch.save(softmaxes_te.cpu(), f"{args.results_path}softmax_te.pt")
             
             mcdo_softmaxes_te.append(softmaxes_te)
             # mcdo_softmaxes_val.append(softmaxes_val)

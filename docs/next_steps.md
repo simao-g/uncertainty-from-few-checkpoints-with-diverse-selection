@@ -10,8 +10,10 @@
 - The baseline reproduction is solid (see `reproducibility_notes.md`).
 - The diverse selection in `notebooks/diverse_checkpoint_selection.ipynb` does beat uniform selection. **But the gain comes from *when* the chosen checkpoints are from (epochs 10–24, before the first learning-rate drop), not from diversity.** Random or evenly spaced checkpoints from that window do just as well.
 - The paper already studies **how many** checkpoints are needed (Sec. 4.1, Fig. 6), but not **which** ones to keep. That gap is our project.
+- **We found a bug in the original code:** validation images were evaluated with training-time augmentation (random crops and flips), so validation predictions are noisy. On the current run, settings chosen on validation don't transfer to test (task 1.4). The code is fixed (Problem 5 in `reproducibility_notes.md`), so new runs, including seed 42 again, will have clean validation.
+- **Softmax Response (SR), which needs only the final model, nearly matches SPTD with all 800 checkpoints** (exact AURC 0.0175 vs 0.0170) and beats every SPTD subset of 10 or fewer checkpoints (at best about 0.031). So under a budget, SPTD on its own loses to a baseline that costs nothing extra; the fix should combine a few SPTD checkpoints with SR's confidence (task 3.1).
 - **Decision: stick with this one limitation and go deep** instead of adding a second one (see section 4).
-- Next: add controls to the notebook, make design choices on validation only, add a Softmax Response baseline, run 3 seeds and a learning-rate schedule experiment, and test a tie-breaking fix (section 5).
+- Next: a Softmax Response baseline and the remaining Tier 1 checks, then 3 seeds with the validation fix, a learning-rate schedule experiment, and a tie-breaking fix (section 5).
 
 ## 1. What the extra checks show
 
@@ -36,9 +38,9 @@ References: epoch 98 alone gives 0.0912; all 800 test checkpoints give 0.0171.
 What this means:
 
 1. Diverse beats uniform at every k, and beats 68%, 86%, 93% and 87% of random draws (k = 3, 5, 8, 10). The notebook's single random draw (seed 0) was a lucky one at k=3.
-2. **Every checkpoint the diverse method picks lies in epochs 10–24.** Random or evenly spaced checkpoints from that window match or beat it, so the gain is explained by training phase, not by diversity.
+2. **Apart from epoch 98, every checkpoint the diverse method picks lies in epochs 10–24.** Random or evenly spaced checkpoints from that window always come within about 0.001 AURC of it, and sometimes beat it. So the gain is explained mainly by training phase, not by diversity.
 3. Late checkpoints carry almost no ranking signal. "Last k epochs" is the worst strategy, and epoch 98 alone barely ranks anything.
-4. The 10% warmup cut is also preferred on validation (k=3: 0.0379 with it vs 0.0472 without), so it can be justified without looking at the test set.
+4. Excluding the start of training helps on validation too (k=3: 0.0379 with a 10% warmup cut vs 0.0472 without). But the exact cut can't be chosen on validation in this run: validation prefers 0.40, which does worse on test than random selection, because validation images were augmented (Problem 5; notebook section 8d).
 5. Directly optimising validation AURC doesn't beat diverse on test, because it overfits validation.
 
 **Why that window?** The learning rate halves at epochs 25, 50 and 75 (`MultiStepLR` with `--schedule-interval 25` and `--schedule-gamma 0.5`). Predictions change most between consecutive epochs before the first drop:
@@ -59,7 +61,7 @@ With k checkpoints, each test point gets k yes/no disagreement flags, so the sco
 | Epochs 10, 17, 24 | 8 | 74.3% | 3.5% |
 | Uniform (notebook), k=10 | 356 | 73.2% | 2.8% |
 | Diverse, k=10 | 585 | 64.2% | 2.1% |
-| All 800 | 8102 | 5.2% | 0.2% |
+| All 800 | ≈8,100 | 5.2% | 0.2% |
 
 The overall test error is 10.2%. Late checkpoints almost always agree with the final model, so nearly every point ties at 0. Mid-training checkpoints, where hard examples are still being learned, split that group and leave a cleaner one. This fits the paper's own argument that difficult examples are learned later (it cites Jiang et al. 2020).
 
@@ -78,7 +80,7 @@ This comes from the arXiv v4 HTML version. Check the numbers against the PDF bef
 
 ## 3. How to pitch the project
 
-> SPTD's storage and inference cost grows linearly with the number of checkpoints (Table 2). The authors show the count can be reduced (Fig. 6) but not *which* checkpoints to keep. We show that at a fixed small budget the choice changes AURC almost 2×: 0.080 with the last epochs vs 0.045 with mid-training ones at k=3, against 0.017 with all checkpoints. We explain why (score resolution and ties), propose a selection rule and a tie-breaking fix, and test them across seeds, learning-rate schedules and datasets.
+> SPTD's storage and inference cost grows linearly with the number of checkpoints (Table 2). The authors show the count can be reduced (Fig. 6) but not *which* checkpoints to keep. We show that at a fixed small budget the choice changes AURC almost 2×: 0.080 with the last epochs vs 0.045 with mid-training ones at k=3, against 0.017 with all checkpoints. At these budgets, SPTD on its own is also worse than Softmax Response, which needs only the final model (exact AURC 0.0175). We explain why (score resolution and ties), propose a selection rule and a fix that breaks ties with the final model's confidence at no extra cost, and test them across seeds, learning-rate schedules and datasets.
 
 ## 4. Scope decision: one limitation, several angles
 
@@ -89,7 +91,7 @@ We stay on one limitation, *SPTD under a checkpoint budget*, and present it in f
 3. **Practical cost**: low coverage levels can't be selected at all.
 4. **A fix aimed at the cause**: a continuous tie-breaker (Tier 3).
 
-Secondary contribution: the reproducibility audit already in `reproducibility_notes.md` (wrong default hyperparameters, NaN in the entropy term, the `cat`/`stack` bug, stale-results reuse).
+Secondary contribution: the reproducibility audit already in `reproducibility_notes.md` (wrong default hyperparameters, NaN in the entropy term, the `cat`/`stack` bug, stale-results reuse, augmented validation images).
 
 We'd add a second limitation only if the rubric explicitly rewards several, or if Tiers 1–2 are done with time to spare. In that case, pick something small that reuses existing runs and put it in the discussion section.
 
@@ -97,17 +99,12 @@ We'd add a second limitation only if the rubric explicitly rewards several, or i
 
 ### Tier 1: no new training
 
-- [ ] **1.1** Reframe the limitation in the report around cost and "which checkpoints". Cite Table 2, Sec. 4.1/Fig. 6 and Appendix A.
-- [ ] **1.2** Port the controls from `experiments/analysis/sanity_checks.py` into the notebook: last k epochs, random and evenly spaced picks from epochs 10–24, epoch 98 alone, and random selection reported as mean ± sd over many draws instead of seed 0.
-- [ ] **1.3** Add the ties table and the lowest-selectable-coverage numbers.
-- [ ] **1.4** Make every design choice (warmup, window, k) on **validation**, and evaluate on test once. Cell 13 (warmup ablation) currently compares on test; switch it to validation AURC.
-- [ ] **1.5** Softmax Response (SR) baseline. In the `nntd` path, `get_sc_scores` already computes the final model's softmax on test and validation (`main.py:242–304`), but the NNTD score then overwrites it. Add the following next to the `true_te.pt` save (`main.py:670–671`):
-  ```python
-  torch.save(softmaxes_te.cpu(), f"{args.results_path}softmax_te.pt")
-  torch.save(softmaxes_val.cpu(), f"{args.results_path}softmax_val.pt")
-  ```
-  Then re-run the seed-42 command. Because `model_epoch100_run0.pt` already exists, it skips training and only re-evaluates; this is the Problem 4 behaviour, useful here. The SR score is 1 − max softmax. Do this **before** task 2.0, or rename the results folder to match the new naming afterwards.
-- [ ] **1.6** Also report the paper's metric: selective accuracy at fixed coverage, in the style of Table 1. Define AURC precisely in the report; the notebook integrates risk over a 101-point coverage grid using `accuracy_coverage_tradeoff`.
+- [x] **1.1** Reframe the limitation in the report around cost and "which checkpoints". Cite Table 2, Sec. 4.1/Fig. 6 and Appendix A. Draft ready in `docs/report/limitation.md`: review it and paste it into the report.
+- [x] **1.2** Port the controls from `experiments/analysis/sanity_checks.py` into the notebook: last k epochs, random and evenly spaced picks from epochs 10–24, epoch 98 alone, and random selection reported as mean ± sd over many draws instead of seed 0. Done in section 8b of the notebook. The notebook now also runs top to bottom ("Run All"): the warmup ablation, which used functions defined later, moved from section 3c to 6b.
+- [x] **1.3** Add the ties table and the lowest-selectable-coverage numbers. Done in section 8c of the notebook, which reproduces the table in `docs/report/limitation.md` and shows how the lowest selectable coverage changes with k.
+- [x] **1.4** Make every design choice (warmup, window, k) on **validation**, and evaluate on test once. Done: section 6b of the notebook now compares warmups on validation, and section 8d chooses the warmup and the window on validation with rules fixed in advance, then evaluates on test once. Result: on the current run, validation can't be trusted for these choices, because validation images were augmented (Problem 5, now fixed in the code). Validation picks a warmup of 0.40, which is worse than random selection on test; the window it picks (epochs 6–65) beats uniform and random. Re-run section 8d on the new runs.
+- [x] **1.5** Softmax Response (SR) baseline. Done: `main.py` now saves the final model's softmax outputs (`main.py:672–674`). Re-running the seed-42 command, which only re-evaluates the saved model, produced `softmax_te.pt` and `softmax_val.pt` in the seed-42 results folder, and notebook section 8e compares SR with SPTD. Result: SR needs one forward pass and reaches an exact AURC of 0.0175, nearly the same as SPTD with all 800 checkpoints (0.0170) and much better than any SPTD subset of 10 or fewer checkpoints. Two numerical issues: the original code's SR score (1 − max p in float32) ties 57% of test points at 0, so use the stable form (the sum of the other probabilities); and the repo's grid AURC mis-measures the stable SR score (task 1.6).
+- [ ] **1.6** Also report the paper's metric: selective accuracy at fixed coverage, in the style of Table 1. Define AURC precisely in the report, and use the exact AURC (`exact_aurc` in `experiments/analysis/sanity_checks.py`) for the final numbers. The repo's grid AURC (`accuracy_coverage_tradeoff`, 100,000 evenly spaced thresholds) matches it for SPTD scores, but not for scores that span many orders of magnitude, such as the stable SR score (0.0213 instead of 0.0175).
 - [ ] **1.7** Align with the paper's weighting exponent (k=2 for CIFAR-10) or report both. This only changes `NNTD_K_WEIGHT` in the notebook, with no retraining. Also state the 100 vs 200 epochs difference.
 - [ ] **1.8** Compute bootstrap confidence intervals over test points for the key AURC differences.
 
@@ -117,8 +114,8 @@ We'd add a second limitation only if the rubric explicitly rewards several, or i
   ```python
   args.identifier += f"_ep{args.epochs}_lr{args.lr}_wd{args.weight_decay}_si{args.schedule_interval}"
   ```
-  Otherwise a run that reuses a seed silently reloads old results (Problem 4).
-- [ ] **2.1** Run seeds 43 and 44 with the default schedule. Add `--log-checkpoints`, which saves model and optimizer state every epoch (roughly 9 GB per run, so check the disk quota). That way softmax outputs at any epoch can be computed later without retraining.
+  Otherwise a run that reuses a seed silently reloads old results (Problem 4). The validation-augmentation fix (Problem 5) is already in the code, so new runs get clean validation predictions.
+- [ ] **2.1** Run seeds 42, 43 and 44 with the default schedule. Seed 42 has to be re-run because its validation predictions were made on augmented images (Problem 5). Add `--log-checkpoints`, which saves model and optimizer state every epoch (roughly 9 GB per run, so check the disk quota). That way softmax outputs at any epoch can be computed later without retraining.
   ```bash
   cd sptd_code
   WANDB_MODE=offline python main.py --sc-method nntd --epochs 100 --dataset cifar10 \
@@ -132,7 +129,7 @@ We'd add a second limitation only if the rubric explicitly rewards several, or i
 
 ### Tier 3: a fix aimed at the cause
 
-- [ ] **3.1** SR tie-breaker. Rank by the SPTD score first, and use 1 − max softmax only to order points with equal SPTD scores (a lexicographic sort, e.g. `np.lexsort`, then use the rank as the score). This needs no extra forward passes, since the final model is run anyway. Requires task 1.5.
+- [ ] **3.1** SR tie-breaker. Rank by the SPTD score first, and use the SR score only to order points with equal SPTD scores (a lexicographic sort, e.g. `np.lexsort`, then use the rank as the score). Use the stable SR form (the sum of the non-max probabilities, notebook section 8e). This needs no extra forward passes, since the final model is run anyway. The bar to beat is SR alone: exact AURC 0.0175 on seed 42.
 - [ ] **3.2** Soft disagreement at the k checkpoints, e.g. 1 − p_t(ŷ_T) instead of the 0/1 flag. This needs the per-epoch softmax from task 2.1. The paper found continuous variants worse with all checkpoints but never tested small budgets, where ties dominate.
 - [ ] **3.3** Headline figure: AURC against forward passes per test input. Show SR (1 pass), our selections at k = 3…50, and full SPTD (800), and mark where each reaches the full-SPTD level.
 

@@ -50,7 +50,7 @@ def rule_starts(run, settings=None):
 
 
 def curves(run):
-    """Training-dynamics curves on validation, one row per checkpoint (for the Phase 4 figure)."""
+    """Training-dynamics curves on validation, one row per checkpoint (for the figure in task 4.9)."""
     p = run.per_epoch
     df = pd.DataFrame(dict(
         dataset=run.dataset, seed=run.seed, checkpoint=np.arange(run.T_val),
@@ -114,7 +114,7 @@ def analyze_run(run, settings=None, ks=K_VALUES, n_draws=N_DRAWS, seed=0, log=pr
                                  lambda r: random_notebook(T, k, r.randint(2**31)), n_draws, rng))
 
         # Each rule setting: diverse selection after the rule's start, and random and evenly
-        # spaced picks from the same candidates (task 4.4: diversity vs training phase).
+        # spaced picks from the same candidates (task 4.7: diversity vs training phase).
         for rs, start in zip(settings, starts["start"]):
             if pd.isna(start):
                 continue
@@ -132,7 +132,7 @@ def analyze_run(run, settings=None, ks=K_VALUES, n_draws=N_DRAWS, seed=0, log=pr
 
 def chosen_on_validation(results):
     """For each rule and k, the diverse selection whose setting has the lowest validation AURC
-    (task 4.3: settings are chosen on validation, then evaluated on test once)."""
+    (task 4.6: settings are chosen on validation, then evaluated on test once)."""
     diverse = results[results["method"] == "diverse"]
     if diverse.empty:
         return diverse
@@ -152,7 +152,7 @@ def summarize(results):
 
 
 def summarize_starts(starts):
-    """Mean and range over seeds of where each rule ends the initial stage (task 4.1)."""
+    """Mean and range over seeds of where each rule ends the initial stage (task 4.3)."""
     keys = ["dataset", "rule", "setting", "needs"]
     return (starts.groupby(keys, sort=False)
             .agg(epoch_mean=("start_epoch", "mean"), epoch_min=("start_epoch", "min"),

@@ -1,6 +1,6 @@
 # Next Steps: Diverse Checkpoint Selection with a Detected Initial Stage
 
-*Last updated: after the presentation (November 2026)*
+*Last updated: after the last class before delivery (December 2026)*
 
 **Assignment:** pick a paper, find a limitation, and try to correct it (MSc AI, Advanced Topics in ML).
 **Paper:** Rabanser et al., *Selective Prediction via Training Dynamics* (SPTD), TMLR 2025 ([arXiv:2205.13532](https://arxiv.org/html/2205.13532v4)).
@@ -10,8 +10,16 @@
 - **Teachers' feedback:** "Don't focus on doing a lot of things, just do one thing in a correct and fully explored way." Run experiments on other datasets, not just one. Test different ways to define the "initial stage" that diverse selection skips, for example by checking whether the last 2–3 checkpoints still change a lot, instead of skipping a fixed percentage of training.
 - **The one thing:** diverse checkpoint selection for SPTD, with the initial stage **detected from the training dynamics** instead of set by hand, evaluated on CIFAR-10, CIFAR-100 and SVHN with 3 seeds each.
 - **Research question:** how should the initial stage be detected so that diverse selection works without a hand-tuned warmup fraction? And once it is, does diversity add anything beyond picking the right part of training?
-- **Phase 1 is done** (one CIFAR-10 run) and gives the motivation and the tools (section 1).
-- **Next:** infrastructure (Phase 2, no training), then the cluster runs (Phase 3), then the experiments (Phase 4).
+- **Teacher's feedback in the last class:**
+  - stay with image datasets; more than 3 would be good, but adding them is the last priority;
+  - the main work, in order: (1) write down expectations for each rule R0–R6, (2) compare the results with them, (3) analyse in depth what worked and why, and what didn't and why;
+  - conclusions must be drawn from the data (what we observed in these runs), not presented as properties of the method itself.
+- **Done:** Phase 1 (one CIFAR-10 run: the motivation and the tools, section 1) and Phase 2 (infrastructure and the analysis pipeline).
+- **Next:**
+  1. Phase 3: finish the cluster runs.
+  2. Phase 4: expectations first, committed before anyone looks at the new results; then the experiments, the comparison with the expectations, and the deep analysis.
+  3. Phase 5: extra image datasets, only if time allows.
+  4. Phase 6: the report.
 
 ## 1. What Phase 1 found (CIFAR-10, seed 42)
 
@@ -72,11 +80,11 @@ Tasks 1.1–1.8 (see the git history): limitation draft, controls, ties analysis
 - [x] **2.3** Cluster scripts in `experiments/slurm/`, with the settings of the seed-42 run; instructions in its `README.md`. `setup.sh` creates the environment and downloads the datasets. `submit.sh` submits the timing jobs, all 9 runs, or chosen runs. `train.sh` and `timing.sh` are the jobs. `config.sh` holds the one path to set. Tested locally with stand-ins for SLURM, the clock and Python: what gets submitted, the exact `main.py` command (checked against its parser), and the timing estimates. Environment fixes: `sentry-sdk<2` and `setuptools<70` (Problem 6), and the CUDA 11.8 build of PyTorch 2.0.0 for the H100s.
 - [x] **2.4** Move the notebook's analysis into a module in `experiments/` that runs on any results folder and aggregates results across seeds and datasets. Done as the package `experiments/analysis/sptd_analysis/`, run by `experiments/analysis/run_pipeline.py`. It reads each run's settings from `config.json`, handles both the old run (one validation checkpoint per epoch) and the new aligned runs, and writes CSVs:
   - where each rule ends the initial stage;
-  - validation and test exact AURC for diverse selection after each rule, random and evenly spaced picks after the same start (task 4.4), the setting chosen on validation (task 4.3), and the baselines (uniform, random, last k epochs, all checkpoints, SR);
-  - the training-dynamics curves for the figure in task 4.6;
+  - validation and test exact AURC for diverse selection after each rule, random and evenly spaced picks after the same start (task 4.7), the setting chosen on validation (task 4.6), and the baselines (uniform, random, last k epochs, all checkpoints, SR);
+  - the training-dynamics curves for the figure in task 4.9;
   - means and sd over seeds.
 
-  `sanity_checks.py` now imports the shared functions from the package; its output is unchanged. The notebook still has its own code: it gets rewritten to read the pipeline's CSVs once the new runs are back (Phase 4).
+  `sanity_checks.py` now imports the shared functions from the package; its output is unchanged. The notebook still has its own code: it gets rewritten to read the pipeline's CSVs once the new runs are back (task 4.12).
 - [x] **2.5** Rules R0–R6 (section 3) in `sptd_analysis/rules.py`, with the settings listed there. Change rates are measured over one epoch, so thresholds mean the same for any checkpoint frequency. R2 compares with the peak of the change rate (3-epoch mean); R3 runs Kneedle on that curve from its peak on. A rule that never triggers is reported as such, not replaced.
 - [x] **2.6** Tested:
   - `test_sptd_analysis.py`: a synthetic run whose rule starts are worked out by hand, a brute-force check of the Hamming distances and the exact AURC, and loading through `config.json`;
@@ -101,30 +109,70 @@ All runs use 100 epochs and the seed-42 settings: SGD with learning rate 0.01, m
 - **Disk:** home is limited to 10 GB, so the environment, datasets and results (about 8 GB) go in `/data/01/<username>/sptd` (`experiments/slurm/config.sh`). All students share `/data/01`, so each user has their own folder.
 - **Resources:** a job gets 1 CPU and 1 GB of memory unless it asks for more, which would crash a training run; ours ask for 8 CPUs and 32 GB.
 
-### Phase 4: experiments
+### Phase 4: expectations, experiments and analysis (the main work)
 
-- [ ] **4.1** Where each rule ends the initial stage, per dataset and seed. Do the rules agree with each other? Do they line up with the learning-rate drops?
-- [ ] **4.2** Diverse selection under each rule with 3, 5 and 10 checkpoints. Compare against uniform, random (mean ± sd over many draws), the last B epochs and R0 at 10%, with SR as a reference row.
-- [ ] **4.3** Sensitivity: how results change with each rule's settings. Choose the settings on validation only, then evaluate on test once.
-- [ ] **4.4** Diversity vs training phase: under each rule, random and evenly spaced picks from the same set of candidate checkpoints.
-- [ ] **4.5** Report mean ± sd across seeds per dataset, with paired bootstrap intervals for the key comparisons.
-- [ ] **4.6** Figure: the change rate over training for each dataset, marking where each rule ends the initial stage, the learning-rate drops, and the checkpoints diverse selection picks.
+**Order matters.** Tasks 4.1–4.2 are written and committed to git *before* the pipeline runs on the new results, and nobody looks at the new numbers until then. The commit date shows the expectations weren't fitted to the results. Caveat to state in the report: some expectations are informed by the old seed-42 run, which we have seen (with augmented validation).
 
-### Phase 5: other kinds of data (optional)
+**Expectations (before any new results):**
 
-The teachers suggested going beyond images. The code's only non-image loader is a breast-cancer table with about 700 samples (about 70 test points), too small for selective classification. MIMIC and eICU are listed but have no loader and need credentialed access. So this needs a new data loader and a small model:
+- [ ] **4.1** Write `docs/report/expectations.md` (draft written; to review before committing). For each rule R0–R6 and each dataset, predictions that can be checked as right or wrong:
+  - **where it starts:** the epoch, or "never triggers", and how it compares across datasets and with the first learning-rate drop (epoch 25);
+  - **how well it does:** test AURC compared with R0 at 10%, and with random and evenly spaced picks after the same start;
+  - **how it could fail:** for example, never triggering, or starting too early or too late;
+  - **why:** the reasoning, and the Phase 1 evidence behind it.
 
-- [ ] **5.1** Tabular data: a larger UCI dataset (for example Adult or Covertype) with a small MLP.
-- [ ] **5.2** Text: a news or sentiment classification dataset (for example AG News) with a small text model.
-- [ ] **5.3** Run the Phase 4 pipeline unchanged on them, with at least 2 seeds.
+  Plus expectations about the whole study, for example whether diversity beats random picks after a good start, and which rule should work best overall.
+- [ ] **4.2** Review the expectations together, then commit them. Only then copy the results back and run the pipeline.
 
-Only start this once Phases 2–4 are done on the image datasets.
+**Experiments:**
+
+- [ ] **4.3** Where each rule ends the initial stage, per dataset and seed. Do the rules agree with each other? Do they line up with the learning-rate drops?
+- [ ] **4.4** **AURC as a function of the start (central analysis).** Run diverse selection starting at every epoch from 0 to about 60, per dataset and k, and plot test AURC against the starting epoch. Each rule becomes a point on this curve, so whether it worked can be read off directly: did it land in the low part of the curve for that dataset?
+- [ ] **4.5** Diverse selection under each rule with 3, 5 and 10 checkpoints. Compare against:
+  - uniform;
+  - random (mean ± sd over many draws);
+  - the last k epochs;
+  - R0 at 10%;
+  - SR, as a reference row.
+- [ ] **4.6** Sensitivity: how results change with each rule's settings. Choose the settings on validation only, then evaluate on test once.
+- [ ] **4.7** Diversity vs training phase: under each rule, random and evenly spaced picks from the same set of candidate checkpoints. Also add the control from hypothesis H3 in `expectations.md`: the second-to-last checkpoint plus k − 1 random picks within the first 25 epochs after the start.
+- [ ] **4.8** Report mean ± sd across seeds per dataset, with paired bootstrap intervals for the key comparisons.
+- [ ] **4.9** Figure: the change rate over training for each dataset, marking where each rule ends the initial stage, the learning-rate drops, and the checkpoints diverse selection picks.
+
+**Comparison and analysis:**
+
+- [ ] **4.10** Expectations vs results: a table with one row per expectation from 4.1. Columns: what we expected, what happened, and a verdict (confirmed, partly, refuted).
+- [ ] **4.11** Deep analysis, the main part of the report. For each rule: what worked and why, what didn't and why. Every "why" must point to evidence from the runs:
+  - the change-rate curves;
+  - where the rule's start lands on the AURC-vs-start curve (4.4);
+  - which checkpoints were picked;
+  - consistency across seeds;
+  - diverse vs random and evenly spaced picks after the same start;
+  - score ties.
+
+  Explanations we suspect but didn't test are labelled as such.
+- [ ] **4.12** Rewrite the notebook to read the pipeline's CSVs and only show results (left over from task 2.4).
+
+**How conclusions are worded** (teacher's feedback): they are statements about what we observed, not general properties of diverse selection or of SPTD.
+- Each conclusion names its scope: these datasets, ResNet-18, 100 epochs, a learning rate halved every 25 epochs, 3 seeds.
+- Observed facts are kept apart from suspected explanations.
+- The report says explicitly what the results don't show, for example anything about other schedules, architectures or training lengths.
+
+### Phase 5: more image datasets (last priority)
+
+The teacher asked to stay with images; more than 3 datasets would be good, but only once Phase 4 is done. The code already has loaders for MNIST, FashionMNIST, GTSRB, Stanford Cars, Food-101 and ImageNet.
+
+- [ ] **5.1** FashionMNIST and GTSRB: small and cheap to train, and different from CIFAR (grayscale clothing; 43 traffic-sign classes). First check that each loader and model works with a short run, and add the downloads to `experiments/slurm/setup.sh`.
+- [ ] **5.2** 3 seeds each on the cluster, then the Phase 4 pipeline unchanged. Add expectations for them to `expectations.md` before looking at their results, as in 4.2.
+- [ ] **5.3** Optional, only with time to spare: Stanford Cars or Food-101. Their images are larger, so runs take much longer.
+
+MNIST is left out: the model makes so few errors that selective prediction has little to show.
 
 ### Phase 6: report
 
 - [ ] **6.1** Method section: diverse selection and the rules for detecting the initial stage.
 - [ ] **6.2** Update `docs/report/limitation.md` and `setup.md` for the new focus and the new runs.
-- [ ] **6.3** Results per dataset, ablations, limitations of our study, and the reproducibility appendix.
+- [ ] **6.3** Expectations, results per dataset, expectations vs results, the deep analysis, limitations of our study, and the reproducibility appendix.
 
 ## 5. Report outline
 
@@ -132,15 +180,20 @@ Only start this once Phases 2–4 are done on the image datasets.
 2. Limitation: SPTD doesn't say which checkpoints to keep, and a diversity-based choice depends on an undefined "initial stage"
 3. Evaluation metrics (draft: `docs/report/metrics.md`)
 4. Method: diverse selection with a detected initial stage (rules R0–R6)
-5. Experiments: CIFAR-10, CIFAR-100, SVHN, 3 seeds each
-6. Ablations: diversity vs training phase, rule settings, weighting exponent
-7. What didn't work, and side findings (SR's float32 ties, SPTD vs SR under a budget)
-8. Limitations of our study
-9. Appendix: reproducibility audit (`docs/reproducibility_notes.md`)
+5. Expectations for each rule, written before the results (task 4.1)
+6. Experiments: CIFAR-10, CIFAR-100, SVHN (plus FashionMNIST and GTSRB if done), 3 seeds each; AURC against the starting epoch as the central figure
+7. Expectations vs results (task 4.10)
+8. Deep analysis: what worked and why, what didn't and why, with evidence from the runs (task 4.11); ablations (diversity vs training phase, rule settings)
+9. Scope of the conclusions and limitations of our study: what the results don't show
+10. Side findings (SR's float32 ties, SPTD vs SR under a budget)
+11. Appendix: reproducibility audit (`docs/reproducibility_notes.md`)
 
 ## 6. Open decisions
 
 - **Validation granularity (task 2.2):** decided, yes.
+- **Extra datasets:** decided, FashionMNIST and GTSRB, last priority (Phase 5).
+- **Expectations before results:** decided; committed before the pipeline runs on the new results (task 4.2).
+- **AURC vs starting epoch as the central analysis:** decided (task 4.4).
 - **Seeds:** decided, 3 per dataset (9 runs, about 60–70 GPU-hours, about 30 hours of wall-clock time with 2 runs in parallel). There's no GPU-hour quota. The one risk is SVHN against the 12-hour job limit, which the 2-epoch timing run checks (section 4, Phase 3).
 
 ## References

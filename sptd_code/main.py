@@ -73,6 +73,15 @@ def init_wandb(args):
     return run
 
 
+# Parte adicionada (tarefa 2.1): versão do formato dos resultados. Aumentar sempre que uma
+# alteração ao código invalide resultados anteriores, para que uma run nova nunca os
+# reaproveite (Problema 4 em docs/reproducibility_notes.md).
+#   v1 (sem etiqueta no nome): código original.
+#   v2: imagens de validação sem data augmentation (Problema 5).
+#   v3: previsões de validação nos mesmos checkpoints que as de teste (tarefa 2.2).
+RESULTS_VERSION = "v3"
+
+
 def determine_derived_params(args):
     if args.seed == -1:
         args.seed = random.randint(1, 10000)
@@ -89,8 +98,23 @@ def determine_derived_params(args):
         stop_at = f"_stop{args.early_stop_acc}"
     if args.class_imb < 1:
         ci = f"_ci{args.class_imb}"
-    args.identifier = f"{args.identifier}_seed{args.seed}_epsilon{eps}{stop_at}{ci}"
-    args.results_path = f"{args.base_results_path}{args.identifier}/"
+    # Parte adicionada (tarefa 2.1): o nome da pasta passa a incluir as definições de treino e
+    # a versão dos resultados, para que uma run com outras definições, ou feita com código mais
+    # antigo, nunca reaproveite o modelo e as previsões de outra (Problema 4). As definições que
+    # só afetam a avaliação (por exemplo --nntd-k) ficam de fora de propósito: mudá-las reavalia
+    # o mesmo modelo sem voltar a treinar. As opções próprias de outros métodos (SAT, DG,
+    # SelectiveNet, DP) também não entram no nome.
+    training = (
+        f"_ep{args.epochs}_lr{args.lr}_wd{args.weight_decay}_mom{args.momentum}"
+        f"_bs{args.train_batch}_sched{args.schedule_interval}x{args.schedule_gamma}"
+        f"_ent{args.beta_entropy}_val{args.val_frac}_ckpt{args.batch_checkpoint_freq}"
+    )
+    args.results_version = RESULTS_VERSION
+    args.identifier = (
+        f"{args.identifier}_seed{args.seed}_epsilon{eps}{stop_at}{ci}{training}_{RESULTS_VERSION}"
+    )
+    # os.path.join acrescenta a barra final, mesmo que --base-results-path não termine em "/"
+    args.results_path = os.path.join(args.base_results_path, args.identifier, "")
     Path(args.results_path).mkdir(parents=True, exist_ok=True)
 
     return args
@@ -110,6 +134,7 @@ def train(
     net,
     train_loader,
     test_loader,
+    validation_loader,
     opt,
     criterion,
     device,
@@ -120,6 +145,7 @@ def train(
     loss = 0
     correct = 0
     test_preds = []
+    val_preds = []
     for batch_idx, (data, target, indices) in enumerate(
         tqdm(train_loader, leave=False)
     ):
@@ -173,8 +199,16 @@ def train(
                 args, net, test_loader, criterion, device, run, "test"
             )
             test_preds.append(test_pred)
+            # Parte adicionada (tarefa 2.2): previsões de validação no mesmo checkpoint que as
+            # de teste. Antes, a validação só era avaliada no fim de cada época, num modelo que
+            # não coincide com nenhum checkpoint de teste.
+            val_loss, val_accuracy, val_pred = test(
+                args, net, validation_loader, criterion, device, run, "val"
+            )
+            val_preds.append(val_pred)
 
     test_preds = torch.stack(test_preds, dim=1)
+    val_preds = torch.stack(val_preds, dim=1)
     loss /= len(train_loader.dataset)
     accuracy = correct / len(train_loader.dataset)
     if args.epsilon > -1:
@@ -182,7 +216,16 @@ def train(
         run.log({"epsilon": eps})
     run.log({"train_loss": loss})
     run.log({"train_accuracy": accuracy})
-    return loss, accuracy, test_loss, test_accuracy, test_preds
+    return (
+        loss,
+        accuracy,
+        test_loss,
+        test_accuracy,
+        test_preds,
+        val_loss,
+        val_accuracy,
+        val_preds,
+    )
 
 
 def optimizer(args, net):
@@ -520,11 +563,21 @@ def main(args):
                     f"{args.results_path}checkpoint_run{r}_epoch{epoch}.pt"
                 )
                 args.current_epoch = epoch
-                train_loss, train_accuracy, test_loss, test_accuracy, test_pred = train(
+                (
+                    train_loss,
+                    train_accuracy,
+                    test_loss,
+                    test_accuracy,
+                    test_pred,
+                    val_loss,
+                    val_accuracy,
+                    val_pred,
+                ) = train(
                     args,
                     net,
                     train_loader,
                     test_loader,
+                    validation_loader,
                     opt,
                     criterion,
                     device,
@@ -544,9 +597,11 @@ def main(args):
                 # test_loss, test_accuracy, test_pred = test(
                 #     args, net, test_loader, criterion, device, run, "test"
                 # )
-                val_loss, val_accuracy, val_pred = test(
-                    args, net, validation_loader, criterion, device, run, "val"
-                )
+                # Tarefa 2.2: a validação passou a ser avaliada dentro de train(), nos mesmos
+                # checkpoints que o teste, em vez de uma vez no fim de cada época:
+                # val_loss, val_accuracy, val_pred = test(
+                #     args, net, validation_loader, criterion, device, run, "val"
+                # )
                 # preds_tr.append(train_pred)
                 preds_te.append(test_pred)
                 preds_val.append(val_pred)
@@ -602,7 +657,7 @@ def main(args):
                         break
             # preds_tr = torch.cat(preds_tr, dim=1)
             preds_te = torch.cat(preds_te, dim=1)
-            preds_val = torch.stack(preds_val, dim=1)
+            preds_val = torch.cat(preds_val, dim=1)  # tarefa 2.2: como preds_te
             torch.save(
                 preds_te,
                 final_preds_te_path,
@@ -623,9 +678,14 @@ def main(args):
                 },
                 final_checkpoint_path,
             )
+            # Parte adicionada (tarefa 2.1): guardar as definições desta run junto dos resultados
+            with open(f"{args.results_path}config.json", "w") as f:
+                json.dump(vars(args), f, indent=4, sort_keys=True)
             os.remove(intermediate_checkpoint_path)
         else:
-            print("Prior model found.")
+            print(
+                f"Prior model found in {args.results_path}: not training, only re-evaluating it."
+            )
             checkpoint = torch.load(final_checkpoint_path)
             net.load_state_dict(checkpoint["model_state_dict"])
             opt.load_state_dict(checkpoint["optimizer_state_dict"])

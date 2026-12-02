@@ -67,9 +67,9 @@ Tasks 1.1–1.8 (see the git history): limitation draft, controls, ties analysis
 
 ### Phase 2: infrastructure (no training)
 
-- [ ] **2.1** Fix the results-folder collision in `determine_derived_params` (`main.py:76–96`): add the dataset settings and training settings to `args.identifier`, so a new run never reloads an old one (Problem 4).
-- [ ] **2.2** Record validation predictions every 50 batches, like test, so validation and test checkpoints line up exactly (decided: yes). This makes runs about 20% longer.
-- [ ] **2.3** One SLURM script per dataset and seed in `experiments/slurm/`, with the settings of the seed-42 run.
+- [x] **2.1** Fix the results-folder collision in `determine_derived_params` (`main.py:76–120`): the folder name now includes the training settings and a results version (`RESULTS_VERSION`), so a run with other settings or older code never reloads an old one (Problem 4). Each run also saves its settings in `config.json`.
+- [x] **2.2** Record validation predictions every 50 batches, like test, so validation and test checkpoints line up exactly (`main.py:202–211`). Results version v3. Tested on CPU: a unit test with identical validation and test data gives identical predictions at every checkpoint, and a 3-epoch run on the synthetic `2d_gauss` dataset gives the same number of checkpoints on both. Expected to make runs about 20% longer; the timing job in 2.3 measures it.
+- [x] **2.3** Cluster scripts in `experiments/slurm/`, with the settings of the seed-42 run; instructions in its `README.md`. `setup.sh` creates the environment and downloads the datasets. `submit.sh` submits the timing jobs, all 9 runs, or chosen runs. `train.sh` and `timing.sh` are the jobs. `config.sh` holds the one path to set. Tested locally with stand-ins for SLURM, the clock and Python: what gets submitted, the exact `main.py` command (checked against its parser), and the timing estimates. Environment fixes: `sentry-sdk<2` and `setuptools<70` (Problem 6), and the CUDA 11.8 build of PyTorch 2.0.0 for the H100s.
 - [ ] **2.4** Move the notebook's analysis into a module in `experiments/` that runs on any results folder and aggregates results across seeds and datasets. The notebook then only shows results.
 - [ ] **2.5** Implement rules R0–R6 (section 3) in that module.
 - [ ] **2.6** Test the pipeline on the seed-42 run. Its validation predictions are augmented, so this checks the code, not the results.
@@ -84,11 +84,11 @@ All runs use 100 epochs and the seed-42 settings: SGD with learning rate 0.01, m
 
 **Cluster constraints** (from the cluster README):
 - **Jobs:** students use partition `normal` with QoS `gpu_batch`, batch jobs only. The README says 16 hours per job, but the QoS actually enforces **12 hours** (`sacctmgr`, checked November 2026). Per user: at most **2 GPUs in use at once** (so 2 one-GPU runs in parallel) and at most **10 jobs submitted** at once. There's no GPU-hour quota. The partition has 10 GPUs (2 + 4 L40S, 4 H100).
-- **Run times:** CIFAR-10 and CIFAR-100 about 6 h (5 h before task 2.2); SVHN about 8–10 h, which is close to the 12-hour limit. Before submitting everything, time a 2-epoch run on the cluster to measure the time per epoch, and set `#SBATCH --time=12:00:00`.
+- **Run times:** unknown on the cluster's GPUs. The 5–6 h estimate for CIFAR came from a laptop, and SVHN has 1.6 times as many training images. The timing jobs (`experiments/slurm/submit.sh timing`) measure the time per epoch on an L40S and an H100 before anything else is submitted. A run that hits the 12-hour limit continues where it stopped when it is submitted again.
+- **GPUs:** the CUDA 11.7 build of PyTorch in `requirements.txt` doesn't run on the H100s, so the cluster uses the CUDA 11.8 build of the same version (Problem 6 in `docs/reproducibility_notes.md`).
 - **Plan:** submit all 9 runs at once (within the 10-job limit); they run 2 at a time, so about 30 hours of wall-clock time in total.
 - **Testing scripts:** partition `fast` (CPU only, 30 min) is for checking that a script starts, not for training.
-- **Disk:** home is limited to 10 GB, so write results to the group space (`/data/01`) with `--base-results-path`.
-- **Datasets:** check `/data/db` for CIFAR-10, CIFAR-100 and SVHN before downloading, and use `--dataset-path`.
+- **Disk:** home is limited to 10 GB, so the environment, datasets and results (about 8 GB) all go in one folder in the group space (`/data/01`), set once in `experiments/slurm/config.sh`.
 
 ### Phase 4: experiments
 

@@ -18,6 +18,7 @@
 
 - **Training length.** We train for 100 epochs instead of 200, because of compute limits, so $T = 800$ instead of 1600. The learning rate is therefore halved 3 times instead of 7, and ends 16 times higher (0.00125 instead of about 0.00008). The final model reaches 89.6% test accuracy, against 92.9% in the paper (Table 1).
 - **Weighting exponent.** The paper uses $k = 2$ for CIFAR-10 (Table 3); the released code defaults to $k = 3$, which we use. With the same checkpoints, $k = 1, 2, 3$ give the same AURC to within 0.0003 for every subset we study, and 0.0170–0.0173 with all checkpoints.
+- **Entropy term.** The released code adds an entropy-minimisation term to every method's training loss, SPTD's included: 0.01 times the summed entropy of the mini-batch's predictions (`--beta-entropy`). The paper mentions entropy regularisation only for the SAT baseline. We keep the code's default.
 - **Validation images.** In the released code, validation images are augmented like training images. We fixed this (see the reproducibility appendix); the seed-42 run was made before the fix, so its validation predictions are augmented.
 - **Seeds.** The results so far come from a single training run (seed 42).
 
@@ -28,4 +29,4 @@
 - **Check against the paper:** the 92.9% (Table 1, CIFAR-10, 100% coverage) comes from `docs/reproducibility_notes.md`; confirm it in the PDF. Also confirm the training details of Sec. 4.1 (the reproducibility notes quote its learning rate, momentum and weight decay).
 - **Final accuracy:** 89.6% is the final model (`softmax_te.pt`, notebook section 8e); the last recorded test checkpoint reaches 89.75% (it is one training step earlier).
 - **Weighting exponent:** the numbers come from notebook section 8g and section 5 of `experiments/analysis/sanity_checks.py`.
-- **After the Tier 2 runs:** update the validation sentence (new runs have clean validation), the seeds (report mean ± sd), and any learning-rate schedule experiment.
+- **After the Phase 3 runs:** update the validation sentence (new runs have clean validation), the seeds (report mean ± sd), and the checkpoints paragraph: since task 2.2, validation predictions are recorded at the same checkpoints as test (every 50 mini-batches), so both have $T = 800$ and no mapping by relative position is needed.

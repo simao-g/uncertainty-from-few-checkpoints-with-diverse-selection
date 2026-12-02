@@ -16,10 +16,10 @@ Group project for *Advanced Topics in Machine Learning* (MSc in Artificial Intel
 
 | Folder | Contents |
 |---|---|
-| `sptd_code/` | The authors' code: `main.py`, `models/`, `sc_methods/`, `utils/`, plus their `README.md` and `sptd_synth.ipynb`. We only made the fixes needed to run it correctly, all documented in `docs/reproducibility_notes.md`: the epsilon in the entropy `log` (`main.py:162`), `cat` → `stack` for `preds_val` (`main.py:605`), saving the true labels (`main.py:669–671`) and the final model's softmax outputs (`main.py:672–674`), and building the validation sets without augmentation (`utils/datasets_utils.py`). Running it creates `datasets/`, `results/` and `wandb/` here; these are not in git. |
+| `sptd_code/` | The authors' code: `main.py`, `models/`, `sc_methods/`, `utils/`, plus their `README.md` and `sptd_synth.ipynb`. We only made the fixes needed to run it correctly and added a few outputs, all documented in `docs/reproducibility_notes.md`: the epsilon in the entropy `log`, validation sets without augmentation (`utils/datasets_utils.py`), results-folder names that include the training settings (task 2.1), validation predictions at the same checkpoints as test (task 2.2), saving the true labels, the final model's softmax outputs and each run's `config.json`, and two version pins in `requirements.txt`. Running it creates `datasets/`, `results/` and `wandb/` here; these are not in git. |
 | `notebooks/` | `diverse_checkpoint_selection.ipynb`, the diverse checkpoint selection prototype. It reads predictions from `sptd_code/results/` and saves its figure next to itself. |
 | `experiments/analysis/` | `sanity_checks.py`, the control baselines and ties analysis behind `docs/next_steps.md`. It needs only NumPy. |
-| `experiments/slurm/` | `treino2.sh`, the cluster job for the baseline run. |
+| `experiments/slurm/` | Scripts for the cluster runs (setup, timing job, training job, `submit.sh`); see its `README.md`. `treino2.sh` is the job of the original seed-42 run. |
 | `docs/` | `reproducibility_notes.md` (bugs found and fixed, in Portuguese), `next_steps.md` (findings and plan), `setup_windows.md` (Windows/conda setup), and `report/` (draft report sections). |
 
 ## How to run
@@ -34,7 +34,7 @@ WANDB_MODE=offline python main.py --sc-method nntd --epochs 100 --dataset cifar1
   --gpu-id 0 --seed 42 --lr 0.01 --weight-decay 0.0001
 ```
 
-On the cluster: `cd sptd_code && sbatch ../experiments/slurm/treino2.sh`
+On the cluster: follow [`experiments/slurm/README.md`](experiments/slurm/README.md).
 
 **Notebook:** open `notebooks/diverse_checkpoint_selection.ipynb` with the `notebooks/` folder as the working directory, which is the default in Jupyter and VS Code.
 

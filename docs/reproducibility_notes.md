@@ -14,6 +14,10 @@ O código disponibilizado pelos autores (repositório associado ao paper)
 continha três problemas que impediram a reprodução direta do baseline em
 CIFAR-10 com o método NNTD (a implementação do SPTD). Todos foram
 identificados e corrigidos antes de se obter um treino válido.
+Encontrámos mais tarde outros três: o reaproveitamento de resultados de
+runs anteriores (Problema 4), a validação avaliada com data augmentation
+(Problema 5) e um ambiente que já não se instala tal como está
+(Problema 6). As runs novas usam os scripts de `experiments/slurm/`.
 
 Comando final usado, depois de todas as correções:
 
@@ -138,6 +142,14 @@ a mesma seleção no test) — nesses casos, usar a posição *relativa* no
 treino (fração `t/T` ∈ [0,1]) em vez de índices absolutos, mapeando essa
 fração para o índice mais próximo em cada tensor separadamente.
 
+**Atualização (tarefa 2.2):** a validação passou a ser avaliada dentro de
+`train()`, nos mesmos checkpoints que o teste, por isso as previsões de
+cada época voltam a ser 2D e a linha voltou a ser
+`torch.cat(preds_val, dim=1)`, como no código original (que só funciona
+se a validação for registada como o teste). As duas granularidades
+deixaram de ser diferentes e já não é preciso o mapeamento pela posição
+relativa.
+
 ---
 
 ## Problema 4 — Reaproveitamento indevido de resultados de runs anteriores
@@ -168,7 +180,7 @@ nessa mesma pasta, o código, ao ver que esse ficheiro já existia, **saltou
 o treino por completo** e limitou-se a recarregar o modelo e as previsões
 já corrompidos da tentativa anterior.
 
-**Correção:** apagar manualmente os ficheiros de resultados "contaminados"
+**Contorno usado na altura:** apagar manualmente os ficheiros de resultados "contaminados"
 de tentativas anteriores com a mesma configuração de
 `dataset`/`sc_method`/`seed`/`epsilon` antes de relançar:
 ```bash
@@ -184,6 +196,25 @@ correção, confirmar que não existe já um `model_epoch{N}_run0.pt` para o
 ```bash
 ls -la results/{identifier}/model_epoch*
 ```
+
+**Correção no código (tarefa 2.1):** o nome da pasta de resultados passa a
+incluir as definições de treino (épocas, learning rate, weight decay,
+momentum, batch size, calendário do learning rate, regularização de
+entropia, fração de validação e frequência dos checkpoints) e uma versão
+dos resultados (`RESULTS_VERSION` em `main.py`). Por exemplo:
+```
+results/cifar10_nntd_seed42_epsiloninf_ep100_lr0.01_wd0.0001_mom0.9_bs128_sched25x0.5_ent0.01_val0.1_ckpt50_v2/
+```
+Uma run com outras definições, ou feita depois de uma alteração ao código
+que invalide os resultados anteriores (e que aumente a versão), vai para
+outra pasta e já não reaproveita nada. Uma run com exatamente as mesmas
+definições continua a reaproveitar o modelo, de propósito: é assim que se
+reavalia um modelo sem o treinar de novo (por exemplo, com outro
+`--nntd-k`). Para treinar de novo com as mesmas definições, é preciso
+apagar a pasta ou usar outro `--base-results-path`. No fim do treino, cada
+run guarda também as suas definições em `config.json`, na mesma pasta. A
+pasta da run de seed 42 (`results/cifar10_nntd_seed42_epsiloninf/`) foi
+criada antes desta correção e mantém o nome antigo.
 
 ---
 
@@ -229,11 +260,48 @@ previsões de validação.
 
 ---
 
+## Problema 6 — O ambiente do `requirements.txt` já não funciona numa instalação nova (tarefa 2.3)
+
+**Sintoma:** depois de `pip install -r requirements.txt` num ambiente novo,
+`import wandb` falha, primeiro com
+`AttributeError: module 'sentry_sdk' has no attribute 'Hub'` e, depois de
+corrigido isso, com `ModuleNotFoundError: No module named 'pkg_resources'`.
+
+**Causa:** o `requirements.txt` fixa `wandb==0.14.0`, mas não as versões
+das suas dependências. O pip instala as versões mais recentes do
+`sentry-sdk` (2.x, que removeu `Hub`) e do `setuptools` (que já não
+inclui `pkg_resources`), e o wandb 0.14.0 usa as duas coisas.
+
+**Correção:** acrescentar `sentry-sdk<2` e `setuptools<70` ao
+`requirements.txt`. Testado num ambiente novo com Python 3.10 e as versões
+do `requirements.txt` (com o PyTorch para CPU).
+
+**Também no cluster:** o `torch==2.0.0+cu117` do `requirements.txt` não
+tem kernels para as GPUs H100 do cluster (capacidade 9.0). O ambiente do
+cluster (`experiments/slurm/requirements_cluster.txt`) usa por isso a
+versão para CUDA 11.8 do mesmo PyTorch 2.0.0, e cada job corre um kernel
+na GPU antes de treinar, para falhar logo se a GPU não for suportada.
+
+---
+
 ## Outras alterações ao código (saídas extra, não são bugs)
 
-- `main.py:669–671`: guardar os rótulos verdadeiros de validação e de teste
+- `main.py:76–120` e `main.py:681–683` (tarefa 2.1): nome da pasta de
+  resultados com as definições de treino e a versão dos resultados, e
+  `config.json` com as definições da run (ver Problema 4).
+- `main.py:202–211`, `main.py:600–604` e `main.py:660` (tarefa 2.2): as
+  previsões de validação passam a ser guardadas nos mesmos checkpoints que as
+  de teste (a cada `--batch-checkpoint-freq` mini-batches, 8 por época no
+  CIFAR-10), em vez de uma vez no fim de cada época. Assim, a coluna t de
+  `preds_val` e a de `preds_te` vêm exatamente do mesmo modelo, e já não é
+  preciso fazer corresponder os checkpoints pela posição relativa no treino.
+  No código original, as opções `--nntd-eval-checkpoints-start/step` também
+  escolhiam checkpoints diferentes na validação (épocas) e no teste
+  (mini-batches); agora escolhem os mesmos. A versão dos resultados passa a
+  v3.
+- `main.py:729–731`: guardar os rótulos verdadeiros de validação e de teste
   (`true_val.pt`, `true_te.pt`), usados no notebook.
-- `main.py:672–674` (tarefa 1.5): guardar as probabilidades softmax do
+- `main.py:732–734` (tarefa 1.5): guardar as probabilidades softmax do
   modelo final (`softmax_val.pt`, `softmax_te.pt`), usadas no baseline
   Softmax Response. Para a run de seed 42, obtiveram-se voltando a correr o
   comando original: como o `model_epoch100_run0.pt` já existe, o `main.py`
@@ -253,6 +321,22 @@ sem empates (AURC exata 0,0175 em vez de 0,0198). Não alterámos o código;
 a análise usa a forma estável (secção 8e do notebook). Se os resultados de
 SR do artigo foram calculados desta forma, podem estar subestimados para
 coberturas baixas; vale a pena confirmar antes de o afirmar.
+
+## Observação — regularização de entropia em todos os métodos
+
+Em `train()` (`main.py:187–190`), a perda de treino de todos os métodos,
+incluindo o SPTD e o Softmax Response, tem um termo extra:
+`--beta-entropy` × (soma, no mini-batch, da entropia das previsões), com
+β = 0,01 por omissão. Como a entropia cruzada é uma média e este termo é uma
+soma sobre os 128 exemplos do mini-batch, o termo vale 1,28 × a entropia
+média. Minimizá-lo torna o modelo mais confiante. O artigo só menciona
+regularização de entropia para o baseline SAT ("we (i) train SAT with
+additional entropy regularization", nota de rodapé 5) e não a inclui na
+Tabela 3. Mantivemos o valor por omissão do código, para que as runs novas
+sejam comparáveis com a de seed 42; o valor faz parte do nome da pasta de
+resultados (`ent0.01`). Pode contribuir para os empates do Softmax Response
+descritos acima (probabilidade máxima igual a 1,0 em float32), mas não o
+verificámos.
 
 ---
 

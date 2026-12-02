@@ -6,23 +6,30 @@ These scripts run the 9 training runs of Phase 3 in [`docs/next_steps.md`](../..
 - a 10% validation split;
 - test and validation predictions recorded every 50 mini-batches.
 
-**Cluster limits** (checked with `sacctmgr`, November 2026):
-- Jobs run in partition `normal` with QoS `gpu_batch`, for at most **12 hours** each.
-- Each user can have **2 GPUs** in use and **10 jobs** submitted at once.
-- There's no GPU-hour quota.
-- The GPUs are L40S and H100.
-- Home is limited to 10 GB, so everything goes in one folder in the group space, `SPTD_ROOT`.
+**The cluster:**
+- **Login:** `ssh <username>@10.227.246.75`. The address is on the university network, so from outside you need the VPN.
+- **Jobs:** partition `normal` with QoS `gpu_batch`, at most **12 hours** each (checked with `sacctmgr` in November 2026; the cluster's README says 16).
+- **Per user:** **2 GPUs** in use and **10 jobs** submitted at once; no GPU-hour quota.
+- **GPUs:** L40S and H100.
+- **Resources:** a job gets 1 CPU and 1 GB of memory unless it asks for more; ours ask for 8 CPUs and 32 GB.
+- **Disk:** home is limited to 10 GB, and all students share `/data/01`. So by default everything goes in your own folder there, `/data/01/<username>/sptd` (`SPTD_ROOT` in `config.sh`).
 
-## 1. One-time setup (login node, about 15 minutes)
+## 1. One-time setup (about 15 minutes)
 
-1. Get the repository on the cluster, at the version you want to run (`git clone` or `git pull`). Each job records the commit it ran in its log.
-2. In `experiments/slurm/config.sh`, set `SPTD_ROOT` to a folder in the group space, for example `/data/01/<group>/sptd`. `ls /data/01` shows the group folders.
-3. Run `experiments/slurm/setup.sh`. It creates the Python environment in `$SPTD_ROOT/sptd_env` (about 5 GB) and downloads the three datasets to `$SPTD_ROOT/datasets` (about 0.6 GB).
+1. **Copy the code to the cluster, from your computer.** The GitHub repository is private, so copying is simpler than cloning. The cluster has no `rsync`, so the code goes as a `tar` archive through `ssh`. From the repository root on your computer:
 
-PyTorch 2.0.0 needs **Python 3.8–3.11**, and `setup.sh` stops if `python3` is another version. In that case, look for a module (`module avail python`) and pass it with `SPTD_PYTHON=/path/to/python3.10 experiments/slurm/setup.sh`. Or install Miniconda in the group space:
+   ```bash
+   tar --exclude=./sptd_code/datasets --exclude=./sptd_code/results --exclude=./sptd_code/wandb \
+     --exclude=__pycache__ -czf - . | ssh <username>@10.227.246.75 'mkdir -p ~/SPTD_v2 && tar -xzf - -C ~/SPTD_v2'
+   ```
+
+   This sends about 1.5 MB, including the git history, so each job's log records the commit it ran. Run it again whenever the code changes; it overwrites the copied files.
+2. **On the cluster** (the login node), from `~/SPTD_v2`, run `experiments/slurm/setup.sh`. It creates the Python environment in `$SPTD_ROOT/sptd_env` (about 5 GB) and downloads the three datasets to `$SPTD_ROOT/datasets` (about 0.6 GB). To keep it running if the connection drops: `nohup experiments/slurm/setup.sh > ~/sptd_setup.log 2>&1 &`, then `tail -f ~/sptd_setup.log`.
+
+PyTorch 2.0.0 needs **Python 3.8–3.11**, and `setup.sh` stops if `python3` is another version. In that case, look for a module (`module avail python`) and pass it with `SPTD_PYTHON=/path/to/python3.10 experiments/slurm/setup.sh`. Or install Miniconda next to the rest:
 
 ```bash
-ROOT=/data/01/<group>/sptd   # the same folder as SPTD_ROOT
+ROOT=/data/01/$USER/sptd   # the same folder as SPTD_ROOT
 wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
 bash Miniconda3-latest-Linux-x86_64.sh -b -p "$ROOT/miniconda3"
 "$ROOT/miniconda3/bin/conda" create -y -p "$ROOT/py310" python=3.10
@@ -83,19 +90,21 @@ The run continues from its last finished epoch; the log says "Job was preempted,
 
 ## 5. Copy the results back
 
-The analysis only needs each run's predictions, labels, softmax outputs and `config.json`, about 1.5 GB for the 9 runs. From the repository root on your computer:
+The analysis only needs each run's predictions, labels, softmax outputs and `config.json`, about 1.5 GB for the 9 runs before compression. From the repository root on your computer:
 
 ```bash
-rsync -av --prune-empty-dirs --include='*/' --include='preds_*_run0.pt' --include='true_*.pt' \
-  --include='softmax_*.pt' --include='config.json' --exclude='*' \
-  <user>@<cluster>:<SPTD_ROOT>/results/ sptd_code/results/
+mkdir -p sptd_code/results
+ssh <username>@10.227.246.75 'cd /data/01/<username>/sptd/results &&
+  tar -czf - */preds_*_run0.pt */true_*.pt */softmax_*.pt */config.json' | tar -xzf - -C sptd_code/results/
 ```
+
+Each run gets its own folder in `sptd_code/results/`, next to the old seed-42 run.
 
 ## Files
 
 | File | What it does |
 |---|---|
-| `config.sh` | The only file to edit: `SPTD_ROOT`, and optionally `SPTD_GPU_TYPE` |
+| `config.sh` | Settings: `SPTD_ROOT` (default `/data/01/<username>/sptd`) and, optionally, `SPTD_GPU_TYPE` |
 | `setup.sh` | One-time setup: Python environment and datasets |
 | `submit.sh` | Submits the timing jobs, all 9 runs, or chosen runs (`dataset:seed`) |
 | `train.sh` | The job for one 100-epoch run |

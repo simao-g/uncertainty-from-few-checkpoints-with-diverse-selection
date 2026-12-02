@@ -14,12 +14,8 @@ SPTD_TIMING="$SPTD_ROOT/timing"      # timing jobs (timing.sh)
 SPTD_DATASET_FILES=(cifar-10-batches-py cifar-100-python train_32x32.mat test_32x32.mat)
 
 sptd_check_config() {
-    if [[ "$SPTD_ROOT" == *CHANGE_ME* ]]; then
-        echo "Set SPTD_ROOT in $SPTD_SLURM_DIR/config.sh first (see README.md in that folder)." >&2
-        return 1
-    fi
-    if [[ ! -d "$(dirname "$SPTD_ROOT")" ]]; then
-        echo "SPTD_ROOT is $SPTD_ROOT, but $(dirname "$SPTD_ROOT") doesn't exist." >&2
+    if [[ $SPTD_ROOT != /* ]]; then
+        echo "SPTD_ROOT must be an absolute path, but it is \"$SPTD_ROOT\" (see config.sh)." >&2
         return 1
     fi
 }

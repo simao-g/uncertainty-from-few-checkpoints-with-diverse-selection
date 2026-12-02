@@ -70,9 +70,19 @@ Tasks 1.1–1.8 (see the git history): limitation draft, controls, ties analysis
 - [x] **2.1** Fix the results-folder collision in `determine_derived_params` (`main.py:76–120`): the folder name now includes the training settings and a results version (`RESULTS_VERSION`), so a run with other settings or older code never reloads an old one (Problem 4). Each run also saves its settings in `config.json`.
 - [x] **2.2** Record validation predictions every 50 batches, like test, so validation and test checkpoints line up exactly (`main.py:202–211`). Results version v3. Tested on CPU: a unit test with identical validation and test data gives identical predictions at every checkpoint, and a 3-epoch run on the synthetic `2d_gauss` dataset gives the same number of checkpoints on both. Expected to make runs about 20% longer; the timing job in 2.3 measures it.
 - [x] **2.3** Cluster scripts in `experiments/slurm/`, with the settings of the seed-42 run; instructions in its `README.md`. `setup.sh` creates the environment and downloads the datasets. `submit.sh` submits the timing jobs, all 9 runs, or chosen runs. `train.sh` and `timing.sh` are the jobs. `config.sh` holds the one path to set. Tested locally with stand-ins for SLURM, the clock and Python: what gets submitted, the exact `main.py` command (checked against its parser), and the timing estimates. Environment fixes: `sentry-sdk<2` and `setuptools<70` (Problem 6), and the CUDA 11.8 build of PyTorch 2.0.0 for the H100s.
-- [ ] **2.4** Move the notebook's analysis into a module in `experiments/` that runs on any results folder and aggregates results across seeds and datasets. The notebook then only shows results.
-- [ ] **2.5** Implement rules R0–R6 (section 3) in that module.
-- [ ] **2.6** Test the pipeline on the seed-42 run. Its validation predictions are augmented, so this checks the code, not the results.
+- [x] **2.4** Move the notebook's analysis into a module in `experiments/` that runs on any results folder and aggregates results across seeds and datasets. Done as the package `experiments/analysis/sptd_analysis/`, run by `experiments/analysis/run_pipeline.py`. It reads each run's settings from `config.json`, handles both the old run (one validation checkpoint per epoch) and the new aligned runs, and writes CSVs:
+  - where each rule ends the initial stage;
+  - validation and test exact AURC for diverse selection after each rule, random and evenly spaced picks after the same start (task 4.4), the setting chosen on validation (task 4.3), and the baselines (uniform, random, last k epochs, all checkpoints, SR);
+  - the training-dynamics curves for the figure in task 4.6;
+  - means and sd over seeds.
+
+  `sanity_checks.py` now imports the shared functions from the package; its output is unchanged. The notebook still has its own code: it gets rewritten to read the pipeline's CSVs once the new runs are back (Phase 4).
+- [x] **2.5** Rules R0–R6 (section 3) in `sptd_analysis/rules.py`, with the settings listed there. Change rates are measured over one epoch, so thresholds mean the same for any checkpoint frequency. R2 compares with the peak of the change rate (3-epoch mean); R3 runs Kneedle on that curve from its peak on. A rule that never triggers is reported as such, not replaced.
+- [x] **2.6** Tested:
+  - `test_sptd_analysis.py`: a synthetic run whose rule starts are worked out by hand, a brute-force check of the Hamming distances and the exact AURC, and loading through `config.json`;
+  - the seed-42 run: the pipeline reproduces the Phase 1 numbers (for example SR 0.0175, all 800 checkpoints 0.0170, diverse at R0 10% 0.0487 for k = 3 and 0.0309 for k = 10). It takes about 12 s per run.
+
+  Its validation predictions are augmented, so this checks the code, not the results.
 
 ### Phase 3: training runs (cluster)
 
@@ -88,7 +98,8 @@ All runs use 100 epochs and the seed-42 settings: SGD with learning rate 0.01, m
 - **GPUs:** the CUDA 11.7 build of PyTorch in `requirements.txt` doesn't run on the H100s, so the cluster uses the CUDA 11.8 build of the same version (Problem 6 in `docs/reproducibility_notes.md`).
 - **Plan:** submit all 9 runs at once (within the 10-job limit); they run 2 at a time, so about 30 hours of wall-clock time in total.
 - **Testing scripts:** partition `fast` (CPU only, 30 min) is for checking that a script starts, not for training.
-- **Disk:** home is limited to 10 GB, so the environment, datasets and results (about 8 GB) all go in one folder in the group space (`/data/01`), set once in `experiments/slurm/config.sh`.
+- **Disk:** home is limited to 10 GB, so the environment, datasets and results (about 8 GB) go in `/data/01/<username>/sptd` (`experiments/slurm/config.sh`). All students share `/data/01`, so each user has their own folder.
+- **Resources:** a job gets 1 CPU and 1 GB of memory unless it asks for more, which would crash a training run; ours ask for 8 CPUs and 32 GB.
 
 ### Phase 4: experiments
 

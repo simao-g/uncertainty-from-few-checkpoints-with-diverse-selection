@@ -11,190 +11,26 @@ Usage, from the repository root (by default it reads the seed-42 run):
 Runtime: roughly 1-2 minutes on a laptop CPU.
 """
 import argparse
-import collections
-import pickle
-import zipfile
 from pathlib import Path
 
 import numpy as np
 
-trapezoid = getattr(np, "trapezoid", None) or np.trapz  # NumPy 2.x / 1.x
+# Task 2.4: the shared code moved to the sptd_analysis package; this script keeps the Phase 1 checks.
+from sptd_analysis.data import load_pt, map_indices
+from sptd_analysis.metrics import exact_aurc, paired_bootstrap, selective_accuracy
+from sptd_analysis.metrics import grid_aurc as aurc  # the notebook's AURC
+from sptd_analysis.selection import get_a_t, random_notebook, sptd_score, uniform_notebook
+from sptd_analysis.selection import select_diverse as _select_diverse
 
 K_VALUES = [3, 5, 8, 10]
 N_DRAWS = 300  # draws per random baseline
 WEIGHT_K = 3  # SPTD weighting exponent used in the notebook (args.nntd_k)
 WINDOW = np.arange(10, 25)  # epochs 10-24: after the 10% warmup cut, before the first LR drop
 
-# --------------------------------------------------------------------------- loading
-_DTYPES = {
-    "FloatStorage": np.float32, "DoubleStorage": np.float64, "HalfStorage": np.float16,
-    "LongStorage": np.int64, "IntStorage": np.int32, "ShortStorage": np.int16,
-    "CharStorage": np.int8, "ByteStorage": np.uint8, "BoolStorage": np.bool_,
-}
-
-
-class _StorageType:
-    def __init__(self, name):
-        self.dtype = _DTYPES[name]
-
-
-def _rebuild_tensor_v2(storage, offset, size, stride, *_):
-    if len(size) == 0:
-        return storage[offset].copy()
-    return np.lib.stride_tricks.as_strided(
-        storage[offset:], shape=tuple(size), strides=[s * storage.itemsize for s in stride]
-    ).copy()
-
-
-def load_pt(path):
-    """Read a tensor saved with torch.save, without importing torch.
-
-    Uses a restricted unpickler that only allows the few torch globals a plain
-    tensor needs, so it cannot run arbitrary code from the file.
-    """
-    z = zipfile.ZipFile(path)
-    prefix = z.namelist()[0].split("/")[0]
-
-    class _Unpickler(pickle.Unpickler):
-        def find_class(self, module, name):
-            if module == "torch._utils" and name == "_rebuild_tensor_v2":
-                return _rebuild_tensor_v2
-            if module == "torch" and name in _DTYPES:
-                return _StorageType(name)
-            if module == "collections" and name == "OrderedDict":
-                return collections.OrderedDict
-            raise pickle.UnpicklingError(f"blocked global {module}.{name}")
-
-        def persistent_load(self, pid):
-            _, storage_type, key, _location, _numel = pid
-            return np.frombuffer(z.read(f"{prefix}/data/{key}"), dtype=storage_type.dtype)
-
-    return _Unpickler(z.open(f"{prefix}/data.pkl")).load()
-
-
-# --------------------------------------------------------------------------- notebook logic, ported
-def get_a_t(preds):
-    """a_t[i, t] = 1 if checkpoint t disagrees with the final prediction for point i."""
-    return (preds != preds[:, -1:]).astype(np.float32)
-
-
-def sptd_score(preds, idx, weight_k=WEIGHT_K):
-    """SPTD sum score restricted to checkpoint indices `idx` (same as the notebook)."""
-    T = preds.shape[1]
-    w = np.linspace(0, 1, T).astype(np.float32) ** weight_k
-    idx = np.asarray(sorted(idx), dtype=int)
-    return (get_a_t(preds)[:, idx] * w[idx]).sum(1).astype(np.float32)
-
-
-def aurc(labels, predictions, scores):
-    """Same computation as the notebook's accuracy_coverage_aurc (101-point coverage grid)."""
-    s = scores.astype(np.float32)
-    thresholds = np.linspace(0.0, float(s.max()), 100000).astype(np.float32)
-    correct = predictions == labels
-    order = np.argsort(s, kind="stable")
-    sorted_s = s[order]
-    cum_correct = np.concatenate([[0], np.cumsum(correct[order])])
-    n = np.searchsorted(sorted_s, thresholds, side="right")
-    coverage = (n / len(s)).astype(np.float32)
-    accuracy = np.where(n == 0, 1.0, cum_correct[n] / np.maximum(n, 1)).astype(np.float32)
-    grid = np.linspace(0, 1, 101)
-    idx = [int(np.argmin(np.abs(coverage - np.float32(c)))) for c in grid]
-    return float(trapezoid(1 - accuracy[idx], grid))
-
-
-def expected_errors(labels, predictions, scores):
-    """Expected number of errors among the m lowest-score points, for m = 1, ..., n.
-
-    Points are accepted from the lowest score up. Ties count as broken at random, so a
-    partially accepted tied group contributes its average error rate.
-    """
-    order = np.argsort(scores, kind="stable")
-    errors = (predictions != labels)[order].astype(float)
-    _, start, counts = np.unique(scores[order], return_index=True, return_counts=True)
-    group_errors = np.add.reduceat(errors, start)
-    errors_before = np.concatenate([[0], np.cumsum(group_errors)[:-1]])
-    m = np.arange(1, len(scores) + 1)  # number of accepted points
-    g = np.searchsorted(start, m - 1, side="right") - 1  # tie group of the m-th accepted point
-    return errors_before[g] + (m - start[g]) * group_errors[g] / counts[g]
-
-
-def exact_aurc(labels, predictions, scores):
-    """Exact AURC: mean selective risk over coverages 1/n, 2/n, ..., 1, with no threshold grid.
-
-    Unlike `aurc`, this resolves scores of any size. Ties count as broken at random.
-    """
-    errors = expected_errors(labels, predictions, scores)
-    return float(np.mean(errors / np.arange(1, len(scores) + 1)))
-
-
-def paired_bootstrap(labels, pred_a, scores_a, pred_b, scores_b, n_boot=1000, seed=0):
-    """Exact AURC difference A - B with a 95% percentile interval from a paired bootstrap.
-
-    Each resample draws n test points with replacement and recomputes both AURCs on it, so the
-    interval reflects test-set sampling only (not training randomness). Returns the observed
-    difference, the interval bounds, and the share of resamples in which A is better (lower).
-    """
-    rng = np.random.RandomState(seed)
-    n = len(labels)
-    diffs = np.empty(n_boot)
-    for i in range(n_boot):
-        rows = rng.randint(0, n, n)
-        diffs[i] = (exact_aurc(labels[rows], pred_a[rows], scores_a[rows])
-                    - exact_aurc(labels[rows], pred_b[rows], scores_b[rows]))
-    observed = exact_aurc(labels, pred_a, scores_a) - exact_aurc(labels, pred_b, scores_b)
-    low, high = np.percentile(diffs, [2.5, 97.5])
-    return observed, low, high, float(np.mean(diffs < 0))
-
-
-def selective_accuracy(labels, predictions, scores, coverages):
-    """Accuracy on the round(c * n) lowest-score points, for each coverage c (the paper's Table 1 metric).
-
-    Ties count as broken at random, as in `exact_aurc`.
-    """
-    errors = expected_errors(labels, predictions, scores)
-    n = len(scores)
-    accepted = [max(1, int(round(c * n))) for c in coverages]
-    return np.array([1 - errors[m - 1] / m for m in accepted])
-
 
 def select_diverse(a_t, k, warmup_frac=0.1):
-    """Greedy farthest-first selection from the notebook (starts at the last non-trivial checkpoint)."""
-    T = a_t.shape[1]
-    candidates = list(range(int(warmup_frac * T), T - 1))
-    if k >= len(candidates):
-        return candidates
-    cols = a_t[:, candidates].T.astype(bool)
-    dist = np.stack([(cols[i] != cols).sum(1) for i in range(len(candidates))]).astype(np.float32)
-    selected = [len(candidates) - 1]
-    remaining = list(range(len(candidates) - 1))
-    while len(selected) < k:
-        min_dist = dist[np.ix_(remaining, selected)].min(1)
-        best = remaining[int(np.argmax(min_dist))]
-        selected.append(best)
-        remaining.remove(best)
-    return sorted(candidates[i] for i in selected)
-
-
-def map_indices(idx, T_source, T_target):
-    """Map checkpoint indices between tensors by relative position in training."""
-    out = []
-    for i in idx:
-        m = round(i / (T_source - 1) * (T_target - 1))
-        if m not in out:
-            out.append(m)
-    return sorted(out)
-
-
-def uniform_notebook(T, k):
-    step = max(1, T // k)
-    idx = list(range(0, T, step))[:k]
-    if len(idx) < k:
-        idx = sorted(set(idx) | {T - 1})
-    return sorted(idx)[:k]
-
-
-def random_notebook(T, k, seed=0):
-    return sorted(np.random.RandomState(seed).choice(T - 1, size=k, replace=False).tolist())
+    """The notebook's diverse selection: candidates from the first int(warmup_frac * T) checkpoints on."""
+    return _select_diverse(a_t, k, int(warmup_frac * a_t.shape[1]))
 
 
 # --------------------------------------------------------------------------- main

@@ -9,7 +9,11 @@ set -euo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 sptd_check_config
-mkdir -p "$SPTD_ROOT"
+mkdir -p "$SPTD_ROOT" || {
+    echo "Can't create $SPTD_ROOT: set SPTD_ROOT in config.sh to a folder you can write to." >&2
+    exit 1
+}
+echo "Setting up in $SPTD_ROOT"
 
 if [[ ! -x "$SPTD_ENV/bin/python" ]]; then
     py=${SPTD_PYTHON:-python3}

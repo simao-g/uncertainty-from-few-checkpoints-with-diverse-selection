@@ -14,6 +14,8 @@ from .selection import (Scorer, get_a_t, hamming_matrix, last_epochs, random_in,
 
 K_VALUES = (3, 5, 10)
 N_DRAWS = 100  # random draws per random baseline
+WINDOW_EPOCHS = 25  # window after the start for the control of hypothesis H3 (docs/report/expectations.md)
+MAX_START_EPOCH = 60  # the AURC-vs-start curve (task 4.4) covers starts at epochs 0, ..., 60
 
 
 class Evaluator:
@@ -125,9 +127,44 @@ def analyze_run(run, settings=None, ks=K_VALUES, n_draws=N_DRAWS, seed=0, log=pr
             rows.append(_row(run, k, "uniform after start", idx, rs.rule, rs.setting, ev.val(idx), ev.test(idx)))
             rows.append(_random_rows(run, ev, k, "random after start",
                                      lambda r, s=start: random_in(r, s, T, k), n_draws, rng, rs.rule, rs.setting))
+            # H3: random picks from the first WINDOW_EPOCHS epochs after the start, plus T-2,
+            # which is where diverse selection's picks are expected to fall.
+            end = start + WINDOW_EPOCHS * run.per_epoch
+            rows.append(_random_rows(run, ev, k, f"random in {WINDOW_EPOCHS} epochs after start",
+                                     lambda r, s=start, e=end: random_in(r, s, T, k, e), n_draws, rng,
+                                     rs.rule, rs.setting))
 
     results = pd.DataFrame(rows)
     return starts, pd.concat([results, chosen_on_validation(results)], ignore_index=True)
+
+
+def start_curve(run, ks=K_VALUES, max_epoch=MAX_START_EPOCH):
+    """Task 4.4: validation and test AURC of diverse selection started at each epoch 0, ..., max_epoch.
+
+    Each rule's start (rule_starts) is a point on this curve, so whether a rule worked can be read
+    off it (hypothesis H1 in docs/report/expectations.md).
+    """
+    ev = Evaluator(run)
+    a_val = get_a_t(run.preds_val)
+    dist = hamming_matrix(a_val[:, :-1])
+    rows = []
+    for k in ks:
+        for epoch in range(min(max_epoch, run.epochs - 1) + 1):
+            start = epoch * run.per_epoch
+            idx = select_diverse(a_val, k, start, dist)
+            rows.append(dict(dataset=run.dataset, seed=run.seed, k=k, start_epoch=epoch, start=start,
+                             val_aurc=ev.val(idx), test_aurc=ev.test(idx),
+                             first_pick_epoch=run.epoch_of(idx[0]),
+                             checkpoints=" ".join(map(str, idx))))
+    return pd.DataFrame(rows)
+
+
+def summarize_start_curve(curve):
+    """Mean and sd over seeds of the AURC-vs-start curve."""
+    return (curve.groupby(["dataset", "k", "start_epoch"], sort=False)
+            .agg(test_mean=("test_aurc", "mean"), test_sd=("test_aurc", "std"),
+                 val_mean=("val_aurc", "mean"), val_sd=("val_aurc", "std"), seeds=("seed", "nunique"))
+            .reset_index())
 
 
 def chosen_on_validation(results):

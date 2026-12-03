@@ -115,19 +115,19 @@ All runs use 100 epochs and the seed-42 settings: SGD with learning rate 0.01, m
 
 **Expectations (before any new results):**
 
-- [ ] **4.1** Write `docs/report/expectations.md` (draft written; to review before committing). For each rule R0–R6 and each dataset, predictions that can be checked as right or wrong:
+- [x] **4.1** Write `docs/report/expectations.md`. For each rule R0–R6 and each dataset, predictions that can be checked as right or wrong:
   - **where it starts:** the epoch, or "never triggers", and how it compares across datasets and with the first learning-rate drop (epoch 25);
   - **how well it does:** test AURC compared with R0 at 10%, and with random and evenly spaced picks after the same start;
   - **how it could fail:** for example, never triggering, or starting too early or too late;
   - **why:** the reasoning, and the Phase 1 evidence behind it.
 
   Plus expectations about the whole study, for example whether diversity beats random picks after a good start, and which rule should work best overall.
-- [ ] **4.2** Review the expectations together, then commit them. Only then copy the results back and run the pipeline.
+- [x] **4.2** Review the expectations together, then commit them. Only then copy the results back and run the pipeline. Committed in 2723cd5 (2026-12-02 12:49 UTC), before any new results were looked at.
 
 **Experiments:**
 
 - [ ] **4.3** Where each rule ends the initial stage, per dataset and seed. Do the rules agree with each other? Do they line up with the learning-rate drops?
-- [ ] **4.4** **AURC as a function of the start (central analysis).** Run diverse selection starting at every epoch from 0 to about 60, per dataset and k, and plot test AURC against the starting epoch. Each rule becomes a point on this curve, so whether it worked can be read off directly: did it land in the low part of the curve for that dataset?
+- [ ] **4.4** **AURC as a function of the start (central analysis).** Run diverse selection starting at every epoch from 0 to about 60, per dataset and k, and plot test AURC against the starting epoch. Each rule becomes a point on this curve, so whether it worked can be read off directly: did it land in the low part of the curve for that dataset? In the pipeline: `start_curve.csv` and `start_curve_summary.csv`.
 - [ ] **4.5** Diverse selection under each rule with 3, 5 and 10 checkpoints. Compare against:
   - uniform;
   - random (mean ± sd over many draws);
@@ -135,13 +135,13 @@ All runs use 100 epochs and the seed-42 settings: SGD with learning rate 0.01, m
   - R0 at 10%;
   - SR, as a reference row.
 - [ ] **4.6** Sensitivity: how results change with each rule's settings. Choose the settings on validation only, then evaluate on test once.
-- [ ] **4.7** Diversity vs training phase: under each rule, random and evenly spaced picks from the same set of candidate checkpoints. Also add the control from hypothesis H3 in `expectations.md`: the second-to-last checkpoint plus k − 1 random picks within the first 25 epochs after the start.
+- [ ] **4.7** Diversity vs training phase: under each rule, random and evenly spaced picks from the same set of candidate checkpoints. Also add the control from hypothesis H3 in `expectations.md`: the second-to-last checkpoint plus k − 1 random picks within the first 25 epochs after the start (in the pipeline as method `random in 25 epochs after start`).
 - [ ] **4.8** Report mean ± sd across seeds per dataset, with paired bootstrap intervals for the key comparisons.
 - [ ] **4.9** Figure: the change rate over training for each dataset, marking where each rule ends the initial stage, the learning-rate drops, and the checkpoints diverse selection picks.
 
 **Comparison and analysis:**
 
-- [ ] **4.10** Expectations vs results: a table with one row per expectation from 4.1. Columns: what we expected, what happened, and a verdict (confirmed, partly, refuted).
+- [x] **4.10** Expectations vs results (`docs/report/results_vs_expectations.md`; numbers from `experiments/analysis/check_expectations.py`): a table with one row per expectation from 4.1. Columns: what we expected, what happened, and a verdict (confirmed, partly, refuted).
 - [ ] **4.11** Deep analysis, the main part of the report. For each rule: what worked and why, what didn't and why. Every "why" must point to evidence from the runs:
   - the change-rate curves;
   - where the rule's start lands on the AURC-vs-start curve (4.4);
@@ -162,8 +162,19 @@ All runs use 100 epochs and the seed-42 settings: SGD with learning rate 0.01, m
 
 The teacher asked to stay with images; more than 3 datasets would be good, but only once Phase 4 is done. The code already has loaders for MNIST, FashionMNIST, GTSRB, Stanford Cars, Food-101 and ImageNet.
 
-- [ ] **5.1** FashionMNIST and GTSRB: small and cheap to train, and different from CIFAR (grayscale clothing; 43 traffic-sign classes). First check that each loader and model works with a short run, and add the downloads to `experiments/slurm/setup.sh`.
-- [ ] **5.2** 3 seeds each on the cluster, then the Phase 4 pipeline unchanged. Add expectations for them to `expectations.md` before looking at their results, as in 4.2.
+- [x] **5.1** FashionMNIST and GTSRB: small and cheap to train, and different from CIFAR (grayscale clothing; 43 traffic-sign classes). Done:
+  - **Cluster scripts:** `setup.sh` downloads both datasets, `submit.sh extra` submits the 6 runs, and each run is checked for its dataset before submission.
+  - **FashionMNIST:** a 1-epoch CPU run with the cluster's settings works. It records 9 checkpoints per epoch on validation and test (so T = 900), and reaches 87% test accuracy after 1 epoch.
+  - **GTSRB:** torchvision's only source (`sid.erda.dk`) refused connections from the laptop and the cluster on 2026-12-02. So `experiments/slurm/gtsrb_from_zenodo.py` builds it from the Zenodo copy (record 13741936, MD5 checked): the same images repackaged as PNGs, converted losslessly to torchvision's layout. `setup.sh` uses it as a fallback.
+    - **Checks against the project's loader:** 39,209 training and 12,630 test images, 43 classes, 210–2,250 training images per class; the first test image is class 16, as in the official label file; the mean colour matches the loader's normalisation constants.
+    - **For the report:** it is a third-party copy. It can't be checked byte-for-byte against the original zips, whose server is down.
+  - **No augmentation:** unlike CIFAR and SVHN, the code trains both datasets without data augmentation, so the setups differ. To mention in the report.
+- [ ] **5.2** 3 seeds each on the cluster, then the Phase 4 pipeline unchanged.
+  - [x] Runs submitted on 2026-12-02.
+  - [x] Expectations written before any results: `docs/report/expectations_phase5.md`. Commit it before running the analysis on the new runs.
+  - [x] `check_expectations.py` knows the new datasets' checkpoints per epoch: 9 for FashionMNIST (T = 900) and 6 for GTSRB (T = 600). Its Phase 4 output is unchanged.
+  - [ ] Copy the runs back, run `run_pipeline.py` and `check_expectations.py`, then write the verdicts (as in 4.10).
+  - **GTSRB's validation set leaks:** the code splits individual images at random, but GTSRB's training images come in tracks of about 30 frames of the same sign. Every validation image has near-duplicates in training, while the test set comes from separate tracks. We keep it, since changing it would mean retraining, and report it. The expectations document says what it should change.
 - [ ] **5.3** Optional, only with time to spare: Stanford Cars or Food-101. Their images are larger, so runs take much longer.
 
 MNIST is left out: the model makes so few errors that selective prediction has little to show.

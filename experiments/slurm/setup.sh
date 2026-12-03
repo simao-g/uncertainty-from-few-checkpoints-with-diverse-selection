@@ -1,6 +1,6 @@
 #!/bin/bash
 # One-time setup on the cluster's login node (task 2.3 in docs/next_steps.md): creates the Python
-# environment and downloads CIFAR-10, CIFAR-100 and SVHN into $SPTD_ROOT. Needs internet, not a
+# environment and downloads CIFAR-10, CIFAR-100, SVHN, FashionMNIST and GTSRB into $SPTD_ROOT. Needs internet, not a
 # GPU; downloads about 3 GB. Run it again to finish an interrupted setup.
 #   experiments/slurm/setup.sh
 # PyTorch 2.0.0 needs Python 3.8-3.11. To use a specific interpreter:
@@ -42,7 +42,7 @@ echo "Downloading the datasets to $SPTD_DATASETS"
 "$SPTD_ENV/bin/python" - "$SPTD_DATASETS" <<'EOF'
 import sys
 
-from torchvision.datasets import CIFAR10, CIFAR100, SVHN
+from torchvision.datasets import CIFAR10, CIFAR100, GTSRB, SVHN, FashionMNIST
 
 root = sys.argv[1]
 for train in (True, False):
@@ -50,7 +50,21 @@ for train in (True, False):
     CIFAR100(root, train=train, download=True)
 for split in ("train", "test"):
     SVHN(root, split=split, download=True)
+
+# Phase 5. torchvision's only GTSRB source (sid.erda.dk) is sometimes unreachable; then the Zenodo
+# mirror below is used.
+FashionMNIST(root, train=True, download=True)
+FashionMNIST(root, train=False, download=True)
+try:
+    for split in ("train", "test"):
+        GTSRB(root, split=split, download=True)
+except Exception as e:
+    print(f"GTSRB: torchvision's source failed ({e}); trying the Zenodo mirror.")
 EOF
+if [ ! -d "$SPTD_DATASETS/gtsrb/GTSRB/Final_Test/Images" ]; then
+    "$SPTD_ENV/bin/python" "$SPTD_SLURM_DIR/gtsrb_from_zenodo.py" "$SPTD_DATASETS" ||
+        printf '\nGTSRB download FAILED from both sources.\nThe other datasets are ready; see "Extra datasets" in experiments/slurm/README.md.\n\n'
+fi
 
 du -sh "$SPTD_ENV" "$SPTD_DATASETS"
 echo "Setup done. Next: experiments/slurm/submit.sh timing"

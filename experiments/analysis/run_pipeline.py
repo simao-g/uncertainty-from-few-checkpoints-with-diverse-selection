@@ -14,6 +14,8 @@ Writes to --out (default experiments/analysis/output/):
     rule_starts.csv   where each rule ends the initial stage, per run
     results.csv       one row per run, k, method and rule setting
     curves.csv        change rate, agreement with the final model and validation accuracy per checkpoint
+    start_curve.csv   AURC of diverse selection against its starting epoch (task 4.4), per run
+    start_curve_summary.csv  start_curve.csv averaged over seeds
     summary.csv       results.csv averaged over seeds (mean, sd, number of seeds)
     starts_summary.csv  rule_starts.csv averaged over seeds
 """
@@ -25,8 +27,8 @@ from pathlib import Path
 import pandas as pd
 
 from sptd_analysis.data import find_runs, load_run
-from sptd_analysis.pipeline import (K_VALUES, N_DRAWS, analyze_run, curves, summarize,
-                                    summarize_starts)
+from sptd_analysis.pipeline import (K_VALUES, N_DRAWS, analyze_run, curves, start_curve, summarize,
+                                    summarize_start_curve, summarize_starts)
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -52,7 +54,7 @@ def main():
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
-    all_starts, all_results, all_curves = [], [], []
+    all_starts, all_results, all_curves, all_start_curves = [], [], [], []
     for folder in folders:
         t0 = time.time()
         run = load_run(folder)
@@ -63,6 +65,7 @@ def main():
         all_starts.append(starts)
         all_results.append(results)
         all_curves.append(curves(run))
+        all_start_curves.append(start_curve(run, ks=args.k))
         print(f"  done in {time.time() - t0:.0f} s")
 
     starts = pd.concat(all_starts, ignore_index=True)
@@ -70,6 +73,9 @@ def main():
     starts.to_csv(out / "rule_starts.csv", index=False)
     results.to_csv(out / "results.csv", index=False)
     pd.concat(all_curves, ignore_index=True).to_csv(out / "curves.csv", index=False)
+    start_curves = pd.concat(all_start_curves, ignore_index=True)
+    start_curves.to_csv(out / "start_curve.csv", index=False)
+    summarize_start_curve(start_curves).to_csv(out / "start_curve_summary.csv", index=False)
     summary = summarize(results)
     summary.to_csv(out / "summary.csv", index=False)
     starts_summary = summarize_starts(starts)

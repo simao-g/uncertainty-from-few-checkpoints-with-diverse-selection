@@ -24,7 +24,7 @@ These scripts run the 9 training runs of Phase 3 in [`docs/next_steps.md`](../..
    ```
 
    This sends about 1.5 MB, including the git history, so each job's log records the commit it ran. Run it again whenever the code changes; it overwrites the copied files.
-2. **On the cluster** (the login node), from `~/SPTD_v2`, run `experiments/slurm/setup.sh`. It creates the Python environment in `$SPTD_ROOT/sptd_env` (about 5 GB) and downloads the three datasets to `$SPTD_ROOT/datasets` (about 0.6 GB). To keep it running if the connection drops: `nohup experiments/slurm/setup.sh > ~/sptd_setup.log 2>&1 &`, then `tail -f ~/sptd_setup.log`.
+2. **On the cluster** (the login node), from `~/SPTD_v2`, run `experiments/slurm/setup.sh`. It creates the Python environment in `$SPTD_ROOT/sptd_env` (about 5 GB) and downloads the five datasets to `$SPTD_ROOT/datasets` (about 1 GB). Running it again only downloads what is missing, which is how the two Phase 5 datasets were added. To keep it running if the connection drops: `nohup experiments/slurm/setup.sh > ~/sptd_setup.log 2>&1 &`, then `tail -f ~/sptd_setup.log`.
 
 PyTorch 2.0.0 needs **Python 3.8–3.11**, and `setup.sh` stops if `python3` is another version. In that case, look for a module (`module avail python`) and pass it with `SPTD_PYTHON=/path/to/python3.10 experiments/slurm/setup.sh`. Or install Miniconda next to the rest:
 
@@ -78,6 +78,25 @@ cifar10_nntd_seed42_epsiloninf_ep100_lr0.01_wd0.0001_mom0.9_bs128_sched25x0.5_en
 
 A run has finished when its folder contains `config.json`. W&B runs offline; its logs are in `$SPTD_ROOT/results/wandb/`. To upload them later, run `wandb sync` on those folders (this needs a W&B login).
 
+### Extra datasets (Phase 5)
+
+FashionMNIST and GTSRB, 3 seeds each, with the same settings:
+
+```bash
+experiments/slurm/setup.sh          # once: downloads the two new datasets (the environment is already there)
+experiments/slurm/submit.sh extra   # 6 runs
+```
+
+`submit.sh` checks that each dataset it submits is on disk, so run `setup.sh` again first if you set up before Phase 5.
+
+torchvision downloads GTSRB only from `sid.erda.dk`, which refused connections in December 2026. If it fails, `setup.sh` falls back to `gtsrb_from_zenodo.py`. That script downloads the Zenodo copy (record 13741936, 320 MB, MD5 checked) and converts it to the layout torchvision reads. The Zenodo copy is the same images repackaged as PNGs. The conversion to PPM is lossless, and the result has the original counts: 39,209 training and 12,630 test images in 43 classes. To run only this step on a cluster where setup is already done:
+
+```bash
+/data/01/$USER/sptd/sptd_env/bin/python experiments/slurm/gtsrb_from_zenodo.py /data/01/$USER/sptd/datasets
+```
+
+If both sources fail, `setup.sh` says "GTSRB download FAILED from both sources" and still finishes the rest, and `submit.sh extra` refuses to start. Then either submit FashionMNIST alone (`submit.sh fashionmnist:42 fashionmnist:43 fashionmnist:44`), or convert GTSRB on a laptop with the command above (pointing at `sptd_code/datasets`) and copy `sptd_code/datasets/gtsrb` (560 MB) to the cluster with `tar | ssh`.
+
 ## 4. If a job stops
 
 A job can stop because it hit the time limit, a node failed, or you cancelled it. Submit that run again:
@@ -98,7 +117,7 @@ ssh <username>@10.227.246.75 'cd /data/01/<username>/sptd/results &&
   tar -czf - */preds_*_run0.pt */true_*.pt */softmax_*.pt */config.json' | tar -xzf - -C sptd_code/results/
 ```
 
-Each run gets its own folder in `sptd_code/results/`, next to the old seed-42 run.
+Each run gets its own folder in `sptd_code/results/`, next to the old seed-42 run. To copy only the Phase 5 runs, replace each `*/` in the command with `{fashionmnist,gtsrb}_*/`.
 
 ## Files
 
@@ -106,7 +125,7 @@ Each run gets its own folder in `sptd_code/results/`, next to the old seed-42 ru
 |---|---|
 | `config.sh` | Settings: `SPTD_ROOT` (default `/data/01/<username>/sptd`) and, optionally, `SPTD_GPU_TYPE` |
 | `setup.sh` | One-time setup: Python environment and datasets |
-| `submit.sh` | Submits the timing jobs, all 9 runs, or chosen runs (`dataset:seed`) |
+| `submit.sh` | Submits the timing jobs, the 9 main runs (`all`), the 6 Phase 5 runs (`extra`), or chosen runs (`dataset:seed`) |
 | `train.sh` | The job for one 100-epoch run |
 | `timing.sh` | The timing job |
 | `common.sh` | Paths, the GPU check, and the exact `main.py` command shared by the jobs |
@@ -115,5 +134,5 @@ Each run gets its own folder in `sptd_code/results/`, next to the old seed-42 ru
 
 **Disk use in `SPTD_ROOT`:**
 - the environment, about 5 GB;
-- the datasets, about 0.6 GB;
+- the datasets, about 1 GB;
 - the results, about 2.3 GB in total: about 0.2 GB per CIFAR run and 0.4 GB per SVHN run, and up to twice that while a run is training.

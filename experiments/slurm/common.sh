@@ -10,8 +10,19 @@ SPTD_RESULTS="$SPTD_ROOT/results"    # one folder per training run, plus W&B's o
 SPTD_LOGS="$SPTD_ROOT/logs"          # SLURM job logs
 SPTD_TIMING="$SPTD_ROOT/timing"      # timing jobs (timing.sh)
 
-# Files that setup.sh downloads, in torchvision's layout.
+# Files that setup.sh downloads for the main runs, in torchvision's layout.
 SPTD_DATASET_FILES=(cifar-10-batches-py cifar-100-python train_32x32.mat test_32x32.mat)
+
+# A file or folder that exists only once a dataset is fully downloaded and extracted.
+sptd_dataset_file() {
+    case $1 in
+        cifar10) echo cifar-10-batches-py ;;
+        cifar100) echo cifar-100-python ;;
+        svhn) echo test_32x32.mat ;;
+        fashionmnist) echo FashionMNIST/raw/t10k-labels-idx1-ubyte ;;
+        gtsrb) echo gtsrb/GTSRB/Final_Test/Images ;;  # a failed download leaves gtsrb/ empty
+    esac
+}
 
 sptd_check_config() {
     if [[ $SPTD_ROOT != /* ]]; then

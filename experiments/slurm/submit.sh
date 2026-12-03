@@ -3,6 +3,7 @@
 # from any folder:
 #   experiments/slurm/submit.sh timing              2 short timing jobs, one per GPU type (first)
 #   experiments/slurm/submit.sh all                 the 9 runs: CIFAR-10, SVHN, CIFAR-100 x seeds 42-44
+#   experiments/slurm/submit.sh extra               the 6 extra runs (Phase 5): FashionMNIST, GTSRB x seeds 42-44
 #   experiments/slurm/submit.sh svhn:43 cifar10:44  chosen runs, e.g. to resume one that stopped
 set -euo pipefail
 
@@ -10,7 +11,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 repo=$(cd "$SPTD_SLURM_DIR/../.." && pwd)
 
 usage() {
-    sed -n '4,6p' "${BASH_SOURCE[0]}" | sed 's/^#/usage:/' >&2
+    sed -n '4,7p' "${BASH_SOURCE[0]}" | sed 's/^#/usage:/' >&2
     exit 1
 }
 
@@ -51,12 +52,22 @@ if [[ $1 == all ]]; then
     [[ $# -eq 1 ]] || usage
     # One run per dataset first, so every dataset has a finished run early.
     runs=(cifar10:42 svhn:42 cifar100:42 cifar10:43 svhn:43 cifar100:43 cifar10:44 svhn:44 cifar100:44)
+elif [[ $1 == extra ]]; then
+    [[ $# -eq 1 ]] || usage
+    runs=(fashionmnist:42 gtsrb:42 fashionmnist:43 gtsrb:43 fashionmnist:44 gtsrb:44)
 else
     runs=("$@")
 fi
 for run in "${runs[@]}"; do
-    [[ $run =~ ^(cifar10|cifar100|svhn):[0-9]+$ ]] || {
-        echo "Not a run: $run (expected DATASET:SEED, with DATASET cifar10, cifar100 or svhn)" >&2
+    [[ $run =~ ^(cifar10|cifar100|svhn|fashionmnist|gtsrb):[0-9]+$ ]] || {
+        echo "Not a run: $run (expected DATASET:SEED, with DATASET cifar10, cifar100, svhn, fashionmnist or gtsrb)" >&2
+        exit 1
+    }
+done
+for run in "${runs[@]}"; do
+    f="$SPTD_DATASETS/$(sptd_dataset_file "${run%%:*}")"
+    [[ -e $f ]] || {
+        echo "${run%%:*} isn't downloaded ($f is missing): run experiments/slurm/setup.sh first." >&2
         exit 1
     }
 done

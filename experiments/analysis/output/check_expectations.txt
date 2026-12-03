@@ -1,0 +1,170 @@
+== Where each rule starts (epoch, per seed) ==
+dataset           cifar10       cifar100         svhn      
+seed                   42 43 44       42  43  44   42 43 44
+lab                                                        
+R0 0%                   0  0  0        0   0   0    0  0  0
+R0 5%                   5  5  5        5   5   5    5  5  5
+R0 10%                 10 10 10       10  10  10   10 10 10
+R0 20%                 20 20 20       20  20  20   20 20 20
+R0 30%                 30 30 30       30  30  30   30 30 30
+R1 m=2, <5%            52 52 52       94 NaN NaN    7  6  9
+R1 m=2, <10%           26 26 26       75  70  71    3  3  3
+R1 m=2, <15%           13 11 10       51  51  52    2  2  2
+R1 m=2, <20%            6  7  7       50  39  50    2  2  2
+R1 m=3, <5%            53 53 53      NaN NaN NaN    8  8  9
+R1 m=3, <10%           26 26 26       75  73  72    3  4  4
+R1 m=3, <15%           14 12 12       52  52  52    3  3  3
+R1 m=3, <20%            7  7  7       51  50  50    3  3  3
+R2 <25% of peak        15 13 14       52  52  52    3  4  4
+R2 <50% of peak         4  4  4       26  25  25    3  3  3
+R3 knee                 9 13 16       28  28  28   10  6  7
+R4 >=70%                2  2  2       25  25  25    0  0  0
+R4 >=80%                6  6  6       40  38  39    0  0  0
+R4 >=90%               23 25 23       75  75  74    1  2  2
+R5 >=90% of final       7  7  9       17  17  17    1  1  1
+R5 >=95% of final      16 16 18       25  25  25    2  2  2
+R5 >=98% of final      25 25 25       29  25  42    5  5  7
+R6 first LR drop       25 25 25       25  25  25   25 25 25
+
+Spread across seeds (max - min epoch), largest per dataset:
+  cifar10: R3 knee 7, R1 m=2, <15% 3, R5 >=95% of final 2, R2 <25% of peak 2
+  cifar100: R5 >=98% of final 17, R1 m=2, <20% 11, R1 m=2, <10% 5, R1 m=3, <10% 3
+  svhn: R3 knee 4, R1 m=2, <5% 3, R5 >=98% of final 2, R1 m=3, <10% 1
+
+== Test AURC (x1000) against the starting epoch, mean over seeds ==
+cifar10
+start_epoch    0     1     2     3     5     8     10    12    15    20    24    25    26    30    40    49    50    51    60
+k                                                                                                                            
+3            69.1  50.8  49.4  49.9  48.5  47.8  46.9  47.4  49.4  48.0  52.9  54.4  56.5  56.0  58.3  59.9  64.8  66.2  68.4
+5            51.8  44.6  41.2  42.3  38.9  38.1  37.7  38.4  38.3  36.4  41.1  43.5  44.5  44.7  48.0  49.7  55.3  58.1  59.2
+10           41.4  38.8  35.8  33.8  33.0  31.5  30.2  30.0  30.1  28.6  33.0  34.9  35.4  35.8  36.8  41.7  47.0  48.7  49.8
+  k=3: best start epoch 7 (per seed [4, 11, 7]); best-worst gap over starts 0-30: 23.1
+  k=5: best start epoch 20 (per seed [17, 11, 20]); best-worst gap over starts 0-30: 15.4
+  k=10: best start epoch 19 (per seed [20, 10, 19]); best-worst gap over starts 0-30: 12.9
+cifar100
+start_epoch     0      1      2      3      5      8      10     12     15     20     24     25     26     30     40     49     50     51     60
+k                                                                                                                                               
+3            246.6  231.5  215.3  213.3  211.3  208.1  209.9  210.4  215.1  214.8  221.8  232.9  244.8  250.7  257.9  269.0  282.2  292.7  299.0
+5            193.5  189.2  185.0  184.2  182.2  182.6  182.9  182.5  186.8  187.9  193.5  207.4  219.6  221.7  227.2  240.6  262.9  273.0  280.2
+10           168.8  167.7  165.6  167.0  163.8  165.3  164.0  163.0  164.3  165.8  172.4  186.4  194.4  194.4  199.9  220.0  242.5  251.3  258.4
+  k=3: best start epoch 8 (per seed [7, 9, 7]); best-worst gap over starts 0-30: 42.6
+  k=5: best start epoch 7 (per seed [7, 8, 12]); best-worst gap over starts 0-30: 39.9
+  k=10: best start epoch 12 (per seed [10, 12, 14]); best-worst gap over starts 0-30: 31.5
+svhn
+start_epoch    0     1     2     3     5     8     10    12    15    20    24    25    26    30    40    49    50    51    60
+k                                                                                                                            
+3            22.7  15.0  13.2  13.7  14.3  14.9  14.8  15.3  15.5  16.3  16.7  17.8  18.1  18.1  19.1  20.1  21.0  22.7  22.6
+5            15.8  11.6  10.4  11.2  11.5  11.7  11.6  12.1  12.1  12.5  13.4  14.2  14.3  14.7  15.4  16.2  16.8  18.2  18.1
+10           10.4   9.1   9.2   9.2   9.1   9.4   9.2   9.5   9.6  10.2  11.1  11.6  11.7  11.7  12.0  13.1  13.5  14.3  14.5
+  k=3: best start epoch 2 (per seed [2, 3, 2]); best-worst gap over starts 0-30: 9.5
+  k=5: best start epoch 2 (per seed [2, 2, 2]); best-worst gap over starts 0-30: 5.4
+  k=10: best start epoch 5 (per seed [5, 2, 6]); best-worst gap over starts 0-30: 2.7
+
+== Diverse selection per rule: mean test AURC (x1000), and verdict against R0 10% ==
+cifar10
+rule                         k=3         k=5        k=10
+R0 0%                    69.1  -     51.8  -     41.4  -
+R0 5%                    48.5  =     38.9  =     33.0  -
+R0 10%                   46.9  =     37.7  =     30.2  =
+R0 20%                   48.0  =     36.4  =     28.6  =
+R0 30%                   56.0  -     44.7  -     35.8  -
+R1 m=2, <5%              67.5  -     58.8  -     49.3  -
+R1 m=2, <10%             57.1  -     44.8  -     35.6  -
+R1 m=2, <15%             48.4  =     38.3  =     30.2  =
+R1 m=2, <20%             46.0  =     37.4  =     31.3  -
+R1 m=3, <10%             57.1  -     44.8  -     35.6  -
+R1 m=3, <15%             48.7  -     37.4  =     29.7  =
+R1 m=3, <20%             45.9  =     37.4  =     31.2  -
+R2 <25% of peak          47.7  =     38.4  =     29.6  =
+R2 <50% of peak          48.7  =     39.7  =     32.6  -
+R3 knee                  47.7  =     38.3  =     29.8  =
+R4 >=70%                 48.8  -     41.4  -     35.3  -
+R4 >=80%                 47.1  =     38.7  =     32.1  -
+R4 >=90%                 52.4  -     41.6  -     33.5  -
+R5 >=90% of final        46.7  =     38.3  =     30.9  -
+R5 >=95% of final        47.2  =     36.4  =     29.0  =
+R5 >=98% of final        56.5  -     44.5  -     35.4  -
+R6 first LR drop         54.4  -     43.5  -     34.9  -
+R1 m=3, <5%              68.5  -     59.0  -     49.5  -
+cifar100
+rule                         k=3         k=5        k=10
+R0 0%                   246.6  -    193.5  -    168.8  -
+R0 5%                   211.3  =    182.2  =    163.8  =
+R0 10%                  209.9  =    182.9  =    164.0  =
+R0 20%                  214.8  -    187.9  -    165.8  =
+R0 30%                  250.7  -    221.7  -    194.4  -
+R1 m=2, <5%              1 seeds     1 seeds     1 seeds
+R1 m=2, <10%            312.6  -    297.3  -    283.7  -
+R1 m=2, <15%            294.2  -    273.9  -    252.1  -
+R1 m=2, <20%            278.8  -    254.9  -    232.7  -
+R1 m=3, <10%            312.8  -    300.0  -    286.2  -
+R1 m=3, <15%            294.9  -    273.9  -    253.2  -
+R1 m=3, <20%            290.4  -    270.8  -    250.2  -
+R2 <25% of peak         294.9  -    273.9  -    253.2  -
+R2 <50% of peak         241.0  -    216.1  -    192.1  -
+R3 knee                 249.9  -    221.1  -    193.9  -
+R4 >=70%                238.6  -    212.5  -    189.5  -
+R4 >=80%                257.0  -    226.7  -    198.8  -
+R4 >=90%                317.2  -    305.8  -    292.2  -
+R5 >=90% of final       214.5  -    185.7  -    165.8  =
+R5 >=95% of final       238.6  -    212.5  -    189.5  -
+R5 >=98% of final       254.0  -    224.6  -    196.9  -
+R6 first LR drop        232.9  -    207.4  -    186.4  -
+R1 m=3, <5%              0 seeds     0 seeds     0 seeds
+svhn
+rule                         k=3         k=5        k=10
+R0 0%                    22.7  -     15.8  -     10.4  -
+R0 5%                    14.3  =     11.5  =      9.1  =
+R0 10%                   14.8  =     11.6  =      9.2  =
+R0 20%                   16.3  -     12.5  -     10.2  -
+R0 30%                   18.1  -     14.7  -     11.7  -
+R1 m=2, <5%              14.8  =     11.5  =      9.4  -
+R1 m=2, <10%             13.9  +     11.5  =      9.2  =
+R1 m=2, <15%             13.5  +     10.8  +      9.3  =
+R1 m=2, <20%             14.0  =     11.2  +      9.1  =
+R1 m=3, <10%             15.0  =     11.7  =      9.3  =
+R1 m=3, <15%             14.2  +     11.3  =      9.3  =
+R1 m=3, <20%             14.2  +     11.4  =      9.2  =
+R2 <25% of peak          15.0  =     11.7  =      9.3  =
+R2 <50% of peak          14.2  +     11.4  =      9.3  =
+R3 knee                  14.6  =     11.7  =      9.5  -
+R4 >=70%                 14.1  =     11.9  =      9.5  -
+R4 >=80%                 14.5  =     12.2  =      9.6  -
+R4 >=90%                 14.4  =     11.1  +      9.2  =
+R5 >=90% of final        14.3  +     11.9  =      9.4  =
+R5 >=95% of final        13.9  =     11.1  +      9.1  =
+R5 >=98% of final        14.8  =     11.7  =      9.1  =
+R6 first LR drop         17.8  -     14.2  -     11.6  -
+R1 m=3, <5%              15.1  =     11.9  =      9.2  =
+
+Mean rank over datasets and k (lower is better), top 8:
+lab
+R5 >=95% of final    4.2
+R0 10%               6.2
+R0 5%                6.7
+R5 >=90% of final    7.7
+R1 m=2, <20%         7.9
+R1 m=3, <20%         8.7
+R0 20%               9.3
+R2 <50% of peak      9.6
+
+== H3: where diverse selection picks, and diverse against controls after the same start ==
+cifar10   k= 3: T-2 picked 100%, other picks within 25 epochs 100%; of 23 rules, diverse better in all seeds than: window 21, random after start 22, uniform after start 21; worse than window: ['R0 0%']
+cifar10   k= 5: T-2 picked 100%, other picks within 25 epochs 100%; of 23 rules, diverse better in all seeds than: window 20, random after start 22, uniform after start 21; worse than window: ['R0 0%', 'R4 >=70%']
+cifar10   k=10: T-2 picked 100%, other picks within 25 epochs 100%; of 23 rules, diverse better in all seeds than: window 15, random after start 22, uniform after start 20; worse than window: ['R0 0%', 'R0 5%', 'R2 <50% of peak', 'R4 >=70%']
+cifar100  k= 3: T-2 picked 100%, other picks within 25 epochs 100%; of 22 rules, diverse better in all seeds than: window 21, random after start 22, uniform after start 17; worse than window: ['R0 0%']
+cifar100  k= 5: T-2 picked 100%, other picks within 25 epochs 100%; of 22 rules, diverse better in all seeds than: window 21, random after start 22, uniform after start 19; worse than window: ['R0 0%']
+cifar100  k=10: T-2 picked 100%, other picks within 25 epochs 98%; of 22 rules, diverse better in all seeds than: window 21, random after start 22, uniform after start 20; worse than window: []
+svhn      k= 3: T-2 picked 100%, other picks within 25 epochs 100%; of 23 rules, diverse better in all seeds than: window 22, random after start 22, uniform after start 16; worse than window: ['R0 0%']
+svhn      k= 5: T-2 picked 100%, other picks within 25 epochs 100%; of 23 rules, diverse better in all seeds than: window 20, random after start 22, uniform after start 19; worse than window: ['R0 0%']
+svhn      k=10: T-2 picked 100%, other picks within 25 epochs 93%; of 23 rules, diverse better in all seeds than: window 15, random after start 23, uniform after start 19; worse than window: ['R0 0%', 'R4 >=70%']
+
+== Reference rows (x1000, per seed) ==
+cifar10   SR [18.7, 18.6, 18.0]  all checkpoints [18.0, 18.8, 17.7] (all - SR [-0.7, 0.2, -0.26])  best diverse k=10 28.6 (ratio to SR 1.55)  k=3: diverse R0 10% [48.1, 45.2, 47.4] vs uniform [72.4, 73.7, 69.4]
+cifar100  SR [146.0, 148.4, 148.7]  all checkpoints [144.4, 148.0, 147.8] (all - SR [-1.63, -0.44, -0.92])  best diverse k=10 163.8 (ratio to SR 1.11)  k=3: diverse R0 10% [207.3, 210.0, 212.5] vs uniform [293.6, 303.4, 298.7]
+svhn      SR [7.4, 7.5, 8.1]  all checkpoints [4.9, 5.1, 5.2] (all - SR [-2.48, -2.38, -2.85])  best diverse k=10 9.1 (ratio to SR 1.19)  k=3: diverse R0 10% [14.4, 14.0, 16.0] vs uniform [24.0, 25.1, 24.7]
+
+S2: setting chosen on validation, excess test AURC over the rule's best setting:
+  cifar10: within 10% in 100% of 15 cases, median 0.0%, max 4.9%
+  cifar100: within 10% in 100% of 15 cases, median 0.0%, max 0.4%
+  svhn: within 10% in 100% of 15 cases, median 0.6%, max 5.1%

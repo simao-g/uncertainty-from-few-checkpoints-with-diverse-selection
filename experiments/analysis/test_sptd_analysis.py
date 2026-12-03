@@ -15,7 +15,8 @@ import numpy as np
 from sptd_analysis import rules
 from sptd_analysis.data import Run, find_runs, load_run, map_indices
 from sptd_analysis.metrics import exact_aurc, expected_errors, selective_accuracy
-from sptd_analysis.pipeline import analyze_run, chosen_on_validation, curves, summarize
+from sptd_analysis.pipeline import (analyze_run, chosen_on_validation, curves, start_curve, summarize,
+                                    summarize_start_curve)
 from sptd_analysis.selection import (Scorer, get_a_t, hamming_matrix, last_epochs, random_in,
                                      select_diverse, sptd_score, uniform_in)
 
@@ -88,6 +89,10 @@ def test_selection():
     assert uniform_in(10, 28, 3) == [10, 19, 28]
     draw = random_in(rng, 10, 30, 4)
     assert len(draw) == 4 and 28 in draw and min(draw) >= 10 and max(draw) <= 28
+    for _ in range(20):  # the H3 window control: T-2 plus picks from start, ..., end-1 only
+        draw = random_in(rng, 10, 30, 4, end=14)
+        assert len(draw) == 4 and 28 in draw and all(10 <= i < 14 for i in draw if i != 28)
+    assert random_in(rng, 10, 30, 6, end=13) == [10, 11, 12, 28]  # window smaller than k-1: all of it
     assert last_epochs(80, 4, 3) == [67, 71, 75]
     assert map_indices([0, 50, 99], 100, 800) == [0, 404, 799]  # 50 / 99 * 799 = 403.5
 
@@ -119,6 +124,15 @@ def test_pipeline_synthetic():
     assert len(chosen_on_validation(results[results["method"] == "diverse"])) == len(chosen)
     assert set(summarize(results)["seeds"]) == {1}
     assert len(curves(run)) == run.T_val
+    window = results[results["method"] == "random in 25 epochs after start"]
+    assert len(window) == len(diverse) and window["test_aurc"].notna().all()
+    sc = start_curve(run, ks=(3,), max_epoch=60)
+    assert list(sc["start_epoch"]) == list(range(run.epochs))  # capped at the run's last epoch
+    assert (sc["first_pick_epoch"] >= sc["start_epoch"]).all()
+    # Starting at a rule's start gives the same picks as that rule's diverse row.
+    r0 = diverse[(diverse["k"] == 3) & (diverse["rule"] == "R0") & (diverse["setting"] == "10%")]
+    assert sc.loc[sc["start"] == 8, "checkpoints"].item() == r0["checkpoints"].item()
+    assert summarize_start_curve(sc)["seeds"].eq(1).all()
 
 
 def test_legacy_run():

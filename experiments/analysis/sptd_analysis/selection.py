@@ -86,9 +86,11 @@ def uniform_in(start, end, k):
     return sorted(set(np.round(np.linspace(start, end, k)).astype(int).tolist()))
 
 
-def random_in(rng, start, T, k):
-    """Like diverse selection's draw, but random: checkpoint T-2 plus k-1 others from start, ..., T-3."""
-    pool = np.arange(start, T - 2)
+def random_in(rng, start, T, k, end=None):
+    """Like diverse selection's draw, but random: checkpoint T-2 plus k-1 others from start, ..., T-3,
+    or only from start, ..., end-1 if end is given (the window control of hypothesis H3 in
+    docs/report/expectations.md)."""
+    pool = np.arange(start, T - 2 if end is None else min(end, T - 2))
     if k - 1 >= len(pool):
         return sorted(pool.tolist() + [T - 2])
     return sorted(rng.choice(pool, k - 1, replace=False).tolist() + [T - 2])

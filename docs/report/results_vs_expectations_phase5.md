@@ -294,7 +294,7 @@ This analysis was not planned. We did it after seeing the Phase 5 results, to as
 The full table, with every setting and k, is in the output file.
 
 - **R5 ≥ 90% of the final validation accuracy** lands within 8.1% of the best start on every dataset at k = 3 (14.3% at k = 5, 8.6% at k = 10). It is the most robust rule in these runs, and it uses labels.
-- **Of the rules that use only predictions, R4 ≥ 70% does best:** within 14.7%, 16.9% and 23.7% at k = 3, 5 and 10. Its worst case is CIFAR-100, where it starts at the first drop.
+- **Of the rules that use only predictions, R4 ≥ 70% and ≥ 80% hold up best:** both stay within 25% of the best start on every dataset at every k (R4 ≥ 70%: 14.7%, 16.9% and 23.7% at k = 3, 5 and 10; R4 ≥ 80%: 23.5%, 24.7% and 22.0%). Every other rule that uses only predictions lands at least 34% above the best start on some dataset at k = 3. R4 ≥ 70%'s worst case is CIFAR-100 at k = 3 and 5, where it starts at the first drop, and CIFAR-10 at k = 10, where it starts at epoch 2, at or before J's onset (`deep_analysis.md` section 2.6). *(Corrected on 2026-12-03: this said R4 ≥ 70% does best at every k; at k = 10, R4 ≥ 80% has the smaller worst case.)*
 - **R0 10% is within 12.1% on the four other datasets at k = 3, but 90.5% above on GTSRB** (182% and 408% at k = 5 and 10).
 - **No fixed fraction works on all five.** The best fraction on GTSRB, R0 0%, is 50–72% above on CIFAR-10 and SVHN.
 - **Why R4 and R5 at low thresholds hold up.** Both start once validation predictions are mostly the final model's, which on every dataset here happened before or near the end of the useful checkpoints. On CIFAR-100, R5 ≥ 90% starts in phase 1 (epoch 17) because it is relative to the final accuracy; R4 ≥ 70% waits for the drop.

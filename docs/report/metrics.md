@@ -1,5 +1,7 @@
 # Report Draft: Evaluation Metrics
 
+> **Superseded by [`report.md`](report.md) (2026-12-03).** Kept as an earlier draft, from the time when only the seed-42 CIFAR-10 run existed; use the report instead.
+
 > **For the group, not part of the report text.** This is the draft for the metrics part of task 1.6 in `docs/next_steps.md`. Read the notes at the end before pasting it into the report.
 
 ---

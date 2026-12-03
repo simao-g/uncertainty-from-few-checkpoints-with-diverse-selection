@@ -1,5 +1,7 @@
 # Report Draft: Limitation Section
 
+> **Superseded by [`report.md`](report.md) (2026-12-03).** Kept as an earlier draft, from the time when only the seed-42 CIFAR-10 run existed; use the report instead.
+
 > **For the group, not part of the report text.** This is the draft for task 1.1 in `docs/next_steps.md`. The numbers come from a single run (CIFAR-10, seed 42, 100 epochs, weighting exponent k=3) and must be updated after the seed runs. Read the notes at the end before pasting this into the report.
 
 ---

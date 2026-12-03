@@ -1,6 +1,6 @@
 # Next Steps: Diverse Checkpoint Selection with a Detected Initial Stage
 
-*Last updated: 2026-12-03. Phases 1–5 are done (except the optional task 5.3); next is the report (Phase 6).*
+*Last updated: 2026-12-03. Phases 1–5 are done, and the report is drafted: [`docs/report/report.md`](report/report.md) (Phase 6). Next: Stanford Cars and Food-101 (task 5.3), with their expectations committed first.*
 
 **Assignment:** pick a paper, find a limitation, and try to correct it (MSc AI, Advanced Topics in ML).
 **Paper:** Rabanser et al., *Selective Prediction via Training Dynamics* (SPTD), TMLR 2025 ([arXiv:2205.13532](https://arxiv.org/html/2205.13532v4)).
@@ -20,7 +20,10 @@
   - Phase 3: the 9 training runs;
   - Phase 4: expectations committed first, then the comparison with the results and the deep analysis. Main findings in the next section; every table and figure in `notebooks/results.ipynb`.
   - Phase 5: FashionMNIST and GTSRB, checked against predictions committed before their results. They changed the story: see "What Phase 5 found".
-- **Next:** Phase 6, the report.
+  - Phase 6: the report, drafted in `docs/report/report.md` from the documents of Phases 4 and 5; every table cell checked against the analysis output.
+- **Next:**
+  - Stanford Cars and Food-101 (task 5.3). Commit their expectations before any result is copied back, including the test of the report's exploratory finding (section 8.8: R4 ≥ 70% or ≥ 80%, and R5 ≥ 90%, within 25% of the best start). Then rerun the analysis scripts and add both datasets to the report.
+  - The group's review of the report (task 6.4).
 
 ## What Phase 4 found
 
@@ -47,7 +50,7 @@ The 6 runs: FashionMNIST and GTSRB, seeds 42–44, same setup as Phase 4 but tra
 | **Starting at epoch 0 only costs at the first, near-random checkpoints.** R4 ≥ 70% starts one or two checkpoints in and ranks first over both datasets and k; R0 0% is the best fixed fraction on GTSRB. | sections 4, 7.1 |
 | **Diversity adds something on all five datasets,** here also for starts at epochs 0–5: diverse selection beats random picks from the same 25 epochs for 21–22 of 23 rules. | P4, Q4; section 7.3 |
 | **SR beats SPTD with all checkpoints on GTSRB,** beyond noise in every seed; SPTD wins on FashionMNIST. Over the five datasets, SPTD with all checkpoints is better on two, tied or better by sign only on two, and worse on one. | P5; section 7.5 |
-| **Over all five datasets (exploratory, after the results):** R5 ≥ 90% of the final accuracy lands within 15% of the best start on every dataset at every k; R4 ≥ 70% is the best rule that uses only predictions (within 24%); R0 10% is within 12% on four datasets at k = 3, but 90–408% above on GTSRB. | section 8 |
+| **Over all five datasets (exploratory, after the results):** R5 ≥ 90% of the final accuracy lands within 15% of the best start on every dataset at every k; R4 ≥ 70% and ≥ 80% hold up best of the rules that use only predictions (within 25% everywhere); R0 10% is within 12% on four datasets at k = 3, but 90–408% above on GTSRB. | section 8 |
 
 What this changes in the Phase 4 findings above:
 - **"No rule beats R0 10%"** holds on the Phase 4 datasets only. A fixed fraction is fragile across datasets, as Phase 1 suspected; Phase 4 couldn't show it.
@@ -200,7 +203,7 @@ All runs use 100 epochs and the seed-42 settings: SGD with learning rate 0.01, m
 - Observed facts are kept apart from suspected explanations.
 - The report says explicitly what the results don't show, for example anything about other schedules, architectures or training lengths.
 
-### Phase 5: more image datasets (last priority; done, except the optional 5.3)
+### Phase 5: more image datasets (last priority; done, except 5.3, now planned)
 
 The teacher asked to stay with images; more than 3 datasets would be good, but only once Phase 4 is done. The code already has loaders for MNIST, FashionMNIST, GTSRB, Stanford Cars, Food-101 and ImageNet.
 
@@ -220,29 +223,25 @@ The teacher asked to stay with images; more than 3 datasets would be good, but o
   - [x] Figures and notebook: `deep_figures.py` draws all five datasets (two titles reworded to stay true for GTSRB); `notebooks/results.ipynb` re-run, with Phase 5 pointers and a section 9 comparing the rules over all five datasets.
   - [x] Verdicts (as in 4.10), with predictions M1–M6 and an explanation of each miss: `docs/report/results_vs_expectations_phase5.md`. Three explanations were checked after seeing the results; they are marked *post hoc* there, and `phase5_posthoc.py` prints them.
   - **GTSRB's validation set leaks:** the code splits individual images at random, but GTSRB's training images come in tracks of about 30 frames of the same sign. Every validation image has near-duplicates in training, while the test set comes from separate tracks. We keep it, since changing it would mean retraining, and report it. The expectations document says what it should change.
-- [ ] **5.3** Optional, only with time to spare: Stanford Cars or Food-101. Their images are larger, so runs take much longer.
+- [ ] **5.3** Stanford Cars and Food-101, planned after the report draft. Their images are larger (224×224 crops), so runs take much longer. Before training:
+  - **Expectations first,** committed before any result is copied back, as in 5.2. The report's section 8.8 gives the prediction to test.
+  - **Time:** `main.py` can't resume a run part-way, so each run must fit in one 12 h job. Food-101 records about 11 checkpoints per epoch, each a forward pass over its test and validation images (about 33,000), so time it first with `experiments/slurm/timing.sh`.
+  - **Stanford Cars** has about 8,100 training images: about 2 checkpoints per epoch (T ≈ 200) and a validation set of about 800 images, so the rules will be noisier.
 
 MNIST is left out: the model makes so few errors that selective prediction has little to show.
 
 ### Phase 6: report
 
-- [ ] **6.1** Method section: diverse selection and the rules for detecting the initial stage.
-- [ ] **6.2** Update `docs/report/limitation.md` and `setup.md` for the new focus and the new runs.
-- [ ] **6.3** Expectations, results per dataset, expectations vs results, the deep analysis, limitations of our study, and the reproducibility appendix. Material: `docs/report/expectations.md`, `expectations_phase5.md`, `results_vs_expectations.md`, `deep_analysis.md` and `results_vs_expectations_phase5.md`; the figures in `experiments/analysis/output/figures/`; every table in `notebooks/results.ipynb`.
+Drafted in [`docs/report/report.md`](report/report.md). Every numeric table cell was checked against the output files by a script, and every claim in the text against the working documents.
+
+- [x] **6.1** Method section: diverse selection and the rules for detecting the initial stage (report section 4).
+- [x] **6.2** Update `docs/report/limitation.md` and `setup.md` for the new focus and the new runs. Done as report sections 3 and 5; `limitation.md`, `setup.md` and `metrics.md` stay as earlier drafts, with a pointer to the report at the top.
+- [x] **6.3** Expectations, results per dataset, expectations vs results, the deep analysis, limitations of our study, and the reproducibility appendix. Material: `docs/report/expectations.md`, `expectations_phase5.md`, `results_vs_expectations.md`, `deep_analysis.md` and `results_vs_expectations_phase5.md`; the figures in `experiments/analysis/output/figures/`; every table in `notebooks/results.ipynb`. Done as report sections 6–9, with the reproducibility audit and the sources of every number as Appendices A and B.
+- [ ] **6.4** Group review: authors, the course's format and length limits, and the paper's quotes, section and table numbers checked against the PDF (they come from the arXiv v4 HTML). After 5.3, add the two datasets.
 
 ## 5. Report outline
 
-1. Paper and reproduction summary (full notes in the appendix)
-2. Limitation: SPTD doesn't say which checkpoints to keep, and a diversity-based choice depends on an undefined "initial stage"
-3. Evaluation metrics (draft: `docs/report/metrics.md`)
-4. Method: diverse selection with a detected initial stage (rules R0–R6)
-5. Expectations for each rule, written before the results (task 4.1; `docs/report/expectations.md`, and `expectations_phase5.md` for Phase 5)
-6. Experiments: CIFAR-10, CIFAR-100, SVHN, FashionMNIST and GTSRB, 3 seeds each; AURC against the starting epoch as the central figure (`start_curve.png`)
-7. Expectations vs results (task 4.10; `docs/report/results_vs_expectations.md`, and `results_vs_expectations_phase5.md` for Phase 5)
-8. Deep analysis: what worked and why, what didn't and why, with evidence from the runs (task 4.11; `docs/report/deep_analysis.md`, and section 7 of the Phase 5 document); ablations (diversity vs training phase, rule settings); which rules hold up over all five datasets (Phase 5 document, section 8, exploratory)
-9. Scope of the conclusions and limitations of our study: what the results don't show
-10. Side findings (SR's float32 ties, SPTD vs SR under a budget, SPTD with all checkpoints vs SR)
-11. Appendix: reproducibility audit (`docs/reproducibility_notes.md`)
+The report is [`docs/report/report.md`](report/report.md): 1 Introduction; 2 Background (selective classification, SPTD, our reproduction); 3 The limitation; 4 Method (diverse selection, rules R0–R6, controls, diagnostics); 5 Setup; 6 Expectations, written before the results; 7 Results; 8 Analysis: what worked, what didn't, and why; 9 Discussion and limits of this study; 10 Side findings; 11 Conclusion and future work; Appendix A, the reproducibility audit; Appendix B, where every number comes from.
 
 ## 6. Open decisions
 
@@ -252,7 +251,7 @@ MNIST is left out: the model makes so few errors that selective prediction has l
 - **AURC vs starting epoch as the central analysis:** decided (task 4.4).
 - **Seeds:** decided, 3 per dataset. All 15 runs finished: the 9 of Phase 4 (Phase 3) and the 6 of Phase 5.
 - **The Phase 1 notebook:** decided (task 4.12): kept as a record, with only a note added at the top, since the Phase 1 documents cite its sections. The results are in `notebooks/results.ipynb`.
-- **Open:** a third extra dataset (task 5.3), only with time to spare.
+- **Extra datasets after the report:** decided, Stanford Cars and Food-101 (task 5.3).
 
 ## References
 

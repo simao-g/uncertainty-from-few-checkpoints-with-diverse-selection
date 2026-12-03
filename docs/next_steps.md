@@ -1,6 +1,6 @@
 # Next Steps: Diverse Checkpoint Selection with a Detected Initial Stage
 
-*Last updated: after the last class before delivery (December 2026)*
+*Last updated: 2026-12-03. Phases 1–4 are done; the Phase 5 runs are on the cluster.*
 
 **Assignment:** pick a paper, find a limitation, and try to correct it (MSc AI, Advanced Topics in ML).
 **Paper:** Rabanser et al., *Selective Prediction via Training Dynamics* (SPTD), TMLR 2025 ([arXiv:2205.13532](https://arxiv.org/html/2205.13532v4)).
@@ -8,18 +8,34 @@
 ## TL;DR
 
 - **Teachers' feedback:** "Don't focus on doing a lot of things, just do one thing in a correct and fully explored way." Run experiments on other datasets, not just one. Test different ways to define the "initial stage" that diverse selection skips, for example by checking whether the last 2–3 checkpoints still change a lot, instead of skipping a fixed percentage of training.
-- **The one thing:** diverse checkpoint selection for SPTD, with the initial stage **detected from the training dynamics** instead of set by hand, evaluated on CIFAR-10, CIFAR-100 and SVHN with 3 seeds each.
+- **The one thing:** diverse checkpoint selection for SPTD, with the initial stage **detected from the training dynamics** instead of set by hand, evaluated on CIFAR-10, CIFAR-100 and SVHN with 3 seeds each (Phase 4), then on FashionMNIST and GTSRB (Phase 5).
 - **Research question:** how should the initial stage be detected so that diverse selection works without a hand-tuned warmup fraction? And once it is, does diversity add anything beyond picking the right part of training?
 - **Teacher's feedback in the last class:**
   - stay with image datasets; more than 3 would be good, but adding them is the last priority;
   - the main work, in order: (1) write down expectations for each rule R0–R6, (2) compare the results with them, (3) analyse in depth what worked and why, and what didn't and why;
   - conclusions must be drawn from the data (what we observed in these runs), not presented as properties of the method itself.
-- **Done:** Phase 1 (one CIFAR-10 run: the motivation and the tools, section 1) and Phase 2 (infrastructure and the analysis pipeline).
+- **Done:**
+  - Phase 1: one CIFAR-10 run, which gave the motivation and the tools (section 1);
+  - Phase 2: the infrastructure and the analysis pipeline;
+  - Phase 3: the 9 training runs;
+  - Phase 4: expectations committed first, then the comparison with the results and the deep analysis. Main findings in the next section; every table and figure in `notebooks/results.ipynb`.
 - **Next:**
-  1. Phase 3: finish the cluster runs.
-  2. Phase 4: expectations first, committed before anyone looks at the new results; then the experiments, the comparison with the expectations, and the deep analysis.
-  3. Phase 5: extra image datasets, only if time allows.
-  4. Phase 6: the report.
+  1. Phase 5: copy back the FashionMNIST and GTSRB runs (submitted on 2026-12-02), run the same analysis, and check them against the predictions committed before their results (task 5.2).
+  2. Phase 6: the report.
+
+## What Phase 4 found
+
+The 9 runs: CIFAR-10, CIFAR-100 and SVHN, seeds 42–44; ResNet-18, 100 epochs, learning rate halved after epochs 25, 50 and 75. Each finding describes these runs, not the method in general. Verdicts against the expectations are in `docs/report/results_vs_expectations.md`, the explanations in `docs/report/deep_analysis.md`.
+
+| Finding | Where |
+|---|---|
+| **The useful checkpoints are in the first learning-rate phase, after a short initial stage.** Test AURC is lowest when diverse selection starts at about epochs 2–5 (SVHN), 7–20 (CIFAR-10) or 7–12 (CIFAR-100), and jumps each time the start passes a drop. | H2; `deep_analysis.md` section 1 |
+| **Why:** a checkpoint helps SPTD when it disagrees with the final model on the final model's errors but not on its correct predictions (J = TPR − FPR). J reaches 90% of its first-phase maximum after about 1 epoch (SVHN), 2–4 (CIFAR-10) or 7–8 (CIFAR-100), and falls at each drop. Diverse selection's AURC follows the J of its picks (Spearman −0.88 to −1.00). | `deep_analysis.md` section 1 |
+| **No detection rule beats R0 at 10% beyond test noise, on any dataset.** Rules that start between that onset and late phase 1 do about as well (ties, or differences within noise). Rules that start at the first checkpoint or after a drop do worse. R0 10% works here because epoch 10 falls in the useful window on all three datasets, which depends on the schedule. | `deep_analysis.md` sections 5 and 6 |
+| **The rules measure when the model settles, not where the useful checkpoints are.** Their quantities are nearly flat within a learning-rate phase and step down at the drops, so whether the first phase's level meets a rule's threshold predicts whether the rule starts in that phase (140 of 144 cases). On CIFAR-100, where the final model's errors keep switching between wrong classes, the first phase's level meets the threshold for only 1 of the 16 settings of R1, R2, R4 and R5. The others wait for a drop, and every rule other than R0 is worse than R0 10% in every seed at k = 3 and 5. | `deep_analysis.md` section 2 |
+| **Diversity adds something, unlike Phase 1's conclusion.** Diverse selection beats random picks from the same 25 epochs for most rules. About half of that advantage on CIFAR (a third on SVHN) comes from staying before the next drop; the rest from where within the phase the picks go. | H3; `deep_analysis.md` section 3 |
+| **Choosing a rule's setting on validation works** once validation is clean: within 10% of the rule's best setting on test in all 45 cases. | S2 |
+| **SPTD with all checkpoints against SR:** better beyond test noise only on SVHN; within noise on CIFAR-10 and CIFAR-100. With 10 or fewer checkpoints, SR is better on every dataset. | `deep_analysis.md` section 4 |
 
 ## 1. What Phase 1 found (CIFAR-10, seed 42)
 
@@ -34,6 +50,10 @@ Details and numbers are in `notebooks/diverse_checkpoint_selection.ipynb`, secti
 | Random or evenly spaced picks from a window chosen on validation do as well as diverse | 8b, 8h (intervals include 0) | Diversity vs training phase must be tested under each rule |
 | Validation images were augmented in the original code; now fixed | Problem 5 in `reproducibility_notes.md` | All tuning needs the new runs |
 | Tools: exact AURC, the paper's selective accuracy, ties analysis, controls, paired bootstrap | 8c, 8f, 8h; `docs/report/metrics.md` | Reused for every dataset |
+
+**Changed by Phase 4** (9 runs, clean validation):
+- The fifth row didn't hold: diversity adds something beyond the training phase (previous section).
+- Choosing on validation works once validation is clean (fourth row; S2). And in these runs no detection rule beat the fixed 10% start: epoch 10 falls in the useful window on all three datasets, which depends on the schedule.
 
 Side findings that stay out of the main story (one paragraph in the discussion or the appendix):
 
@@ -55,17 +75,17 @@ From the arXiv v4 HTML version; check against the PDF before citing.
 
 Each rule decides the first checkpoint that diverse selection may pick. All rules use validation predictions only; none looks at the test set.
 
-| Rule | The initial stage ends at the first checkpoint where… | Settings to explore |
+| Rule | The initial stage ends at the first checkpoint where… | Settings |
 |---|---|---|
-| R0. Fixed fraction (current) | a fixed share of training has passed | 0, 5, 10, 20, 30% |
-| R1. Recent change (the teachers' suggestion) | the share of validation points whose predicted class changes between consecutive checkpoints, averaged over the last m checkpoints, falls below a threshold | m = 2, 3; threshold 5–20% |
-| R2. Relative change | that change rate falls below a fraction of its value at the start of training, so it adapts to each dataset | fraction = 0.25, 0.5 |
-| R3. Knee | the change-rate curve stops falling quickly (elbow detection, for example Kneedle) | none |
-| R4. Agreement with the final model | the share of validation points already predicted as the final model does exceeds a threshold | 70–90% |
-| R5. Validation accuracy (uses labels) | validation accuracy reaches a fraction of its final value | 90–98% |
+| R0. Fixed fraction (the prototype's choice) | a fixed share of training has passed | 0, 5, 10, 20, 30% |
+| R1. Recent change (the teachers' suggestion) | the one-epoch change rate (the share of validation points whose predicted class differs from one epoch earlier), averaged over the last m epochs, falls below a threshold | m = 2, 3; threshold 5, 10, 15, 20% |
+| R2. Relative change | that change rate (3-epoch mean) falls below a fraction of its peak, so it adapts to each dataset | 25%, 50% of the peak |
+| R3. Knee | the change-rate curve stops falling quickly: Kneedle on it, from its peak on | none |
+| R4. Agreement with the final model | the share of validation points already predicted as the final model does reaches a threshold | 70, 80, 90% |
+| R5. Validation accuracy (uses labels) | validation accuracy reaches a fraction of its final value | 90, 95, 98% of the final value |
 | R6. Learning-rate schedule (reference only) | the first learning-rate drop | none; needs knowledge of the schedule |
 
-R1–R4 need no labels, like the diverse method itself. R5 is a labelled comparison and R6 an oracle-like reference.
+R1–R4 need no labels, like the diverse method itself. R5 is a labelled comparison and R6 an oracle-like reference. The 23 settings are implemented in `experiments/analysis/sptd_analysis/rules.py` (task 2.5).
 
 ## 4. Task list
 
@@ -73,7 +93,7 @@ R1–R4 need no labels, like the diverse method itself. R5 is a labelled compari
 
 Tasks 1.1–1.8 (see the git history): limitation draft, controls, ties analysis, validation-only design choices, Softmax Response baseline, final metrics, weighting exponent, bootstrap intervals. Report drafts: `docs/report/limitation.md`, `metrics.md`, `setup.md`.
 
-### Phase 2: infrastructure (no training)
+### Phase 2: infrastructure (no training; done)
 
 - [x] **2.1** Fix the results-folder collision in `determine_derived_params` (`main.py:76–120`): the folder name now includes the training settings and a results version (`RESULTS_VERSION`), so a run with other settings or older code never reloads an old one (Problem 4). Each run also saves its settings in `config.json`.
 - [x] **2.2** Record validation predictions every 50 batches, like test, so validation and test checkpoints line up exactly (`main.py:202–211`). Results version v3. Tested on CPU: a unit test with identical validation and test data gives identical predictions at every checkpoint, and a 3-epoch run on the synthetic `2d_gauss` dataset gives the same number of checkpoints on both. Expected to make runs about 20% longer; the timing job in 2.3 measures it.
@@ -84,7 +104,7 @@ Tasks 1.1–1.8 (see the git history): limitation draft, controls, ties analysis
   - the training-dynamics curves for the figure in task 4.9;
   - means and sd over seeds.
 
-  `sanity_checks.py` now imports the shared functions from the package; its output is unchanged. The notebook still has its own code: it gets rewritten to read the pipeline's CSVs once the new runs are back (task 4.12).
+  `sanity_checks.py` now imports the shared functions from the package; its output is unchanged. The notebook still has its own code: it gets rewritten to read the pipeline's CSVs once the new runs are back (task 4.12, done).
 - [x] **2.5** Rules R0–R6 (section 3) in `sptd_analysis/rules.py`, with the settings listed there. Change rates are measured over one epoch, so thresholds mean the same for any checkpoint frequency. R2 compares with the peak of the change rate (3-epoch mean); R3 runs Kneedle on that curve from its peak on. A rule that never triggers is reported as such, not replaced.
 - [x] **2.6** Tested:
   - `test_sptd_analysis.py`: a synthetic run whose rule starts are worked out by hand, a brute-force check of the Hamming distances and the exact AURC, and loading through `config.json`;
@@ -92,15 +112,17 @@ Tasks 1.1–1.8 (see the git history): limitation draft, controls, ties analysis
 
   Its validation predictions are augmented, so this checks the code, not the results.
 
-### Phase 3: training runs (cluster)
+### Phase 3: training runs (cluster; done)
 
-- [ ] **3.1** CIFAR-10, seeds 42, 43 and 44. Seed 42 is re-run, because its validation predictions were augmented.
-- [ ] **3.2** CIFAR-100, seeds 42, 43 and 44.
-- [ ] **3.3** SVHN, seeds 42, 43 and 44.
+- [x] **3.1** CIFAR-10, seeds 42, 43 and 44. Seed 42 is re-run, because its validation predictions were augmented.
+- [x] **3.2** CIFAR-100, seeds 42, 43 and 44.
+- [x] **3.3** SVHN, seeds 42, 43 and 44.
+
+Done: all 9 runs finished on the cluster and were copied back on 2026-12-02 at 15:45 UTC, after the expectations were committed (task 4.2). They are in `sptd_code/results/`, which is not in git.
 
 All runs use 100 epochs and the seed-42 settings: SGD with learning rate 0.01, momentum 0.9 and weight decay 1e-4, the learning rate halved every 25 epochs, and validation without augmentation. `--log-checkpoints` isn't needed.
 
-**Cluster constraints** (from the cluster README):
+**Cluster constraints** (from the cluster README; they also apply to the Phase 5 runs):
 - **Jobs:** students use partition `normal` with QoS `gpu_batch`, batch jobs only. The README says 16 hours per job, but the QoS actually enforces **12 hours** (`sacctmgr`, checked November 2026). Per user: at most **2 GPUs in use at once** (so 2 one-GPU runs in parallel) and at most **10 jobs submitted** at once. There's no GPU-hour quota. The partition has 10 GPUs (2 + 4 L40S, 4 H100).
 - **Run times:** unknown on the cluster's GPUs. The 5–6 h estimate for CIFAR came from a laptop, and SVHN has 1.6 times as many training images. The timing jobs (`experiments/slurm/submit.sh timing`) measure the time per epoch on an L40S and an H100 before anything else is submitted. A run that hits the 12-hour limit continues where it stopped when it is submitted again.
 - **GPUs:** the CUDA 11.7 build of PyTorch in `requirements.txt` doesn't run on the H100s, so the cluster uses the CUDA 11.8 build of the same version (Problem 6 in `docs/reproducibility_notes.md`).
@@ -109,7 +131,7 @@ All runs use 100 epochs and the seed-42 settings: SGD with learning rate 0.01, m
 - **Disk:** home is limited to 10 GB, so the environment, datasets and results (about 8 GB) go in `/data/01/<username>/sptd` (`experiments/slurm/config.sh`). All students share `/data/01`, so each user has their own folder.
 - **Resources:** a job gets 1 CPU and 1 GB of memory unless it asks for more, which would crash a training run; ours ask for 8 CPUs and 32 GB.
 
-### Phase 4: expectations, experiments and analysis (the main work)
+### Phase 4: expectations, experiments and analysis (the main work; done)
 
 **Order matters.** Tasks 4.1–4.2 are written and committed to git *before* the pipeline runs on the new results, and nobody looks at the new numbers until then. The commit date shows the expectations weren't fitted to the results. Caveat to state in the report: some expectations are informed by the old seed-42 run, which we have seen (with augmented validation).
 
@@ -155,7 +177,7 @@ All runs use 100 epochs and the seed-42 settings: SGD with learning rate 0.01, m
   Explanations we suspect but didn't test are labelled as such.
 
   Done: `docs/report/deep_analysis.md`. Numbers from `experiments/analysis/deep_analysis.py` (saved in `output/deep_analysis.txt`), figures from `deep_figures.py`. Its section 8 adds predictions for the Phase 5 runs, written before their results.
-- [ ] **4.12** Rewrite the notebook to read the pipeline's CSVs and only show results (left over from task 2.4).
+- [x] **4.12** Rewrite the notebook to read the pipeline's CSVs and only show results (left over from task 2.4). Done as a new notebook, `notebooks/results.ipynb`: one section per question, with the tables read from `experiments/analysis/output/` and the report's figures drawn inline by `deep_figures.py` (its figure functions now return the figure). It works for any set of datasets in the tables, so after the Phase 5 runs it only needs a re-run (checked on a synthetic 5-dataset copy of the tables). The Phase 1 notebook stays as a record, with a note at the top: the Phase 1 documents cite its sections.
 
 **How conclusions are worded** (teacher's feedback): they are statements about what we observed, not general properties of diverse selection or of SPTD.
 - Each conclusion names its scope: these datasets, ResNet-18, 100 epochs, a learning rate halved every 25 epochs, 3 seeds.
@@ -175,9 +197,9 @@ The teacher asked to stay with images; more than 3 datasets would be good, but o
   - **No augmentation:** unlike CIFAR and SVHN, the code trains both datasets without data augmentation, so the setups differ. To mention in the report.
 - [ ] **5.2** 3 seeds each on the cluster, then the Phase 4 pipeline unchanged.
   - [x] Runs submitted on 2026-12-02.
-  - [x] Expectations written before any results: `docs/report/expectations_phase5.md`. Commit it before running the analysis on the new runs.
+  - [x] Expectations written before any results: `docs/report/expectations_phase5.md`, committed in f628949 (2026-12-03 00:27 UTC). The deep analysis adds predictions M1–M6 (`deep_analysis.md` section 8), committed in f1eff22 (2026-12-03 21:19 UTC). Both were committed before any Phase 5 result was copied back.
   - [x] `check_expectations.py` knows the new datasets' checkpoints per epoch: 9 for FashionMNIST (T = 900) and 6 for GTSRB (T = 600). Its Phase 4 output is unchanged.
-  - [ ] Copy the runs back, run `run_pipeline.py`, `check_expectations.py` and `deep_analysis.py`, then write the verdicts (as in 4.10), including predictions M1–M6 of `deep_analysis.md` section 8.
+  - [ ] Copy the runs back (`experiments/slurm/README.md`, section 5: check that all 6 run folders have `config.json`, then copy only the `fashionmnist_*` and `gtsrb_*` folders). Then run `run_pipeline.py`, `check_expectations.py`, `deep_analysis.py` and `deep_figures.py`, re-run `notebooks/results.ipynb`, and write the verdicts (as in 4.10), including predictions M1–M6.
   - **GTSRB's validation set leaks:** the code splits individual images at random, but GTSRB's training images come in tracks of about 30 frames of the same sign. Every validation image has near-duplicates in training, while the test set comes from separate tracks. We keep it, since changing it would mean retraining, and report it. The expectations document says what it should change.
 - [ ] **5.3** Optional, only with time to spare: Stanford Cars or Food-101. Their images are larger, so runs take much longer.
 
@@ -187,7 +209,7 @@ MNIST is left out: the model makes so few errors that selective prediction has l
 
 - [ ] **6.1** Method section: diverse selection and the rules for detecting the initial stage.
 - [ ] **6.2** Update `docs/report/limitation.md` and `setup.md` for the new focus and the new runs.
-- [ ] **6.3** Expectations, results per dataset, expectations vs results, the deep analysis, limitations of our study, and the reproducibility appendix.
+- [ ] **6.3** Expectations, results per dataset, expectations vs results, the deep analysis, limitations of our study, and the reproducibility appendix. Material: `docs/report/expectations.md`, `expectations_phase5.md`, `results_vs_expectations.md` and `deep_analysis.md`; the figures in `experiments/analysis/output/figures/`; every table in `notebooks/results.ipynb`.
 
 ## 5. Report outline
 
@@ -195,12 +217,12 @@ MNIST is left out: the model makes so few errors that selective prediction has l
 2. Limitation: SPTD doesn't say which checkpoints to keep, and a diversity-based choice depends on an undefined "initial stage"
 3. Evaluation metrics (draft: `docs/report/metrics.md`)
 4. Method: diverse selection with a detected initial stage (rules R0–R6)
-5. Expectations for each rule, written before the results (task 4.1)
-6. Experiments: CIFAR-10, CIFAR-100, SVHN (plus FashionMNIST and GTSRB if done), 3 seeds each; AURC against the starting epoch as the central figure
-7. Expectations vs results (task 4.10)
-8. Deep analysis: what worked and why, what didn't and why, with evidence from the runs (task 4.11); ablations (diversity vs training phase, rule settings)
+5. Expectations for each rule, written before the results (task 4.1; `docs/report/expectations.md`, and `expectations_phase5.md` for Phase 5)
+6. Experiments: CIFAR-10, CIFAR-100, SVHN (plus FashionMNIST and GTSRB if done), 3 seeds each; AURC against the starting epoch as the central figure (`start_curve.png`)
+7. Expectations vs results (task 4.10; `docs/report/results_vs_expectations.md`)
+8. Deep analysis: what worked and why, what didn't and why, with evidence from the runs (task 4.11; `docs/report/deep_analysis.md`); ablations (diversity vs training phase, rule settings)
 9. Scope of the conclusions and limitations of our study: what the results don't show
-10. Side findings (SR's float32 ties, SPTD vs SR under a budget)
+10. Side findings (SR's float32 ties, SPTD vs SR under a budget, SPTD with all checkpoints vs SR)
 11. Appendix: reproducibility audit (`docs/reproducibility_notes.md`)
 
 ## 6. Open decisions
@@ -209,7 +231,9 @@ MNIST is left out: the model makes so few errors that selective prediction has l
 - **Extra datasets:** decided, FashionMNIST and GTSRB, last priority (Phase 5).
 - **Expectations before results:** decided; committed before the pipeline runs on the new results (task 4.2).
 - **AURC vs starting epoch as the central analysis:** decided (task 4.4).
-- **Seeds:** decided, 3 per dataset (9 runs, about 60–70 GPU-hours, about 30 hours of wall-clock time with 2 runs in parallel). There's no GPU-hour quota. The one risk is SVHN against the 12-hour job limit, which the 2-epoch timing run checks (section 4, Phase 3).
+- **Seeds:** decided, 3 per dataset. All 9 Phase 4 runs finished (Phase 3); the 6 Phase 5 runs were submitted on 2026-12-02.
+- **The Phase 1 notebook:** decided (task 4.12): kept as a record, with only a note added at the top, since the Phase 1 documents cite its sections. The results are in `notebooks/results.ipynb`.
+- **Open:** a third extra dataset (task 5.3), only with time to spare.
 
 ## References
 

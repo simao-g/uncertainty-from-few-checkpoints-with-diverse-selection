@@ -14,18 +14,18 @@ Writes to <out>/figures/:
     picks.png                where a few rules start and which checkpoints diverse selection then picks (one
                              seed); with rule_quantity.png, the figure of task 4.9
 
+Each figure function takes the output folder and returns the figure, so notebooks/results.ipynb
+draws the same figures inline. With more than 3 datasets, the per-dataset panels wrap after 3.
+
 Colours: datasets take the reference palette's categorical slots in a fixed order (the colour
 follows the dataset in every figure); verdicts use its blue/red diverging pair with a gray middle.
 """
 import argparse
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 
 REPO = Path(__file__).resolve().parents[2]
 INK, INK2, GRID, AXIS, SURFACE = "#191919", "#666666", "#e7e7e7", "#c2c2c2", "#ffffff"
@@ -49,6 +49,17 @@ def datasets(df):
     return [d for d in SLOTS if d in set(df["dataset"])]
 
 
+def panels(n, width, height, **kw):
+    """One panel per dataset, at most 3 per row; unused panels are hidden. Returns the figure, the n
+    axes and the number of columns."""
+    cols = min(n, 3)
+    rows = -(-n // cols)
+    fig, axes = plt.subplots(rows, cols, figsize=(width * cols, height * rows), squeeze=False, **kw)
+    for ax in axes.flat[n:]:
+        ax.set_visible(False)
+    return fig, axes.flat[:n], cols
+
+
 def mark_drops(ax, label=True):
     """Hairline at each learning-rate drop, labelled once at the top."""
     for i, d in enumerate(DROPS):
@@ -59,15 +70,16 @@ def mark_drops(ax, label=True):
                             xytext=(3, -2), textcoords="offset points", va="top", fontsize=7.5, color=INK2)
 
 
-def start_curve(out, figs, k=3):
+def start_curve(out, k=3):
     sc = pd.read_csv(out / "start_curve.csv")
     res = pd.read_csv(out / "results.csv").fillna({"rule": "", "setting": ""})
     st = pd.read_csv(out / "rule_starts.csv")
     dv = res[(res["method"] == "diverse") & (res["k"] == k)].assign(lab=lambda d: (d["rule"] + " " + d["setting"]).str.strip())
     st = st.assign(lab=st["rule"] + " " + st["setting"])
     ds = datasets(sc)
-    fig, axes = plt.subplots(1, len(ds), figsize=(3.6 * len(ds), 3.3))
-    for ax, d in zip(np.atleast_1d(axes), ds):
+    fig, axes, cols = panels(len(ds), 3.6, 3.3)
+    s = 3.3 / fig.get_figheight()  # margins below scale with the number of rows (1 for one row)
+    for ax, d in zip(axes, ds):
         x = sc[(sc["dataset"] == d) & (sc["k"] == k)].groupby("start_epoch")["test_aurc"].agg(["mean", "min", "max"]) * 1000
         ax.fill_between(x.index, x["min"], x["max"], color=SLOTS[d], alpha=0.12, linewidth=0)
         ax.plot(x.index, x["mean"], color=SLOTS[d], linewidth=1.6, solid_capstyle="round", zorder=2)
@@ -90,19 +102,19 @@ def start_curve(out, figs, k=3):
         mark_drops(ax)
         ax.set_title(NAMES[d], loc="left")
         ax.set_xlabel("epoch where diverse selection starts")
-    np.atleast_1d(axes)[0].set_ylabel(f"test AURC x1000 (k = {k})")
+    for ax in axes[::cols]:
+        ax.set_ylabel(f"test AURC x1000 (k = {k})")
     handles = [plt.Line2D([], [], color=INK2, linewidth=1.6, label="any start (mean of 3 seeds; band: min-max)")]
     handles += [plt.Line2D([], [], marker="o", linestyle="", markersize=6, color=c, markeredgecolor=SURFACE, label=lab)
                 for c, lab in VERDICT.values()]
-    fig.legend(handles=handles, loc="lower center", ncol=4, fontsize=8, bbox_to_anchor=(0.5, -0.02))
+    fig.legend(handles=handles, loc="lower center", ncol=4, fontsize=8, bbox_to_anchor=(0.5, -0.02 * s))
     fig.suptitle("Test AURC of diverse selection against where it starts; each point is a rule (mean start over seeds)",
                  x=0.01, ha="left", fontsize=10, color=INK, fontweight="bold")
-    fig.tight_layout(rect=(0, 0.07, 1, 0.95))
-    fig.savefig(figs / "start_curve.png")
-    plt.close(fig)
+    fig.tight_layout(rect=(0, 0.07 * s, 1, 1 - 0.05 * s))
+    return fig
 
 
-def one_epoch_staircase(out, figs):
+def one_epoch_staircase(out):
     ep = pd.read_csv(out / "deep" / "epochs.csv")
     te = ep[ep["split"] == "test"]
     fig, ax = plt.subplots(figsize=(7.6, 3.6))
@@ -119,16 +131,16 @@ def one_epoch_staircase(out, figs):
     ax.legend(loc="upper left", bbox_to_anchor=(0.0, 0.93), fontsize=8)
     ax.set_title("SPTD on one epoch's checkpoints: AURC steps up at each learning-rate drop", loc="left")
     fig.tight_layout()
-    fig.savefig(figs / "one_epoch_staircase.png")
-    plt.close(fig)
+    return fig
 
 
-def separation(out, figs):
+def separation(out):
     ep = pd.read_csv(out / "deep" / "epochs.csv")
     te = ep[ep["split"] == "test"]
     ds = datasets(te)
-    fig, axes = plt.subplots(1, len(ds), figsize=(3.6 * len(ds), 3.2), sharey=True)
-    for ax, d in zip(np.atleast_1d(axes), ds):
+    fig, axes, cols = panels(len(ds), 3.6, 3.2, sharey=True)
+    s = 3.2 / fig.get_figheight()
+    for ax, d in zip(axes, ds):
         x = te[te["dataset"] == d].groupby("epoch")[["tpr", "fpr"]].mean() * 100
         ax.plot(x.index, x["tpr"], color=SLOTS[d], linewidth=1.6, label="on the final model's errors (TPR)")
         ax.plot(x.index, x["fpr"], color="#9c9c9c", linewidth=1.6, label="on its correct predictions (FPR)")
@@ -138,15 +150,15 @@ def separation(out, figs):
         ax.set_title(NAMES[d], loc="left")
         ax.set_xlabel("epoch")
         ax.legend(loc="upper right", bbox_to_anchor=(1.0, 0.92), fontsize=7.5)
-    np.atleast_1d(axes)[0].set_ylabel("% of points where the checkpoint\ndisagrees with the final model")
+    for ax in axes[::cols]:
+        ax.set_ylabel("% of points where the checkpoint\ndisagrees with the final model")
     fig.suptitle("A checkpoint is useful to SPTD when the first line is high and the second low (test, mean of 3 seeds)",
                  x=0.01, ha="left", fontsize=10, color=INK, fontweight="bold")
-    fig.tight_layout(rect=(0, 0, 1, 0.94))
-    fig.savefig(figs / "separation.png")
-    plt.close(fig)
+    fig.tight_layout(rect=(0, 0, 1, 1 - 0.06 * s))
+    return fig
 
 
-def rule_quantity(out, figs, m=2):
+def rule_quantity(out, m=2):
     c = pd.read_csv(out / "curves.csv")
     st = pd.read_csv(out / "rule_starts.csv")
     col = f"recent_change_m{m}"
@@ -177,15 +189,14 @@ def rule_quantity(out, figs, m=2):
     ax.annotate(f"mean of 3 seeds; dots: where R1 (m = {m}) starts, for every threshold and seed", (0, 1),
                 xycoords="axes fraction", xytext=(0, 4), textcoords="offset points", fontsize=7.5, color=INK2)
     fig.tight_layout()
-    fig.savefig(figs / "rule_quantity.png")
-    plt.close(fig)
+    return fig
 
 
 PICK_RULES = [("R0 0%", "R0 0%"), ("R0 10%", "R0 10%"), ("R1 m=2, <15%", "R1 < 15%, m = 2"), ("R3 knee", "R3 knee"),
               ("R4 >=70%", "R4 ≥ 70%"), ("R5 >=90% of final", "R5 ≥ 90%"), ("R6 first LR drop", "R6 first drop")]
 
 
-def picks(out, figs, k=5, seed=42):
+def picks(out, k=5, seed=42):
     res = pd.read_csv(out / "results.csv").fillna({"rule": "", "setting": ""})
     res = res[(res["method"] == "diverse") & (res["k"] == k) & (res["seed"] == seed)].assign(
         lab=lambda x: (x["rule"] + " " + x["setting"]).str.strip())
@@ -226,8 +237,11 @@ def picks(out, figs, k=5, seed=42):
              ha="left", va="top", fontsize=7.5, color=INK2)
     fig.tight_layout()
     fig.subplots_adjust(top=1 - 0.78 / h)  # room for the title, the subtitle and the first panel's title
-    fig.savefig(figs / "picks.png")
-    plt.close(fig)
+    return fig
+
+
+FIGURES = {"start_curve": start_curve, "one_epoch_staircase": one_epoch_staircase, "separation": separation,
+           "rule_quantity": rule_quantity, "picks": picks}
 
 
 def main():
@@ -236,11 +250,11 @@ def main():
     out = Path(parser.parse_args().out)
     figs = out / "figures"
     figs.mkdir(parents=True, exist_ok=True)
-    start_curve(out, figs)
-    one_epoch_staircase(out, figs)
-    separation(out, figs)
-    rule_quantity(out, figs)
-    picks(out, figs)
+    plt.switch_backend("Agg")  # files only, no windows
+    for name, draw in FIGURES.items():
+        fig = draw(out)
+        fig.savefig(figs / f"{name}.png")
+        plt.close(fig)
     print(f"Figures in {figs}")
 
 

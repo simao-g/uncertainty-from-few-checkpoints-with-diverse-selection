@@ -9,7 +9,7 @@ Group project for *Advanced Topics in Machine Learning* (MSc in Artificial Intel
 ```
 .
 ├── sptd_code/      1. Original code from the paper's authors
-├── notebooks/      2. Our prototyping notebook(s)
+├── notebooks/      2. Our notebooks: the results, and the Phase 1 prototype
 ├── experiments/    3. Our new code: analysis scripts, cluster jobs, new methods
 └── docs/           Notes, plan and setup guide
 ```
@@ -17,8 +17,8 @@ Group project for *Advanced Topics in Machine Learning* (MSc in Artificial Intel
 | Folder | Contents |
 |---|---|
 | `sptd_code/` | The authors' code: `main.py`, `models/`, `sc_methods/`, `utils/`, plus their `README.md` and `sptd_synth.ipynb`. We only made the fixes needed to run it correctly and added a few outputs, all documented in `docs/reproducibility_notes.md`: the epsilon in the entropy `log`, validation sets without augmentation (`utils/datasets_utils.py`), results-folder names that include the training settings (task 2.1), validation predictions at the same checkpoints as test (task 2.2), saving the true labels, the final model's softmax outputs and each run's `config.json`, and two version pins in `requirements.txt`. Running it creates `datasets/`, `results/` and `wandb/` here; these are not in git. |
-| `notebooks/` | `diverse_checkpoint_selection.ipynb`, the diverse checkpoint selection prototype. It reads predictions from `sptd_code/results/` and saves its figure next to itself. |
-| `experiments/analysis/` | `sptd_analysis/`, the analysis package: loading any run folder, exact AURC and the other metrics, checkpoint selection, and the rules R0–R6 that detect the initial stage. `run_pipeline.py` runs it on every run and averages over seeds; `test_sptd_analysis.py` tests it; `sanity_checks.py` holds the Phase 1 checks on the old seed-42 run. It needs only NumPy and pandas. |
+| `notebooks/` | `results.ipynb`: every result table and figure, read from the analysis output in `experiments/analysis/output/`; it computes nothing itself. `diverse_checkpoint_selection.ipynb`: the Phase 1 prototype on the old seed-42 run, kept unchanged because the Phase 1 documents cite its sections. It reads predictions from `sptd_code/results/` and saves its figure next to itself. |
+| `experiments/analysis/` | `sptd_analysis/`, the analysis package: loading any run folder, exact AURC and the other metrics, checkpoint selection, and the rules R0–R6 that detect the initial stage. `run_pipeline.py` runs it on every run and averages over seeds; `check_expectations.py`, `deep_analysis.py` and `deep_figures.py` give the numbers and figures of `docs/report/`; `test_sptd_analysis.py` tests it; `sanity_checks.py` holds the Phase 1 checks on the old seed-42 run. It needs only NumPy and pandas, plus matplotlib for the figures. |
 | `experiments/slurm/` | Scripts for the cluster runs (setup, timing job, training job, `submit.sh`); see its `README.md`. `treino2.sh` is the job of the original seed-42 run. |
 | `docs/` | `reproducibility_notes.md` (bugs found and fixed, in Portuguese), `next_steps.md` (findings and plan), `setup_windows.md` (Windows/conda setup), and `report/` (draft report sections). |
 
@@ -36,12 +36,15 @@ WANDB_MODE=offline python main.py --sc-method nntd --epochs 100 --dataset cifar1
 
 On the cluster: follow [`experiments/slurm/README.md`](experiments/slurm/README.md).
 
-**Notebook:** open `notebooks/diverse_checkpoint_selection.ipynb` with the `notebooks/` folder as the working directory, which is the default in Jupyter and VS Code.
+**Results notebook:** open `notebooks/results.ipynb` and run all cells. It finds the repository from any working directory and reads the tables in `experiments/analysis/output/`; after new runs, rebuild them first (below).
 
 **Analysis**, from the repository root:
 
 ```bash
 python experiments/analysis/run_pipeline.py        # every finished run in sptd_code/results/ -> experiments/analysis/output/
+python experiments/analysis/deep_analysis.py       # diagnostics -> output/deep/ and output/deep_analysis.txt
+python experiments/analysis/check_expectations.py  # the numbers behind docs/report/results_vs_expectations.md
+python experiments/analysis/deep_figures.py        # the report's figures -> output/figures/
 python experiments/analysis/test_sptd_analysis.py  # tests, a few seconds
 python experiments/analysis/sanity_checks.py       # Phase 1 checks on the old seed-42 run
 ```

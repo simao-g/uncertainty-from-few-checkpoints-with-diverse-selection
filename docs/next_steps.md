@@ -1,6 +1,6 @@
 # Next Steps: Diverse Checkpoint Selection with a Detected Initial Stage
 
-*Last updated: 2026-12-03. Phases 1–4 are done; the Phase 5 runs are on the cluster.*
+*Last updated: 2026-12-03. Phases 1–5 are done (except the optional task 5.3); next is the report (Phase 6).*
 
 **Assignment:** pick a paper, find a limitation, and try to correct it (MSc AI, Advanced Topics in ML).
 **Paper:** Rabanser et al., *Selective Prediction via Training Dynamics* (SPTD), TMLR 2025 ([arXiv:2205.13532](https://arxiv.org/html/2205.13532v4)).
@@ -19,9 +19,8 @@
   - Phase 2: the infrastructure and the analysis pipeline;
   - Phase 3: the 9 training runs;
   - Phase 4: expectations committed first, then the comparison with the results and the deep analysis. Main findings in the next section; every table and figure in `notebooks/results.ipynb`.
-- **Next:**
-  1. Phase 5: copy back the FashionMNIST and GTSRB runs (submitted on 2026-12-02), run the same analysis, and check them against the predictions committed before their results (task 5.2).
-  2. Phase 6: the report.
+  - Phase 5: FashionMNIST and GTSRB, checked against predictions committed before their results. They changed the story: see "What Phase 5 found".
+- **Next:** Phase 6, the report.
 
 ## What Phase 4 found
 
@@ -36,6 +35,23 @@ The 9 runs: CIFAR-10, CIFAR-100 and SVHN, seeds 42–44; ResNet-18, 100 epochs, 
 | **Diversity adds something, unlike Phase 1's conclusion.** Diverse selection beats random picks from the same 25 epochs for most rules. About half of that advantage on CIFAR (a third on SVHN) comes from staying before the next drop; the rest from where within the phase the picks go. | H3; `deep_analysis.md` section 3 |
 | **Choosing a rule's setting on validation works** once validation is clean: within 10% of the rule's best setting on test in all 45 cases. | S2 |
 | **SPTD with all checkpoints against SR:** better beyond test noise only on SVHN; within noise on CIFAR-10 and CIFAR-100. With 10 or fewer checkpoints, SR is better on every dataset. | `deep_analysis.md` section 4 |
+
+## What Phase 5 found
+
+The 6 runs: FashionMNIST and GTSRB, seeds 42–44, same setup as Phase 4 but trained without data augmentation; GTSRB's validation images have near-duplicates in its training set. Verdicts, explanations and limits are in `docs/report/results_vs_expectations_phase5.md`. Of the predictions written before the results, those about *where* the rules start held, and most of those about *how well* they do failed.
+
+| Finding | Where |
+|---|---|
+| **The useful checkpoints are in the first few epochs.** J is highest in epochs 0–2 and falls within the first learning-rate phase: to 7% by epoch 24 on GTSRB (from 38%), to 23% on FashionMNIST (from 36%). On the Phase 4 datasets it stayed near its peak until the drop. On GTSRB, SPTD with checkpoints from epoch 8 on barely beats a random ranking. | sections 7.1, 1 |
+| **Most detection rules beat R0 10% here.** On GTSRB, 17–19 of 22 rules are better beyond noise at each k; on FashionMNIST, 8 at k = 5 and 3 at k = 10. The validation curves settle within 0–3 epochs, so the rules start there, which is also where the useful checkpoints are. Same mechanism as on CIFAR-100 (the rules measure settling: 96 of 96 cases), opposite outcome. | P2, M6; sections 4, 7.2 |
+| **Starting at epoch 0 only costs at the first, near-random checkpoints.** R4 ≥ 70% starts one or two checkpoints in and ranks first over both datasets and k; R0 0% is the best fixed fraction on GTSRB. | sections 4, 7.1 |
+| **Diversity adds something on all five datasets,** here also for starts at epochs 0–5: diverse selection beats random picks from the same 25 epochs for 21–22 of 23 rules. | P4, Q4; section 7.3 |
+| **SR beats SPTD with all checkpoints on GTSRB,** beyond noise in every seed; SPTD wins on FashionMNIST. Over the five datasets, SPTD with all checkpoints is better on two, tied or better by sign only on two, and worse on one. | P5; section 7.5 |
+| **Over all five datasets (exploratory, after the results):** R5 ≥ 90% of the final accuracy lands within 15% of the best start on every dataset at every k; R4 ≥ 70% is the best rule that uses only predictions (within 24%); R0 10% is within 12% on four datasets at k = 3, but 90–408% above on GTSRB. | section 8 |
+
+What this changes in the Phase 4 findings above:
+- **"No rule beats R0 10%"** holds on the Phase 4 datasets only. A fixed fraction is fragile across datasets, as Phase 1 suspected; Phase 4 couldn't show it.
+- **"The first drop ends the useful region"** holds where the model is still changing at epoch 25. On GTSRB the useful checkpoints end by epoch 8.
 
 ## 1. What Phase 1 found (CIFAR-10, seed 42)
 
@@ -184,7 +200,7 @@ All runs use 100 epochs and the seed-42 settings: SGD with learning rate 0.01, m
 - Observed facts are kept apart from suspected explanations.
 - The report says explicitly what the results don't show, for example anything about other schedules, architectures or training lengths.
 
-### Phase 5: more image datasets (last priority)
+### Phase 5: more image datasets (last priority; done, except the optional 5.3)
 
 The teacher asked to stay with images; more than 3 datasets would be good, but only once Phase 4 is done. The code already has loaders for MNIST, FashionMNIST, GTSRB, Stanford Cars, Food-101 and ImageNet.
 
@@ -195,11 +211,14 @@ The teacher asked to stay with images; more than 3 datasets would be good, but o
     - **Checks against the project's loader:** 39,209 training and 12,630 test images, 43 classes, 210–2,250 training images per class; the first test image is class 16, as in the official label file; the mean colour matches the loader's normalisation constants.
     - **For the report:** it is a third-party copy. It can't be checked byte-for-byte against the original zips, whose server is down.
   - **No augmentation:** unlike CIFAR and SVHN, the code trains both datasets without data augmentation, so the setups differ. To mention in the report.
-- [ ] **5.2** 3 seeds each on the cluster, then the Phase 4 pipeline unchanged.
+- [x] **5.2** 3 seeds each on the cluster, then the Phase 4 pipeline unchanged. Done: verdicts in `docs/report/results_vs_expectations_phase5.md` (findings above).
   - [x] Runs submitted on 2026-12-02.
   - [x] Expectations written before any results: `docs/report/expectations_phase5.md`, committed in f628949 (2026-12-03 00:27 UTC). The deep analysis adds predictions M1–M6 (`deep_analysis.md` section 8), committed in f1eff22 (2026-12-03 21:19 UTC). Both were committed before any Phase 5 result was copied back.
   - [x] `check_expectations.py` knows the new datasets' checkpoints per epoch: 9 for FashionMNIST (T = 900) and 6 for GTSRB (T = 600). Its Phase 4 output is unchanged.
-  - [ ] Copy the runs back (`experiments/slurm/README.md`, section 5: check that all 6 run folders have `config.json`, then copy only the `fashionmnist_*` and `gtsrb_*` folders). Then run `run_pipeline.py`, `check_expectations.py`, `deep_analysis.py` and `deep_figures.py`, re-run `notebooks/results.ipynb`, and write the verdicts (as in 4.10), including predictions M1–M6.
+  - [x] Copy the runs back (`experiments/slurm/README.md`, section 5): done on 2026-12-03 at 21:57 UTC, after both commits of expectations. All 6 runs finished.
+  - [x] Run the analysis. `deep_analysis.py` and `check_expectations.py` now write one report per phase: `deep_analysis_phase5.txt` and `check_expectations_phase5.txt` (with checks for P1–P5, M1–M6 and the per-dataset tables). Adding the runs changed no Phase 4 number: both Phase 4 reports are byte-identical, and every Phase 4 row of the tables is identical except four values in `deep/onset.csv` that differ by under 1e-16 (floating-point rounding).
+  - [x] Figures and notebook: `deep_figures.py` draws all five datasets (two titles reworded to stay true for GTSRB); `notebooks/results.ipynb` re-run, with Phase 5 pointers and a section 9 comparing the rules over all five datasets.
+  - [x] Verdicts (as in 4.10), with predictions M1–M6 and an explanation of each miss: `docs/report/results_vs_expectations_phase5.md`. Three explanations were checked after seeing the results; they are marked *post hoc* there, and `phase5_posthoc.py` prints them.
   - **GTSRB's validation set leaks:** the code splits individual images at random, but GTSRB's training images come in tracks of about 30 frames of the same sign. Every validation image has near-duplicates in training, while the test set comes from separate tracks. We keep it, since changing it would mean retraining, and report it. The expectations document says what it should change.
 - [ ] **5.3** Optional, only with time to spare: Stanford Cars or Food-101. Their images are larger, so runs take much longer.
 
@@ -209,7 +228,7 @@ MNIST is left out: the model makes so few errors that selective prediction has l
 
 - [ ] **6.1** Method section: diverse selection and the rules for detecting the initial stage.
 - [ ] **6.2** Update `docs/report/limitation.md` and `setup.md` for the new focus and the new runs.
-- [ ] **6.3** Expectations, results per dataset, expectations vs results, the deep analysis, limitations of our study, and the reproducibility appendix. Material: `docs/report/expectations.md`, `expectations_phase5.md`, `results_vs_expectations.md` and `deep_analysis.md`; the figures in `experiments/analysis/output/figures/`; every table in `notebooks/results.ipynb`.
+- [ ] **6.3** Expectations, results per dataset, expectations vs results, the deep analysis, limitations of our study, and the reproducibility appendix. Material: `docs/report/expectations.md`, `expectations_phase5.md`, `results_vs_expectations.md`, `deep_analysis.md` and `results_vs_expectations_phase5.md`; the figures in `experiments/analysis/output/figures/`; every table in `notebooks/results.ipynb`.
 
 ## 5. Report outline
 
@@ -218,9 +237,9 @@ MNIST is left out: the model makes so few errors that selective prediction has l
 3. Evaluation metrics (draft: `docs/report/metrics.md`)
 4. Method: diverse selection with a detected initial stage (rules R0–R6)
 5. Expectations for each rule, written before the results (task 4.1; `docs/report/expectations.md`, and `expectations_phase5.md` for Phase 5)
-6. Experiments: CIFAR-10, CIFAR-100, SVHN (plus FashionMNIST and GTSRB if done), 3 seeds each; AURC against the starting epoch as the central figure (`start_curve.png`)
-7. Expectations vs results (task 4.10; `docs/report/results_vs_expectations.md`)
-8. Deep analysis: what worked and why, what didn't and why, with evidence from the runs (task 4.11; `docs/report/deep_analysis.md`); ablations (diversity vs training phase, rule settings)
+6. Experiments: CIFAR-10, CIFAR-100, SVHN, FashionMNIST and GTSRB, 3 seeds each; AURC against the starting epoch as the central figure (`start_curve.png`)
+7. Expectations vs results (task 4.10; `docs/report/results_vs_expectations.md`, and `results_vs_expectations_phase5.md` for Phase 5)
+8. Deep analysis: what worked and why, what didn't and why, with evidence from the runs (task 4.11; `docs/report/deep_analysis.md`, and section 7 of the Phase 5 document); ablations (diversity vs training phase, rule settings); which rules hold up over all five datasets (Phase 5 document, section 8, exploratory)
 9. Scope of the conclusions and limitations of our study: what the results don't show
 10. Side findings (SR's float32 ties, SPTD vs SR under a budget, SPTD with all checkpoints vs SR)
 11. Appendix: reproducibility audit (`docs/reproducibility_notes.md`)
@@ -231,7 +250,7 @@ MNIST is left out: the model makes so few errors that selective prediction has l
 - **Extra datasets:** decided, FashionMNIST and GTSRB, last priority (Phase 5).
 - **Expectations before results:** decided; committed before the pipeline runs on the new results (task 4.2).
 - **AURC vs starting epoch as the central analysis:** decided (task 4.4).
-- **Seeds:** decided, 3 per dataset. All 9 Phase 4 runs finished (Phase 3); the 6 Phase 5 runs were submitted on 2026-12-02.
+- **Seeds:** decided, 3 per dataset. All 15 runs finished: the 9 of Phase 4 (Phase 3) and the 6 of Phase 5.
 - **The Phase 1 notebook:** decided (task 4.12): kept as a record, with only a note added at the top, since the Phase 1 documents cite its sections. The results are in `notebooks/results.ipynb`.
 - **Open:** a third extra dataset (task 5.3), only with time to spare.
 

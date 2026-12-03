@@ -1,0 +1,433 @@
+Deep analysis of 6 runs (fashionmnist, gtsrb); numbers for docs/report/results_vs_expectations_phase5.md
+
+====================================================================================================
+Q1. Where the useful checkpoints are: separation per checkpoint, SPTD on one epoch, and the AURC-vs-start curve
+====================================================================================================
+
+fashionmnist (test, mean over seeds; final error 8.1%). TPR, FPR, J in %; one-epoch SPTD AURC x1000; fluct = % of points whose prediction changes within the epoch
+epoch                   1     2     3     5     8     10    15    20    24    25    26    30    49    50    51    74    75    76    99
+TPR                   43.1  41.6  39.5  38.2  36.0  34.4  31.3  29.3  26.0  18.3  15.4  12.0   5.8   5.4   5.3   3.5   3.5   3.5   3.2
+FPR                    7.2   5.8   5.1   4.5   4.0   3.6   3.2   3.0   2.8   1.7   1.3   0.9   0.5   0.5   0.4   0.2   0.2   0.2   0.2
+J                     36.0  35.9  34.4  33.7  32.0  30.8  28.0  26.3  23.2  16.6  14.1  11.0   5.3   4.9   4.8   3.3   3.3   3.3   3.0
+one-epoch AURC        30.3  29.8  29.9  28.6  27.5  29.4  31.4  32.7  34.6  50.1  57.9  65.8  71.9  74.4  74.2  75.2  75.5  75.4  75.4
+fluct                 23.0  20.4  19.1  18.8  18.2  16.8  15.4  14.9  14.5   8.0   5.1   2.8   2.0   1.2   1.3   1.2   1.1   1.1   1.1
+fluct (final errors)  68.4  68.3  68.7  70.9  74.0  70.5  68.8  67.6  66.0  42.7  29.7  17.3  12.1   7.5   8.2   7.8   7.2   7.3   7.7
+  one-epoch AURC, mean over the last 15 epochs of each phase (x1000): phase 1: 31.3, phase 2: 69.8, phase 3: 75.1, phase 4: 75.2  (phase 2 / phase 1: 2.23)
+  best single epoch per seed: [6, 0, 8]
+  across the drop at epoch 25 (epoch 24 -> 26): TPR 26.0% -> 15.4%, FPR 2.8% -> 1.3%, J 23.2% -> 14.1%, fluct among final errors 66.0% -> 29.7%
+  across the drop at epoch 50 (epoch 49 -> 51): TPR 5.8% -> 5.3%, FPR 0.5% -> 0.4%, J 5.3% -> 4.8%, fluct among final errors 12.1% -> 8.2%
+  across the drop at epoch 75 (epoch 74 -> 76): TPR 3.5% -> 3.5%, FPR 0.2% -> 0.2%, J 3.3% -> 3.3%, fluct among final errors 7.8% -> 7.3%
+
+gtsrb (test, mean over seeds; final error 4.0%). TPR, FPR, J in %; one-epoch SPTD AURC x1000; fluct = % of points whose prediction changes within the epoch
+epoch                   1     2     3     5     8     10    15    20    24    25    26    30    49    50    51    74    75    76    99
+TPR                   41.7  33.7  26.0  15.2  11.4  10.1   8.7   7.4   7.3   6.5   7.1   6.5   6.5   5.7   6.3   6.0   6.1   6.6   6.5
+FPR                    4.0   2.5   1.7   0.9   0.7   0.6   0.5   0.5   0.4   0.4   0.4   0.4   0.3   0.2   0.3   0.2   0.2   0.2   0.2
+J                     37.7  31.2  24.3  14.3  10.7   9.5   8.2   6.9   7.0   6.1   6.7   6.2   6.3   5.5   6.1   5.8   5.9   6.4   6.3
+one-epoch AURC         9.7  13.3  19.0  31.1  33.3  33.8  34.1  34.9  34.7  35.4  35.1  35.1  34.6  35.0  34.6  34.9  34.2  33.8  34.5
+fluct                 13.7   9.1   6.1   1.5   1.2   1.1   1.2   1.1   1.0   0.9   1.0   0.9   1.0   1.0   1.0   0.9   1.1   1.1   0.9
+fluct (final errors)  81.8  71.0  54.1  16.8  13.1  12.6  13.1  11.9  12.2  10.4  11.5  11.2  13.2  12.9  13.4  13.2  15.0  16.0  13.3
+  one-epoch AURC, mean over the last 15 epochs of each phase (x1000): phase 1: 34.5, phase 2: 34.8, phase 3: 34.6, phase 4: 34.5  (phase 2 / phase 1: 1.01)
+  best single epoch per seed: [0, 0, 0]
+  across the drop at epoch 25 (epoch 24 -> 26): TPR 7.3% -> 7.1%, FPR 0.4% -> 0.4%, J 7.0% -> 6.7%, fluct among final errors 12.2% -> 11.5%
+  across the drop at epoch 50 (epoch 49 -> 51): TPR 6.5% -> 6.3%, FPR 0.3% -> 0.3%, J 6.3% -> 6.1%, fluct among final errors 13.2% -> 13.4%
+  across the drop at epoch 75 (epoch 74 -> 76): TPR 6.0% -> 6.6%, FPR 0.2% -> 0.2%, J 5.8% -> 6.4%, fluct among final errors 13.2% -> 16.0%
+
+Onset of the useful region: first epoch where J reaches 90% of its first-phase maximum (test; per seed), and where J peaks
+  fashionmnist onset [0, 0, 1]  peak [2, 1, 2]  peak J [34.5, 37.7, 36.4]  J in epoch 0 [31.4, 35.0, 32.3]
+  gtsrb        onset [0, 1, 1]  peak [1, 1, 1]  peak J [34.7, 38.6, 39.8]  J in epoch 0 [31.7, 33.5, 33.7]
+
+Spearman correlation, across starts 0-60, between diverse selection's test AURC and the mean J of its picks (T-2 left out), per seed:
+  fashionmnist k= 3: [-0.99, -0.99, -0.99]
+  fashionmnist k= 5: [-0.99, -0.97, -0.99]
+  fashionmnist k=10: [-0.99, -0.99, -0.98]
+  gtsrb        k= 3: [-0.85, -0.37, -0.93]
+  gtsrb        k= 5: [-0.9, -0.69, -0.9]
+  gtsrb        k=10: [-0.9, -0.58, -0.87]
+
+Diverse selection's test AURC (x1000) against its start epoch, k = 3, mean over seeds (figures/start_curve.png)
+start_epoch     0     2     5     8     10    15    20    22    24    25    26    30    40    49    50    51    55    60
+dataset                                                                                                                 
+fashionmnist  48.7  40.9  43.4  43.8  44.7  48.4  48.0  49.3  52.6  59.0  63.1  66.4  69.8  73.7  74.7  74.9  75.3  75.4
+gtsrb         20.8  19.5  31.9  34.3  33.9  34.5  34.8  35.3  35.3  35.2  35.1  35.5  35.6  35.7  35.7  35.7  35.7  35.7
+
+====================================================================================================
+Q2 and Q4. Why rules R1-R5 start where they do: their quantities per learning-rate phase, and what the change rate is made of
+====================================================================================================
+
+Each rule's quantity on validation, mean over the last 5 epochs of each phase (mean over seeds; [min, max] over seeds for phase 1)
+
+fashionmnist
+phase                     phase 1  phase 2  phase 3  phase 4
+R1 recent change m=2 (%)      6.4      1.0      0.5      0.4
+R2 change / peak (%)         17.8      2.8      1.3      1.2
+R4 agreement (%)             95.0     98.9     99.5     99.6
+R5 accuracy / final (%)      99.0    100.0    100.1    100.1
+  phase 1 range over seeds: R1 [6.3, 6.5], R2 [17.5, 18.2], R4 [94.8, 95.1], R5 [99.0, 99.2]
+
+gtsrb
+phase                     phase 1  phase 2  phase 3  phase 4
+R1 recent change m=2 (%)      0.0      0.0      0.0      0.0
+R2 change / peak (%)          0.1      0.1      0.1      0.1
+R4 agreement (%)            100.0    100.0    100.0    100.0
+R5 accuracy / final (%)     100.0    100.0    100.0    100.0
+  phase 1 range over seeds: R1 [0.0, 0.1], R2 [0.1, 0.2], R4 [99.9, 100.0], R5 [100.0, 100.0]
+
+Does the phase-1 plateau tell whether a rule starts in phase 1? (R1, R2, R4, R5; every run and setting) 96 of 96 cases agree. The others:
+Empty DataFrame
+Columns: [dataset, seed, rule, setting, plateau_passes, start_epoch, starts_in_phase1, agree]
+Index: []
+  settings that start in phase 1 in every seed: fashionmnist 14 of 16, gtsrb 16 of 16
+
+Share of the starts of R1-R5 within 3 epochs after a learning-rate drop (epochs 25-27, 50-52, 75-77):
+     dataset  share  starts_after_drop  starts  chance
+fashionmnist   0.12                  6      51    0.09
+       gtsrb   0.00                  0      51    0.09
+
+Start epochs per seed of R1-R5 (rules that never start are left out):
+dataset           fashionmnist  gtsrb
+lab                                  
+R1 m=2, <10%             2/2/2  2/2/2
+R1 m=2, <15%             2/2/2  2/2/2
+R1 m=2, <20%             2/2/2  2/2/2
+R1 m=2, <5%           26/26/25  2/2/2
+R1 m=3, <10%             3/3/3  3/3/3
+R1 m=3, <15%             3/3/3  3/3/3
+R1 m=3, <20%             3/3/3  3/3/3
+R1 m=3, <5%           26/26/26  3/3/3
+R2 <25% of peak          3/3/3  3/3/3
+R2 <50% of peak          3/3/3  3/3/3
+R3 knee                  5/4/5  5/4/5
+R4 >=70%                 0/0/0  0/0/0
+R4 >=80%                 0/0/0  0/0/0
+R4 >=90%                 1/1/1  0/0/0
+R5 >=90% of final        0/0/0  0/0/0
+R5 >=95% of final        0/0/1  0/0/0
+R5 >=98% of final        2/4/2  1/1/1
+
+The one-epoch change rate, decomposed, mean over epochs 20-24 (end of phase 1) and seeds, % of all points unless noted
+
+val
+dataset                                         fashionmnist  gtsrb
+change                                                   6.3    0.0
+final errors (% of points)                               8.0    0.4
+change among final errors                               32.8    5.4
+change among correct                                     4.0    0.0
+share of the change from final errors                   41.4   60.0
+right->wrong                                             2.8    0.0
+wrong->right                                             2.8    0.0
+wrong->other wrong                                       0.8    0.0
+share of the change that is wrong->other wrong          12.0   21.0
+
+test
+dataset                                         fashionmnist  gtsrb
+change                                                   6.3    0.5
+final errors (% of points)                               8.1    4.0
+change among final errors                               31.4    5.3
+change among correct                                     4.1    0.3
+share of the change from final errors                   40.2   44.6
+right->wrong                                             2.8    0.2
+wrong->right                                             2.8    0.2
+wrong->other wrong                                       0.8    0.1
+share of the change that is wrong->other wrong          12.0   23.0
+
+What R4 measures, split: disagreement with the final model (test, mean over seeds) falls between the epochs shown; points of it from the final model's correct predictions (FPR x share correct) and from its errors (TPR x share wrong)
+  fashionmnist epochs 1->10: 4.0 (3.3 correct, 0.7 errors: 18%); epochs 10->24: 1.5 (0.8 correct, 0.7 errors: 46%); epochs 24->26: 2.2 (1.3 correct, 0.9 errors: 39%)
+  gtsrb        epochs 1->10: 4.5 (3.2 correct, 1.3 errors: 28%); epochs 10->24: 0.4 (0.3 correct, 0.1 errors: 30%); epochs 24->26: 0.0 (-0.0 correct, 0.0 errors: 433%)
+
+====================================================================================================
+Q3. What diverse selection does that random picks from the same window don't (controls after each rule's start)
+====================================================================================================
+Rules that start in every seed of their dataset.
+
+Diverse against 'random in 25 epochs': rules where diverse is better in every seed, worse in every seed, number of rules, median relative gap (control - diverse) / diverse in %
+dataset      fashionmnist             gtsrb            
+k                      3     5     10    3     5     10
+better               22.0  22.0  21.0  22.0  21.0  22.0
+worse                 1.0   0.0   0.0   0.0   0.0   0.0
+rules                23.0  23.0  23.0  23.0  23.0  23.0
+median gap %         13.1  16.2  14.6  32.0  63.0  75.2
+
+Diverse against 'random to next drop': rules where diverse is better in every seed, worse in every seed, number of rules, median relative gap (control - diverse) / diverse in %
+dataset      fashionmnist             gtsrb            
+k                      3     5     10    3     5     10
+better               22.0  22.0  21.0  22.0  20.0  22.0
+worse                 1.0   0.0   0.0   0.0   0.0   0.0
+rules                23.0  23.0  23.0  23.0  23.0  23.0
+median gap %         10.1  12.3  10.7  30.0  60.9  68.6
+
+Diverse against 'evenly spaced to next drop': rules where diverse is better in every seed, worse in every seed, number of rules, median relative gap (control - diverse) / diverse in %
+dataset      fashionmnist             gtsrb            
+k                      3     5     10    3     5     10
+better               19.0  17.0  19.0  19.0  20.0  21.0
+worse                 0.0   2.0   3.0   0.0   0.0   0.0
+rules                23.0  23.0  23.0  23.0  23.0  23.0
+median gap %          6.3   6.7   9.2  10.9  37.7  55.6
+
+The mean gap between the 25-epoch window control and diverse selection, split into three parts (% of the gap):
+                 gap x1000  staying before the next drop  even spacing instead of random  the rest (diverse vs evenly spaced)
+dataset      k                                                                                                               
+fashionmnist 3        6.41                          26.0                            24.0                                 50.0
+             5        6.21                          28.0                            33.0                                 39.0
+             10       4.95                          31.0                            22.0                                 46.0
+gtsrb        3        8.89                           3.0                            61.0                                 36.0
+             5       10.71                           3.0                            40.0                                 57.0
+             10      10.18                           2.0                            29.0                                 69.0
+
+Why diverse picks stay before the next drop: Hamming distance of each epoch's checkpoints to T-2 (validation, % of points, mean over seeds); diverse selection starts from T-2 and adds the farthest checkpoints
+epoch         epoch 10  epoch 20  epoch 24  epoch 26  epoch 30  epoch 49  epoch 51  epoch 74  epoch 76
+dataset                                                                                               
+fashionmnist       6.0       5.2       4.6       2.3       1.8       0.9       0.7       0.6       0.6
+gtsrb              0.1       0.1       0.0       0.0       0.0       0.0       0.0       0.0       0.0
+
+What the picks look like (mean over rules and seeds): share of picks in a later phase than the start (%), mean pick epoch, J of the picks (%), share of test points no pick flags (%), error rate among them (%)
+                                            crossed  mean_pick_epoch  picks_J  unflagged  unflagged_error
+dataset      k  method                                                                                   
+fashionmnist 3  diverse                         0.0              9.4     30.4       86.6              4.4
+                evenly spaced to next drop      0.0             18.4     24.8       89.6              4.8
+                random in 25 epochs            12.5             19.9     24.1       92.1              5.1
+                random to next drop             0.0             18.4     25.9       91.6              5.0
+             5  diverse                         0.0              9.9     30.6       82.3              3.4
+                evenly spaced to next drop      0.0             18.4     25.3       86.4              3.7
+                random in 25 epochs            12.8             20.1     24.0       88.8              4.1
+                random to next drop             0.0             18.4     25.8       88.1              4.0
+             10 diverse                         0.0             10.5     30.3       78.0              2.5
+                evenly spaced to next drop      0.0             18.4     25.7       82.5              2.8
+                random in 25 epochs            13.2             20.1     23.9       84.6              3.1
+                random to next drop             0.0             18.4     25.8       83.8              3.0
+gtsrb        3  diverse                         2.2              7.0     25.5       90.7              2.4
+                evenly spaced to next drop      0.0             16.3     16.1       94.1              2.7
+                random in 25 epochs            14.1             18.1      9.6       98.2              3.3
+                random to next drop             0.0             16.4     10.0       98.2              3.3
+             5  diverse                         4.3              7.6     25.4       88.3              2.0
+                evenly spaced to next drop      0.0             16.3     12.2       93.9              2.6
+                random in 25 epochs            14.3             18.1      9.5       97.5              3.1
+                random to next drop             0.0             16.3      9.9       97.5              3.1
+             10 diverse                         8.5              9.6     23.3       87.3              1.7
+                evenly spaced to next drop      0.0             16.3     10.7       93.5              2.5
+                random in 25 epochs            13.8             18.1      9.6       96.2              2.8
+                random to next drop             0.0             16.3      9.9       96.2              2.8
+
+Rules for which diverse is worse than evenly spaced picks in every seed (mean start epoch in brackets), with the picks' J and mean pick epoch, diverse vs evenly spaced (mean over seeds):
+  fashionmnist k=5 R4 >=80% (start 0): J 36.6% vs 30.3%, pick epoch 0.5 vs 12.5
+  fashionmnist k=5 R5 >=90% of final (start 0): J 36.6% vs 29.8%, pick epoch 0.7 vs 12.6
+  fashionmnist k=10 R4 >=70% (start 0): J 36.3% vs 30.5%, pick epoch 1.0 vs 12.5
+  fashionmnist k=10 R4 >=80% (start 0): J 36.2% vs 30.5%, pick epoch 1.4 vs 12.5
+  fashionmnist k=10 R5 >=90% of final (start 0): J 35.8% vs 29.9%, pick epoch 1.8 vs 12.6
+
+====================================================================================================
+Q5. SPTD with all checkpoints against Softmax Response (exact AURC x1000; 95% paired bootstrap interval over test points)
+====================================================================================================
+     dataset  seed  aurc_sptd_all  aurc_sr  diff    lo    hi  p_better  auroc_sptd_all  auroc_sr
+fashionmnist    42          13.07    14.03 -0.95 -1.97 -0.02     0.976           0.906     0.890
+fashionmnist    43          13.38    15.19 -1.81 -3.22 -0.38     0.993           0.912     0.891
+fashionmnist    44          12.77    14.00 -1.23 -2.34 -0.10     0.983           0.910     0.893
+       gtsrb    42           4.44     2.77  1.67  0.39  2.78     0.005           0.939     0.971
+       gtsrb    43           3.73     2.38  1.35  0.12  2.50     0.014           0.938     0.971
+       gtsrb    44           4.20     2.46  1.74  0.71  2.79     0.000           0.935     0.969
+
+Errors SR is confident about (SR uncertainty below the median point): share of SR's errors, and their mean uncertainty percentile under each score (1 = most uncertain). Points no checkpoint flags (SPTD score 0) and their error rate. Errors among the 10% of points each score trusts most, and the last epoch at which SPTD's ones changed prediction:
+     dataset  seed  sr_confident_errors  their_percentile_sptd_all  their_percentile_sr  unflagged  unflagged_error  errors_in_trusted_tenth_sptd_all  errors_in_trusted_tenth_sr  their_last_change_epoch
+fashionmnist    42                0.046                      0.464                0.361      0.557            0.005                                 7                           0                      0.0
+fashionmnist    43                0.048                      0.569                0.322      0.540            0.005                                 6                           0                      0.0
+fashionmnist    44                0.041                      0.554                0.360      0.556            0.004                                 4                           0                      0.0
+       gtsrb    42                0.004                      0.551                0.223      0.263            0.001                                 1                           1                      0.0
+       gtsrb    43                0.006                      0.541                0.169      0.270            0.001                                 0                           1                      NaN
+       gtsrb    44                0.006                      0.504                0.195      0.189            0.001                                 1                           1                      0.0
+
+Selective risk (%) at each coverage, mean over seeds
+dataset             fashionmnist  gtsrb
+risk_sptd_all_0.1           0.45   0.11
+risk_sr_0.1                 0.00   0.08
+risk_sptd_all_0.25          0.45   0.12
+risk_sr_0.25                0.36   0.05
+risk_sptd_all_0.5           0.45   0.20
+risk_sr_0.5                 0.73   0.04
+risk_sptd_all_0.75          1.18   0.30
+risk_sr_0.75                1.73   0.05
+risk_sptd_all_0.9           3.87   0.95
+risk_sr_0.9                 4.12   0.41
+risk_sptd_all_0.95          5.84   1.96
+risk_sr_0.95                5.88   1.47
+risk_sptd_all_1             8.09   3.99
+risk_sr_1                   8.14   4.02
+
+====================================================================================================
+S2. Does validation rank the starts as test does? (Spearman correlation across starts 0-60, per seed)
+====================================================================================================
+  fashionmnist k= 3: rho [0.98, 0.97, 0.99]; best start on validation [1, 2, 1], on test [7, 2, 3]
+  fashionmnist k= 5: rho [0.98, 0.98, 0.97]; best start on validation [1, 2, 4], on test [5, 1, 4]
+  fashionmnist k=10: rho [0.97, 0.98, 0.97]; best start on validation [6, 2, 4], on test [3, 6, 1]
+  gtsrb        k= 3: rho [-0.04, 0.08, 0.07]; best start on validation [0, 2, 2], on test [1, 1, 2]
+  gtsrb        k= 5: rho [-0.14, -0.07, 0.16]; best start on validation [2, 0, 0], on test [0, 0, 1]
+  gtsrb        k=10: rho [0.61, 0.03, 0.36]; best start on validation [0, 1, 0], on test [0, 0, 0]
+
+====================================================================================================
+Task 4.8. Each rule against R0 10% (diverse selection, test AURC): sign in every seed vs 95% bootstrap interval in every seed
+====================================================================================================
+'+' = rule better than R0 10%, '-' = worse. 'sign' counts rules lower (higher) in every seed, Phase 4's criterion;
+'interval' counts rules whose interval excludes 0 in every seed, so the difference exceeds test-sampling noise in every seed.
+Rules that start in every seed of their dataset.
+dataset    fashionmnist         gtsrb        
+k                    3   5   10    3   5   10
++ sign               16  16  15    17  19  19
++ interval            0   8   3    17  19  18
+- sign                6   4   5     3   3   3
+- interval            4   4   4     1   0   2
+
+Every rule against R0 10%, by k: '++' ('--') better (worse) beyond noise in every seed, '+' ('-') in every seed by sign only, '=' mixed; with each seed's start epoch (decimal)
+
+fashionmnist
+k                       start epoch   3   5  10
+rule setting                                   
+R0   0%                 0.0/0.0/0.0   -   =   =
+R4   >=70%              0.1/0.1/0.1   +   +   +
+     >=80%              0.1/0.2/0.1   +   +   +
+R5   >=90% of final     0.3/0.2/0.3   +   +   =
+     >=95% of final     0.8/0.8/1.2   +   +   +
+R4   >=90%              1.3/1.4/1.2   +   +   +
+R1   m=2, <20%          2.1/2.1/2.1   +  ++  ++
+     m=2, <15%          2.1/2.2/2.2   +   +  ++
+R5   >=98% of final     2.1/4.4/2.3   +  ++   +
+R1   m=2, <10%          2.7/2.2/2.4   +  ++  ++
+     m=3, <15%          3.1/3.2/3.1   +  ++   +
+     m=3, <20%          3.1/3.1/3.1   +  ++   +
+R2   <50% of peak       3.1/3.1/3.1   +  ++   +
+     <25% of peak       3.6/3.4/3.7   +  ++   +
+R1   m=3, <10%          3.6/3.2/3.3   +  ++   +
+R3   knee               5.0/4.4/5.7   +   +   +
+R0   5%                 5.0/5.0/5.0   +   +   +
+     20%             20.0/20.0/20.0   -   =   -
+R6   first LR drop   25.0/25.0/25.0  --  --  --
+R1   m=2, <5%        26.1/26.1/25.1  --  --  --
+     m=3, <5%        26.3/26.3/26.1  --  --  --
+R0   30%             30.0/30.0/30.0  --  --  --
+
+gtsrb
+k                       start epoch   3   5  10
+rule setting                                   
+R0   0%                 0.0/0.0/0.0  ++  ++  ++
+R4   >=70%              0.3/0.3/0.3  ++  ++  ++
+     >=80%              0.5/0.5/0.5  ++  ++  ++
+     >=90%              0.7/0.5/0.7  ++  ++  ++
+R5   >=95% of final     0.7/0.7/0.8  ++  ++  ++
+     >=90% of final     0.7/0.5/0.7  ++  ++  ++
+     >=98% of final     1.2/1.0/1.2  ++  ++  ++
+R1   m=2, <20%          2.3/2.3/2.3  ++  ++  ++
+     m=2, <15%          2.5/2.3/2.5  ++  ++  ++
+     m=2, <10%          2.5/2.5/2.5  ++  ++  ++
+     m=2, <5%           2.7/2.5/2.7  ++  ++  ++
+     m=3, <15%          3.3/3.3/3.3  ++  ++  ++
+     m=3, <20%          3.3/3.3/3.3  ++  ++  ++
+R2   <50% of peak       3.3/3.3/3.3  ++  ++  ++
+     <25% of peak       3.5/3.5/3.5  ++  ++  ++
+R1   m=3, <5%           3.5/3.5/3.7  ++  ++  ++
+     m=3, <10%          3.5/3.3/3.5  ++  ++  ++
+R0   5%                 5.0/5.0/5.0   =  ++   +
+R3   knee               5.2/4.3/5.5   =  ++  ++
+R0   20%             20.0/20.0/20.0   -   -   -
+R6   first LR drop   25.0/25.0/25.0   -   -  --
+R0   30%             30.0/30.0/30.0  --   -  --
+
+Rules better than R0 10% in every seed, with their per-seed differences x1000 and intervals:
+  fashionmnist k= 3 R0 5%               -0.56 [-3.59, 2.25], -0.76 [-3.07, 1.69], -2.50 [-5.51, 0.45]
+  fashionmnist k= 3 R1 m=2, <10%        -0.01 [-3.11, 2.60], -4.55 [-7.83, -0.82], -5.50 [-8.33, -2.84]
+  fashionmnist k= 3 R1 m=2, <15%        -0.47 [-3.50, 2.29], -4.55 [-7.83, -0.82], -3.70 [-6.85, -0.89]
+  fashionmnist k= 3 R1 m=2, <20%        -0.47 [-3.50, 2.29], -6.75 [-9.88, -3.39], -4.15 [-7.20, -0.99]
+  fashionmnist k= 3 R1 m=3, <10%        -0.56 [-3.59, 2.25], -1.64 [-3.98, 0.77], -2.68 [-5.56, 0.36]
+  fashionmnist k= 3 R1 m=3, <15%        -0.01 [-3.11, 2.60], -1.64 [-3.98, 0.77], -2.89 [-5.91, 0.06]
+  fashionmnist k= 3 R1 m=3, <20%        -0.01 [-3.11, 2.60], -1.64 [-3.98, 0.77], -2.89 [-5.91, 0.06]
+  fashionmnist k= 3 R2 <25% of peak     -0.56 [-3.59, 2.25], -1.64 [-3.98, 0.77], -2.68 [-5.56, 0.36]
+  fashionmnist k= 3 R2 <50% of peak     -0.01 [-3.11, 2.60], -1.64 [-3.98, 0.77], -2.89 [-5.91, 0.06]
+  fashionmnist k= 3 R3 knee             -0.56 [-3.59, 2.25], -1.64 [-3.98, 0.77], -2.50 [-5.51, 0.45]
+  fashionmnist k= 3 R4 >=70%            -1.66 [-4.96, 1.91], -7.32 [-10.98, -3.34], -6.29 [-9.67, -2.87]
+  fashionmnist k= 3 R4 >=80%            -1.66 [-4.96, 1.91], -5.94 [-9.32, -2.24], -6.29 [-9.67, -2.87]
+  fashionmnist k= 3 R4 >=90%            -1.47 [-4.61, 1.47], -3.83 [-6.79, -0.48], -4.56 [-7.67, -1.48]
+  fashionmnist k= 3 R5 >=90% of final   -4.04 [-7.15, -1.01], -5.94 [-9.32, -2.24], -2.53 [-5.81, 0.56]
+  fashionmnist k= 3 R5 >=95% of final   -1.82 [-4.91, 1.10], -1.57 [-4.63, 1.80], -4.56 [-7.67, -1.48]
+  fashionmnist k= 3 R5 >=98% of final   -0.47 [-3.50, 2.29], -1.64 [-3.98, 0.77], -5.50 [-8.33, -2.84]
+  fashionmnist k= 5 R0 5%               -4.63 [-7.53, -2.12], -3.23 [-5.98, -0.47], -2.25 [-5.15, 0.47]
+  fashionmnist k= 5 R1 m=2, <10%        -4.04 [-7.15, -1.43], -4.31 [-7.29, -1.37], -4.12 [-6.95, -1.43]
+  fashionmnist k= 5 R1 m=2, <15%        -4.01 [-7.23, -1.34], -4.31 [-7.29, -1.37], -2.66 [-5.73, 0.30]
+  fashionmnist k= 5 R1 m=2, <20%        -4.01 [-7.23, -1.34], -5.65 [-8.53, -2.67], -3.17 [-6.10, -0.21]
+  fashionmnist k= 5 R1 m=3, <10%        -2.88 [-5.40, -0.38], -3.90 [-6.47, -1.08], -4.08 [-6.90, -1.29]
+  fashionmnist k= 5 R1 m=3, <15%        -3.80 [-6.82, -1.14], -3.90 [-6.47, -1.08], -3.55 [-6.14, -0.91]
+  fashionmnist k= 5 R1 m=3, <20%        -3.80 [-6.82, -1.14], -3.90 [-6.47, -1.08], -3.55 [-6.14, -0.91]
+  fashionmnist k= 5 R2 <25% of peak     -2.88 [-5.40, -0.38], -3.90 [-6.47, -1.08], -4.08 [-6.90, -1.29]
+  fashionmnist k= 5 R2 <50% of peak     -3.80 [-6.82, -1.14], -3.90 [-6.47, -1.08], -3.55 [-6.14, -0.91]
+  fashionmnist k= 5 R3 knee             -4.63 [-7.53, -2.12], -3.55 [-6.04, -0.81], -0.59 [-3.29, 2.11]
+  fashionmnist k= 5 R4 >=70%            -3.50 [-6.68, -0.42], -7.21 [-10.42, -3.71], -1.91 [-5.27, 1.41]
+  fashionmnist k= 5 R4 >=80%            -3.50 [-6.68, -0.42], -1.95 [-5.06, 1.64], -1.91 [-5.27, 1.41]
+  fashionmnist k= 5 R4 >=90%            -3.12 [-6.04, -0.41], -4.09 [-6.96, -1.19], -2.32 [-5.60, 0.74]
+  fashionmnist k= 5 R5 >=90% of final   -3.34 [-6.55, -0.12], -1.95 [-5.06, 1.64], -2.68 [-5.88, 0.27]
+  fashionmnist k= 5 R5 >=95% of final   -3.11 [-6.21, -0.04], -6.06 [-8.92, -2.80], -2.32 [-5.60, 0.74]
+  fashionmnist k= 5 R5 >=98% of final   -4.01 [-7.23, -1.34], -3.55 [-6.04, -0.81], -4.12 [-6.95, -1.43]
+  fashionmnist k=10 R0 5%               -2.96 [-4.97, -0.71], -1.47 [-3.67, 0.72], -0.98 [-3.21, 1.10]
+  fashionmnist k=10 R1 m=2, <10%        -3.32 [-5.52, -1.03], -2.90 [-5.04, -0.52], -2.45 [-4.84, -0.09]
+  fashionmnist k=10 R1 m=2, <15%        -2.75 [-5.01, -0.53], -2.90 [-5.04, -0.52], -3.11 [-5.57, -0.62]
+  fashionmnist k=10 R1 m=2, <20%        -2.75 [-5.01, -0.53], -3.47 [-5.63, -1.03], -2.73 [-5.34, -0.27]
+  fashionmnist k=10 R1 m=3, <10%        -2.41 [-4.65, -0.13], -1.38 [-3.62, 0.84], -1.96 [-4.41, 0.31]
+  fashionmnist k=10 R1 m=3, <15%        -3.27 [-5.54, -1.13], -1.38 [-3.62, 0.84], -1.04 [-3.45, 1.32]
+  fashionmnist k=10 R1 m=3, <20%        -3.27 [-5.54, -1.13], -1.38 [-3.62, 0.84], -1.04 [-3.45, 1.32]
+  fashionmnist k=10 R2 <25% of peak     -2.41 [-4.65, -0.13], -1.38 [-3.62, 0.84], -1.13 [-3.56, 0.98]
+  fashionmnist k=10 R2 <50% of peak     -3.27 [-5.54, -1.13], -1.38 [-3.62, 0.84], -1.04 [-3.45, 1.32]
+  fashionmnist k=10 R3 knee             -2.96 [-4.97, -0.71], -1.84 [-3.96, 0.44], -0.98 [-3.13, 1.09]
+  fashionmnist k=10 R4 >=70%            -1.31 [-3.91, 1.38], -4.42 [-7.09, -1.64], -0.84 [-3.57, 2.07]
+  fashionmnist k=10 R4 >=80%            -1.31 [-3.91, 1.38], -2.58 [-5.09, 0.12], -0.84 [-3.57, 2.07]
+  fashionmnist k=10 R4 >=90%            -1.58 [-3.89, 0.84], -2.75 [-4.88, -0.39], -3.12 [-5.82, -0.74]
+  fashionmnist k=10 R5 >=95% of final   -2.06 [-4.70, 0.55], -2.38 [-4.74, 0.18], -3.12 [-5.82, -0.74]
+  fashionmnist k=10 R5 >=98% of final   -2.75 [-5.01, -0.53], -1.84 [-3.96, 0.44], -2.45 [-4.84, -0.09]
+  gtsrb     k= 3 R0 0%               -15.08 [-17.63, -12.62], -7.88 [-10.02, -5.79], -16.61 [-18.94, -14.18]
+  gtsrb     k= 3 R1 m=2, <10%        -14.22 [-16.42, -12.04], -12.31 [-14.31, -10.35], -10.14 [-12.06, -8.29]
+  gtsrb     k= 3 R1 m=2, <15%        -14.22 [-16.42, -12.04], -12.31 [-14.31, -10.35], -10.14 [-12.06, -8.29]
+  gtsrb     k= 3 R1 m=2, <20%        -14.90 [-17.18, -12.65], -12.31 [-14.31, -10.35], -13.34 [-15.33, -11.35]
+  gtsrb     k= 3 R1 m=2, <5%         -14.47 [-16.67, -12.30], -12.31 [-14.31, -10.35], -9.10 [-11.01, -7.31]
+  gtsrb     k= 3 R1 m=3, <10%        -8.62 [-10.46, -6.90], -6.66 [-8.27, -5.28], -6.15 [-7.68, -4.66]
+  gtsrb     k= 3 R1 m=3, <15%        -8.62 [-10.46, -6.90], -6.66 [-8.27, -5.28], -6.15 [-7.68, -4.66]
+  gtsrb     k= 3 R1 m=3, <20%        -8.62 [-10.46, -6.90], -6.66 [-8.27, -5.28], -6.15 [-7.68, -4.66]
+  gtsrb     k= 3 R1 m=3, <5%         -8.62 [-10.46, -6.90], -6.66 [-8.27, -5.28], -5.50 [-7.07, -3.94]
+  gtsrb     k= 3 R2 <25% of peak     -8.62 [-10.46, -6.90], -6.66 [-8.27, -5.28], -6.15 [-7.68, -4.66]
+  gtsrb     k= 3 R2 <50% of peak     -8.62 [-10.46, -6.90], -6.66 [-8.27, -5.28], -6.15 [-7.68, -4.66]
+  gtsrb     k= 3 R4 >=70%            -20.04 [-22.98, -17.41], -18.40 [-20.80, -16.02], -21.66 [-24.17, -19.14]
+  gtsrb     k= 3 R4 >=80%            -19.29 [-22.05, -16.59], -17.11 [-19.38, -14.86], -20.62 [-23.03, -18.10]
+  gtsrb     k= 3 R4 >=90%            -18.58 [-21.21, -15.85], -17.11 [-19.38, -14.86], -19.41 [-21.90, -17.09]
+  gtsrb     k= 3 R5 >=90% of final   -18.58 [-21.21, -15.85], -17.11 [-19.38, -14.86], -19.41 [-21.90, -17.09]
+  gtsrb     k= 3 R5 >=95% of final   -18.58 [-21.21, -15.85], -18.28 [-20.63, -15.91], -17.79 [-20.14, -15.43]
+  gtsrb     k= 3 R5 >=98% of final   -16.16 [-18.74, -13.90], -17.38 [-19.50, -15.02], -16.31 [-18.49, -13.91]
+  gtsrb     k= 5 R0 0%               -22.38 [-25.41, -19.74], -20.18 [-22.48, -17.81], -21.23 [-23.75, -18.67]
+  gtsrb     k= 5 R0 5%               -4.66 [-6.07, -3.28], -1.49 [-2.49, -0.56], -0.95 [-1.76, -0.09]
+  gtsrb     k= 5 R1 m=2, <10%        -18.03 [-20.40, -15.62], -15.10 [-17.17, -13.03], -13.58 [-15.46, -11.52]
+  gtsrb     k= 5 R1 m=2, <15%        -18.03 [-20.40, -15.62], -15.75 [-18.00, -13.56], -13.58 [-15.46, -11.52]
+  gtsrb     k= 5 R1 m=2, <20%        -18.99 [-21.47, -16.63], -15.75 [-18.00, -13.56], -15.23 [-17.26, -13.18]
+  gtsrb     k= 5 R1 m=2, <5%         -17.66 [-20.12, -15.27], -15.10 [-17.17, -13.03], -13.28 [-15.17, -11.25]
+  gtsrb     k= 5 R1 m=3, <10%        -14.40 [-16.57, -12.27], -8.87 [-10.74, -7.22], -7.19 [-8.80, -5.57]
+  gtsrb     k= 5 R1 m=3, <15%        -14.43 [-16.65, -12.39], -8.87 [-10.74, -7.22], -7.42 [-9.04, -5.84]
+  gtsrb     k= 5 R1 m=3, <20%        -14.43 [-16.65, -12.39], -8.87 [-10.74, -7.22], -7.42 [-9.04, -5.84]
+  gtsrb     k= 5 R1 m=3, <5%         -14.40 [-16.57, -12.27], -8.87 [-10.74, -7.22], -6.15 [-7.70, -4.63]
+  gtsrb     k= 5 R2 <25% of peak     -14.40 [-16.57, -12.27], -8.87 [-10.74, -7.22], -7.19 [-8.80, -5.57]
+  gtsrb     k= 5 R2 <50% of peak     -14.43 [-16.65, -12.39], -8.87 [-10.74, -7.22], -7.42 [-9.04, -5.84]
+  gtsrb     k= 5 R3 knee             -4.66 [-6.07, -3.28], -3.70 [-5.01, -2.54], -1.14 [-2.07, -0.22]
+  gtsrb     k= 5 R4 >=70%            -24.16 [-27.20, -21.42], -21.20 [-23.71, -18.77], -24.71 [-27.22, -22.19]
+  gtsrb     k= 5 R4 >=80%            -23.89 [-26.77, -21.04], -20.97 [-23.47, -18.48], -22.85 [-25.43, -20.21]
+  gtsrb     k= 5 R4 >=90%            -22.82 [-25.78, -20.08], -20.97 [-23.47, -18.48], -21.08 [-23.53, -18.65]
+  gtsrb     k= 5 R5 >=90% of final   -22.82 [-25.78, -20.08], -20.97 [-23.47, -18.48], -21.08 [-23.53, -18.65]
+  gtsrb     k= 5 R5 >=95% of final   -22.82 [-25.78, -20.08], -20.77 [-23.13, -18.29], -21.32 [-23.81, -18.75]
+  gtsrb     k= 5 R5 >=98% of final   -21.73 [-24.44, -19.20], -19.66 [-22.10, -17.16], -22.01 [-24.43, -19.47]
+  gtsrb     k=10 R0 0%               -28.09 [-31.02, -25.36], -22.77 [-25.26, -20.34], -25.36 [-28.01, -22.70]
+  gtsrb     k=10 R0 5%               -5.09 [-6.50, -3.58], -1.31 [-2.18, -0.48], -0.82 [-1.63, 0.10]
+  gtsrb     k=10 R1 m=2, <10%        -22.16 [-24.81, -19.67], -15.36 [-17.52, -13.26], -13.87 [-15.95, -11.69]
+  gtsrb     k=10 R1 m=2, <15%        -22.16 [-24.81, -19.67], -16.17 [-18.36, -13.95], -13.87 [-15.95, -11.69]
+  gtsrb     k=10 R1 m=2, <20%        -21.32 [-23.80, -18.79], -16.17 [-18.36, -13.95], -15.94 [-18.13, -13.69]
+  gtsrb     k=10 R1 m=2, <5%         -21.73 [-24.32, -19.24], -15.36 [-17.52, -13.26], -13.08 [-15.26, -11.00]
+  gtsrb     k=10 R1 m=3, <10%        -16.84 [-19.25, -14.64], -8.64 [-10.43, -6.99], -7.06 [-8.73, -5.36]
+  gtsrb     k=10 R1 m=3, <15%        -16.62 [-18.99, -14.34], -8.64 [-10.43, -6.99], -7.80 [-9.54, -6.02]
+  gtsrb     k=10 R1 m=3, <20%        -16.62 [-18.99, -14.34], -8.64 [-10.43, -6.99], -7.80 [-9.54, -6.02]
+  gtsrb     k=10 R1 m=3, <5%         -16.84 [-19.25, -14.64], -8.64 [-10.43, -6.99], -6.15 [-7.74, -4.50]
+  gtsrb     k=10 R2 <25% of peak     -16.84 [-19.25, -14.64], -8.64 [-10.43, -6.99], -7.06 [-8.73, -5.36]
+  gtsrb     k=10 R2 <50% of peak     -16.62 [-18.99, -14.34], -8.64 [-10.43, -6.99], -7.80 [-9.54, -6.02]
+  gtsrb     k=10 R3 knee             -4.33 [-5.71, -2.91], -3.25 [-4.33, -2.11], -1.47 [-2.40, -0.56]
+  gtsrb     k=10 R4 >=70%            -28.53 [-31.55, -25.79], -22.49 [-24.96, -20.13], -25.91 [-28.52, -23.24]
+  gtsrb     k=10 R4 >=80%            -27.96 [-31.00, -25.05], -22.60 [-25.16, -20.16], -25.44 [-28.04, -22.77]
+  gtsrb     k=10 R4 >=90%            -27.39 [-30.37, -24.58], -22.60 [-25.16, -20.16], -24.92 [-27.55, -22.25]
+  gtsrb     k=10 R5 >=90% of final   -27.39 [-30.37, -24.58], -22.60 [-25.16, -20.16], -24.92 [-27.55, -22.25]
+  gtsrb     k=10 R5 >=95% of final   -27.39 [-30.37, -24.58], -22.10 [-24.61, -19.65], -24.57 [-27.10, -21.86]
+  gtsrb     k=10 R5 >=98% of final   -25.79 [-28.49, -23.07], -21.25 [-23.72, -18.76], -23.83 [-26.33, -21.20]

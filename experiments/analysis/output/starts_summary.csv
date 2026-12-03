@@ -45,6 +45,52 @@ cifar10,R5,>=90% of final,labels,7.666666666666667,7.0,9.0,0,3
 cifar10,R5,>=95% of final,labels,16.666666666666668,16.0,18.0,0,3
 cifar10,R5,>=98% of final,labels,25.0,25.0,25.0,0,3
 cifar10,R6,first LR drop,LR schedule,25.0,25.0,25.0,0,3
+fashionmnist,R0,0%,,0.0,0.0,0.0,0,3
+fashionmnist,R0,5%,,5.0,5.0,5.0,0,3
+fashionmnist,R0,10%,,10.0,10.0,10.0,0,3
+fashionmnist,R0,20%,,20.0,20.0,20.0,0,3
+fashionmnist,R0,30%,,30.0,30.0,30.0,0,3
+fashionmnist,R1,"m=2, <5%",,25.666666666666668,25.0,26.0,0,3
+fashionmnist,R1,"m=2, <10%",,2.0,2.0,2.0,0,3
+fashionmnist,R1,"m=2, <15%",,2.0,2.0,2.0,0,3
+fashionmnist,R1,"m=2, <20%",,2.0,2.0,2.0,0,3
+fashionmnist,R1,"m=3, <5%",,26.0,26.0,26.0,0,3
+fashionmnist,R1,"m=3, <10%",,3.0,3.0,3.0,0,3
+fashionmnist,R1,"m=3, <15%",,3.0,3.0,3.0,0,3
+fashionmnist,R1,"m=3, <20%",,3.0,3.0,3.0,0,3
+fashionmnist,R2,<25% of peak,,3.0,3.0,3.0,0,3
+fashionmnist,R2,<50% of peak,,3.0,3.0,3.0,0,3
+fashionmnist,R3,knee,,4.666666666666667,4.0,5.0,0,3
+fashionmnist,R4,>=70%,,0.0,0.0,0.0,0,3
+fashionmnist,R4,>=80%,,0.0,0.0,0.0,0,3
+fashionmnist,R4,>=90%,,1.0,1.0,1.0,0,3
+fashionmnist,R5,>=90% of final,labels,0.0,0.0,0.0,0,3
+fashionmnist,R5,>=95% of final,labels,0.3333333333333333,0.0,1.0,0,3
+fashionmnist,R5,>=98% of final,labels,2.6666666666666665,2.0,4.0,0,3
+fashionmnist,R6,first LR drop,LR schedule,25.0,25.0,25.0,0,3
+gtsrb,R0,0%,,0.0,0.0,0.0,0,3
+gtsrb,R0,5%,,5.0,5.0,5.0,0,3
+gtsrb,R0,10%,,10.0,10.0,10.0,0,3
+gtsrb,R0,20%,,20.0,20.0,20.0,0,3
+gtsrb,R0,30%,,30.0,30.0,30.0,0,3
+gtsrb,R1,"m=2, <5%",,2.0,2.0,2.0,0,3
+gtsrb,R1,"m=2, <10%",,2.0,2.0,2.0,0,3
+gtsrb,R1,"m=2, <15%",,2.0,2.0,2.0,0,3
+gtsrb,R1,"m=2, <20%",,2.0,2.0,2.0,0,3
+gtsrb,R1,"m=3, <5%",,3.0,3.0,3.0,0,3
+gtsrb,R1,"m=3, <10%",,3.0,3.0,3.0,0,3
+gtsrb,R1,"m=3, <15%",,3.0,3.0,3.0,0,3
+gtsrb,R1,"m=3, <20%",,3.0,3.0,3.0,0,3
+gtsrb,R2,<25% of peak,,3.0,3.0,3.0,0,3
+gtsrb,R2,<50% of peak,,3.0,3.0,3.0,0,3
+gtsrb,R3,knee,,4.666666666666667,4.0,5.0,0,3
+gtsrb,R4,>=70%,,0.0,0.0,0.0,0,3
+gtsrb,R4,>=80%,,0.0,0.0,0.0,0,3
+gtsrb,R4,>=90%,,0.0,0.0,0.0,0,3
+gtsrb,R5,>=90% of final,labels,0.0,0.0,0.0,0,3
+gtsrb,R5,>=95% of final,labels,0.0,0.0,0.0,0,3
+gtsrb,R5,>=98% of final,labels,1.0,1.0,1.0,0,3
+gtsrb,R6,first LR drop,LR schedule,25.0,25.0,25.0,0,3
 svhn,R0,0%,,0.0,0.0,0.0,0,3
 svhn,R0,5%,,5.0,5.0,5.0,0,3
 svhn,R0,10%,,10.0,10.0,10.0,0,3

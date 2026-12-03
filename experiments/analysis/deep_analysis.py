@@ -1,8 +1,11 @@
 """Deep analysis (task 4.11): why the rules and the selection methods worked or failed.
 
 Runs the diagnostics in sptd_analysis/mechanisms.py on every finished run, writes their tables to
-<out>/deep/ and prints the numbers docs/report/deep_analysis.md is based on (also saved to
-<out>/deep_analysis.txt). The diagnostics use labels to explain results; they select nothing.
+<out>/deep/ and prints one report per phase of the study:
+    <out>/deep_analysis.txt         Phase 4 (CIFAR-10, CIFAR-100, SVHN): the numbers docs/report/deep_analysis.md is based on
+    <out>/deep_analysis_phase5.txt  Phase 5 (every other dataset: FashionMNIST, GTSRB), the same diagnostics, for
+                                    docs/report/results_vs_expectations_phase5.md
+The diagnostics use labels to explain results; they select nothing.
 
 Usage, from the repository root:
     python experiments/analysis/deep_analysis.py [--results sptd_code/results] [--out experiments/analysis/output]
@@ -38,6 +41,9 @@ REPO = Path(__file__).resolve().parents[2]
 ORDER = ["cifar10", "cifar100", "svhn", "fashionmnist", "gtsrb"]
 SHOW_EPOCHS = [1, 2, 3, 5, 8, 10, 15, 20, 24, 25, 26, 30, 49, 50, 51, 74, 75, 76, 99]
 CONTROLS = ["random in 25 epochs", "random to next drop", "evenly spaced to next drop"]
+# One report per phase: (file in <out>, its datasets, the document it is for). None = every dataset not in an earlier report.
+REPORTS = [("deep_analysis.txt", ["cifar10", "cifar100", "svhn"], "docs/report/deep_analysis.md"),
+           ("deep_analysis_phase5.txt", None, "docs/report/results_vs_expectations_phase5.md")]
 
 
 def analyze(args):
@@ -303,13 +309,11 @@ def main():
     names = ["epochs", "picks", "plateaus", "starts", "controls", "rule_bootstrap", "sptd_vs_sr"]
     if args.report_only:
         tables = {name: pd.read_csv(out / "deep" / f"{name}.csv") for name in names}
-        n_runs = len(tables["sptd_vs_sr"])
     else:
         runs = find_runs(args.results)
         if not runs:
             raise SystemExit(f"no finished runs in {args.results}")
-        n_runs = len(runs)
-        print(f"{n_runs} runs; {args.jobs} processes")
+        print(f"{len(runs)} runs; {args.jobs} processes")
         with Pool(args.jobs) as pool:
             parts = pool.map(analyze, [(p, args.draws, args.boot) for p in runs])
         tables = {name: pd.concat([p[name] for p in parts], ignore_index=True) for name in names}
@@ -321,16 +325,24 @@ def main():
 
     pd.set_option("display.width", 250)
     pd.set_option("display.max_columns", 40)
-    rep = Report()
-    rep(f"Deep analysis of {n_runs} runs ({', '.join(datasets(tables['starts']))}); numbers for docs/report/deep_analysis.md")
-    q1(rep, tables["epochs"], onset, tables["picks"])
-    q2(rep, tables["epochs"], tables["plateaus"], tables["starts"])
-    q3(rep, tables["controls"], tables["epochs"])
-    q5(rep, tables["sptd_vs_sr"])
-    s2(rep, tables["picks"])
-    bootstrap(rep, tables["rule_bootstrap"], tables["starts"], tables["epochs"])
-    (out / "deep_analysis.txt").write_text("\n".join(rep.lines) + "\n")
-    print(f"\nTables in {out / 'deep'}; this report in {out / 'deep_analysis.txt'}")
+    done = set()
+    for name, keep, doc in REPORTS:
+        keep = set(keep) if keep is not None else set(tables["starts"]["dataset"]) - done
+        done |= keep
+        t = {k: v[v["dataset"].isin(keep)] for k, v in tables.items()}
+        if t["sptd_vs_sr"].empty:
+            continue
+        rep = Report()
+        rep(f"Deep analysis of {len(t['sptd_vs_sr'])} runs ({', '.join(datasets(t['starts']))}); numbers for {doc}")
+        q1(rep, t["epochs"], onset[onset["dataset"].isin(keep)], t["picks"])
+        q2(rep, t["epochs"], t["plateaus"], t["starts"])
+        q3(rep, t["controls"], t["epochs"])
+        q5(rep, t["sptd_vs_sr"])
+        s2(rep, t["picks"])
+        bootstrap(rep, t["rule_bootstrap"], t["starts"], t["epochs"])
+        (out / name).write_text("\n".join(rep.lines) + "\n")
+        print(f"\nThis report in {out / name}")
+    print(f"Tables in {out / 'deep'}")
 
 
 if __name__ == "__main__":

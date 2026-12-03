@@ -129,7 +129,7 @@ def one_epoch_staircase(out):
     ax.set_xlabel("epoch whose checkpoints SPTD uses")
     ax.set_ylabel("test AURC / its mean over epochs 10-24")
     ax.legend(loc="upper left", bbox_to_anchor=(0.0, 0.93), fontsize=8)
-    ax.set_title("SPTD on one epoch's checkpoints: AURC steps up at each learning-rate drop", loc="left")
+    ax.set_title("SPTD on one epoch's checkpoints: AURC steps up at the drops, except on GTSRB", loc="left")
     fig.tight_layout()
     return fig
 
@@ -177,15 +177,15 @@ def rule_quantity(out, m=2):
             ax.plot(v["epoch"], v[col] * 100, "o", markersize=5.5, color=SLOTS[d], markeredgecolor=SURFACE,
                     markeredgewidth=1.2, zorder=3)
     ax.set_yscale("log")
-    ax.set_yticks([1, 2, 5, 10, 20, 50])
-    ax.set_yticklabels(["1%", "2%", "5%", "10%", "20%", "50%"])
-    ax.set_ylim(1, 80)
+    ax.set_yticks([0.2, 0.5, 1, 2, 5, 10, 20, 50])
+    ax.set_yticklabels(["0.2%", "0.5%", "1%", "2%", "5%", "10%", "20%", "50%"])
+    ax.set_ylim(0.2, 80)  # GTSRB falls below 0.2% after epoch 5 and leaves the plot
     ax.set_xlim(0, 100)
     mark_drops(ax)
     ax.set_xlabel("epoch")
     ax.set_ylabel(f"mean one-epoch change rate,\nlast {m} epochs (validation)")
     ax.legend(loc="upper right", bbox_to_anchor=(0.97, 0.93), fontsize=8)
-    ax.set_title("What R1 measures: flat within a learning-rate phase, steps at the drops", loc="left", pad=16)
+    ax.set_title("What R1 measures: it steps down at the drops; on GTSRB it is near 0 by epoch 5", loc="left", pad=16)
     ax.annotate(f"mean of 3 seeds; dots: where R1 (m = {m}) starts, for every threshold and seed", (0, 1),
                 xycoords="axes fraction", xytext=(0, 4), textcoords="offset points", fontsize=7.5, color=INK2)
     fig.tight_layout()

@@ -1,0 +1,42 @@
+Post hoc checks for docs/report/results_vs_expectations_phase5.md, section 7
+
+== GTSRB, M3 split: Spearman(test AURC, picks' J) over starts 0-10 and 11-60, and how much each varies over 11-60 ==
+  k= 3 seed 42: rho over 0-10 -0.94, over 11-60 -0.72; over 11-60 the AURC x1000 spans 37.0-40.0 and J 3.8%-9.1%; over 0-10 the AURC spans 20.0-37.9
+  k= 3 seed 43: rho over 0-10 -0.94, over 11-60 -0.02; over 11-60 the AURC x1000 spans 31.0-32.3 and J 5.2%-8.2%; over 0-10 the AURC spans 13.6-31.0
+  k= 3 seed 44: rho over 0-10 -0.88, over 11-60 -0.89; over 11-60 the AURC x1000 spans 34.0-35.7 and J 5.4%-9.8%; over 0-10 the AURC spans 16.8-34.0
+  k= 5 seed 42: rho over 0-10 -0.94, over 11-60 -0.81; over 11-60 the AURC x1000 spans 36.1-39.6 and J 3.7%-8.9%; over 0-10 the AURC spans 13.8-36.2
+  k= 5 seed 43: rho over 0-10 -0.95, over 11-60 -0.45; over 11-60 the AURC x1000 spans 29.7-31.7 and J 5.4%-7.8%; over 0-10 the AURC spans 9.7-29.9
+  k= 5 seed 44: rho over 0-10 -0.99, over 11-60 -0.81; over 11-60 the AURC x1000 spans 32.7-34.5 and J 6.2%-9.6%; over 0-10 the AURC spans 11.3-33.1
+  k=10 seed 42: rho over 0-10 -0.96, over 11-60 -0.83; over 11-60 the AURC x1000 spans 35.0-38.6 and J 3.6%-7.1%; over 0-10 the AURC spans 7.1-35.3
+  k=10 seed 43: rho over 0-10 -0.98, over 11-60 -0.24; over 11-60 the AURC x1000 spans 28.3-30.9 and J 6.2%-7.8%; over 0-10 the AURC spans 5.7-28.5
+  k=10 seed 44: rho over 0-10 -0.98, over 11-60 -0.76; over 11-60 the AURC x1000 spans 31.0-33.5 and J 6.0%-8.1%; over 0-10 the AURC spans 5.9-31.3
+
+== Validation accuracy (%) at the end of some epochs, and the first epoch with at least 99% (GTSRB's validation leaks) ==
+  fashionmnist seed 42: epoch 0 87.1, epoch 1 88.6, epoch 2 90.5, epoch 3 90.2, epoch 5 90.9, epoch 8 91.1, epoch 24 91.2; never 99%
+  fashionmnist seed 43: epoch 0 87.1, epoch 1 88.5, epoch 2 89.8, epoch 3 89.8, epoch 5 90.8, epoch 8 90.8, epoch 24 91.0; never 99%
+  fashionmnist seed 44: epoch 0 86.3, epoch 1 89.3, epoch 2 89.9, epoch 3 90.1, epoch 5 91.2, epoch 8 91.1, epoch 24 91.4; never 99%
+  gtsrb        seed 42: epoch 0 96.9, epoch 1 99.2, epoch 2 99.6, epoch 3 99.6, epoch 5 99.8, epoch 8 99.8, epoch 24 99.7; 99% from epoch 1.5
+  gtsrb        seed 43: epoch 0 96.1, epoch 1 98.8, epoch 2 99.4, epoch 3 99.6, epoch 5 99.7, epoch 8 99.7, epoch 24 99.6; 99% from epoch 2.0
+  gtsrb        seed 44: epoch 0 95.8, epoch 1 97.8, epoch 2 99.2, epoch 3 99.2, epoch 5 99.4, epoch 8 99.5, epoch 24 99.5; 99% from epoch 2.5
+
+== The checkpoints of epoch 0: validation accuracy (%), mean over seeds; and diverse selection's picks at k = 3 after R0 0% and R4 >= 70% (checkpoint: its validation accuracy, per seed) ==
+  fashionmnist epoch 0: [9.8, 78.6, 82.4, 84.7, 85.8, 86.7, 86.5, 87.3, 86.8]
+    R0 0%     picks: 0: 9 1: 80 898: 92 | 0: 11 1: 76 898: 92 | 0: 10 1: 79 898: 92; test AURC x1000 48.7
+    R4 >=70%  picks: 1: 80 2: 81 898: 92 | 1: 76 2: 83 898: 92 | 1: 79 2: 83 898: 92; test AURC x1000 39.6
+  gtsrb        epoch 0: [3.6, 29.7, 72.3, 88.1, 94.8, 96.3]
+    R0 0%     picks: 0: 5 2: 70 598: 100 | 0: 2 1: 33 598: 100 | 0: 3 2: 71 598: 99; test AURC x1000 20.8
+    R4 >=70%  picks: 2: 70 3: 88 598: 100 | 2: 76 3: 91 598: 100 | 2: 71 3: 84 598: 99; test AURC x1000 13.9
+
+== FashionMNIST: validation points whose prediction changes over one epoch, at the checkpoints of epochs 20-24 ==
+  seed 42: 6.4% of (point, checkpoint) pairs change; changes by true class: Shirt 24%, T-shirt 16%, Coat 16%, Pullover 15%, Dress 11%, Sneaker 5%; true class a T-shirt, pullover, coat or shirt in 72% of the changes (40% of the points); old and new prediction both among them in 62%
+  seed 43: 6.3% of (point, checkpoint) pairs change; changes by true class: Shirt 27%, Coat 18%, T-shirt 16%, Pullover 15%, Dress 8%, Sneaker 5%; true class a T-shirt, pullover, coat or shirt in 77% of the changes (40% of the points); old and new prediction both among them in 64%
+  seed 44: 6.3% of (point, checkpoint) pairs change; changes by true class: Shirt 26%, Coat 17%, T-shirt 16%, Pullover 15%, Dress 10%, Sneaker 5%; true class a T-shirt, pullover, coat or shirt in 73% of the changes (41% of the points); old and new prediction both among them in 64%
+
+== SPTD with all checkpoints: the paper's weights against equal weights, and SR (test AURC x1000) ==
+     dataset  seed  sptd_all_paper_weights  sptd_all_equal_weights  sptd_epochs_0_4_equal_weights    sr  paper_weight_share_of_epochs_0_4_pct
+fashionmnist    42                   13.07                   12.97                          18.60 14.03                               0.00060
+fashionmnist    43                   13.38                   12.73                          16.94 15.19                               0.00060
+fashionmnist    44                   12.77                   12.94                          19.61 14.00                               0.00060
+       gtsrb    42                    4.44                    5.09                           5.31  2.77                               0.00059
+       gtsrb    43                    3.73                    4.10                           4.21  2.38                               0.00059
+       gtsrb    44                    4.20                    4.67                           4.78  2.46                               0.00059

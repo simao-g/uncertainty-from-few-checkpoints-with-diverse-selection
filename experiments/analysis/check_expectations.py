@@ -1,8 +1,13 @@
-"""The numbers behind docs/report/results_vs_expectations.md (task 4.10).
+"""The numbers behind the verdicts on the expectations (tasks 4.10 and 5.2).
 
-Reads the pipeline's output (run_pipeline.py first) and prints, for each expectation in
-docs/report/expectations.md, the quantities its verdict is based on. The verdict criteria are the
-ones fixed in that document:
+Reads the output of run_pipeline.py and deep_analysis.py (run them first) and prints, for each
+expectation, the quantities its verdict is based on. One file per phase of the study:
+    <out>/check_expectations.txt         Phase 4 (CIFAR-10, CIFAR-100, SVHN): expectations.md,
+                                         verdicts in docs/report/results_vs_expectations.md
+    <out>/check_expectations_phase5.txt  Phase 5 (every other dataset: FashionMNIST, GTSRB): expectations_phase5.md and
+                                         predictions M1-M6 of deep_analysis.md section 8, verdicts in
+                                         docs/report/results_vs_expectations_phase5.md
+The verdict criteria are the ones fixed in expectations.md:
   - a start is in range if it is for all 3 seeds;
   - A is better (worse) than B if its test AURC is lower (higher) in every seed, otherwise a tie.
 
@@ -10,17 +15,27 @@ Usage, from the repository root:
     python experiments/analysis/check_expectations.py [--out experiments/analysis/output]
 """
 import argparse
+import io
+from contextlib import redirect_stdout
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
+from deep_analysis import in_every_seed
+from sptd_analysis.mechanisms import plateau_check
+
 REPO = Path(__file__).resolve().parents[2]
 # Checkpoints per epoch (every 50 batches of 128 over the 90% training split); T = 100 epochs x this.
 PER_EPOCH = {"cifar10": 8, "cifar100": 8, "svhn": 11, "fashionmnist": 9, "gtsrb": 6}
-DATASETS = list(PER_EPOCH)  # narrowed to the datasets present in the output, in load()
+DATASETS = list(PER_EPOCH)  # narrowed to the datasets of the phase being checked, in main()
 KS = (3, 5, 10)
 WINDOW = "random in 25 epochs after start"
+# One file per phase: (file in <out>, its datasets, header). None = every dataset not in an earlier phase.
+PHASES = [("check_expectations.txt", ["cifar10", "cifar100", "svhn"], None),
+          ("check_expectations_phase5.txt", None,
+           "Phase 5: numbers for docs/report/results_vs_expectations_phase5.md (expectations in "
+           "docs/report/expectations_phase5.md and deep_analysis.md section 8)\n\n")]
 
 
 def load(out):
@@ -28,7 +43,6 @@ def load(out):
     r["lab"] = (r["rule"] + " " + r["setting"]).str.strip()
     s = pd.read_csv(out / "rule_starts.csv")
     s["lab"] = s["rule"] + " " + s["setting"]
-    DATASETS[:] = [d for d in PER_EPOCH if d in set(r["dataset"])]
     return r, s, pd.read_csv(out / "start_curve.csv")
 
 
@@ -128,17 +142,175 @@ def references(r):
         print(f"  {d}: within 10% in {(g['excess'] <= 0.10).mean():.0%} of {len(g)} cases, median {g['excess'].median():.1%}, max {g['excess'].max():.1%}")
 
 
+def accuracy_and_curves(out):
+    """The final model (the last checkpoint) and when its validation curves settle, per seed."""
+    print("\n== Accuracy and training curves: the last checkpoint, and the first epoch at which each validation curve settles ==")
+    c = pd.read_csv(out / "curves.csv")
+    path = out / "deep" / "epochs.csv"
+    final = pd.read_csv(path).query("split == 'test' and epoch == 0").set_index(["dataset", "seed"])["final_error"] \
+        if path.exists() else None
+    for d in DATASETS:
+        rows = {}
+        for seed, g in c[c["dataset"] == d].groupby("seed"):
+            first = lambda mask: round(float(g.loc[mask, "epoch"].min()), 1) if mask.any() else "never"
+            val = 100 * g.loc[g["checkpoint"].idxmax(), "val_accuracy"]
+            test = 100 * (1 - final.loc[(d, seed)]) if final is not None else np.nan
+            rows[seed] = {"test accuracy %": round(test, 2), "validation accuracy %": round(val, 2),
+                          "validation - test": round(val - test, 2),
+                          "agreement >= 90% from epoch": first(g["agreement_with_final"] >= 0.9),
+                          "1-epoch change < 5% from epoch": first(g["change_1_epoch"] < 0.05)}
+        print(f"{d}\n{pd.DataFrame(rows).to_string()}")
+    if final is None:
+        print("(no test accuracy: deep_analysis.py writes it to deep/epochs.csv)")
+
+
+def window_by_start(r, s):
+    """P4 in expectations_phase5.md: diverse against the 25-epoch window control, by where the rule starts."""
+    print("\n== Diverse against the window control by mean start epoch (rules that start in every seed): "
+          "better / tie / worse in all seeds ==")
+    t = r[r["method"].isin(["diverse", WINDOW])].pivot_table(index=["dataset", "k", "lab", "seed"], columns="method",
+                                                             values="test_aurc").dropna()
+    n_seeds = t.index.get_level_values("seed").nunique()
+    t = t[t.groupby(["dataset", "k", "lab"])["diverse"].transform("size") == n_seeds]
+    start = s.groupby(["dataset", "lab"])["start_epoch"].mean()
+    g = t.groupby(["dataset", "k", "lab"])
+    verdict = pd.Series(np.select([g.apply(lambda x: (x["diverse"] < x[WINDOW]).all()),
+                                   g.apply(lambda x: (x["diverse"] > x[WINDOW]).all())], ["better", "worse"], "tie"),
+                        index=g.size().index)
+    for d in DATASETS:
+        for k in KS:
+            v = verdict.loc[(d, k)]
+            early = v.index.map(lambda lab: start[(d, lab)] <= 5)
+            cells = [f"start <= 5: {(v[early] == 'better').sum()} / {(v[early] == 'tie').sum()} / {(v[early] == 'worse').sum()}",
+                     f"start > 5: {(v[~early] == 'better').sum()} / {(v[~early] == 'tie').sum()} / {(v[~early] == 'worse').sum()}"]
+            other = [f"{lab} ({start[(d, lab)]:.1f}, {v[lab]})" for lab in v.index if v[lab] != "better"]
+            print(f"{d:12s} k={k:2d}: {'; '.join(cells)}; not better: {', '.join(other) or 'none'}")
+
+
+def rank_and_starts(r, s):
+    """Expectations of Phase 5 sections 4 and 5 that the tables above leave implicit."""
+    print("\n== Rules that use only predictions (R1-R4): latest start, and largest spread across seeds of R1, R2, R4 ==")
+    for d in DATASETS:
+        x = s[(s["dataset"] == d) & s["rule"].isin(["R1", "R2", "R3", "R4"])]
+        never = sorted(set(x.loc[x["start_epoch"].isna(), "lab"]))
+        late = x.loc[x["start_epoch"].idxmax()]
+        spread = x[x["rule"] != "R3"].groupby("lab")["start_epoch"].agg(lambda v: v.max() - v.min())
+        print(f"{d:12s} latest start {late['start_epoch']:.2f} ({late['lab']}, seed {late['seed']}); never: {never or 'none'}; "
+              f"largest spread {spread.max():.2f} ({', '.join(spread[spread == spread.max()].index)})")
+    print("\n== Mean rank over datasets and k (lower is better): every rule, with its mean start epoch per dataset ==")
+    dv = r[r["method"] == "diverse"]
+    ranks = dv.groupby(["dataset", "k", "lab"])["test_aurc"].mean().groupby(["dataset", "k"]).rank().groupby("lab").mean().sort_values()
+    start = s.pivot_table(index="lab", columns="dataset", values="start_epoch", aggfunc="mean")
+    table = pd.DataFrame({"mean rank": ranks.round(1), "position": range(1, len(ranks) + 1)}).join(start.round(1))
+    print(table.to_string())
+
+
+def deep_predictions(out):
+    """Predictions M1-M6 in docs/report/deep_analysis.md section 8, from the tables deep_analysis.py writes."""
+    deep = out / "deep"
+    ep = pd.read_csv(deep / "epochs.csv")
+    te = ep[(ep["split"] == "test") & ep["dataset"].isin(DATASETS)]
+    print("\n== M1: SPTD on one epoch's checkpoints, test AURC x1000, mean over the last 15 epochs of phase 1 (10-24) "
+          "and phase 2 (35-49), per seed ==")
+    for d in DATASETS:
+        m = te[(te["dataset"] == d) & (te["epoch"] % 25 >= 10)].groupby(["seed", "phase"])["aurc_one_epoch"].mean().unstack() * 1000
+        print(f"{d:12s} phase 1 {m[0].round(1).tolist()}  phase 2 {m[1].round(1).tolist()}  ratio {(m[1] / m[0]).round(2).tolist()}; "
+              f"phase 2 higher in every seed: {bool((m[1] > m[0]).all())}")
+    print("\n== M2: onset of the useful region on test (first epoch where J reaches 90% of its phase-1 maximum), per seed ==")
+    on = pd.read_csv(deep / "onset.csv").query("split == 'test'")
+    for d in DATASETS:
+        g = on[on["dataset"] == d].sort_values("seed")
+        print(f"{d:12s} onset {g['onset_epoch'].tolist()}, peak {g['peak_epoch'].tolist()}; at epoch 3 or earlier in every seed: "
+              f"{bool((g['onset_epoch'] <= 3).all())}")
+    print("\n== M3: Spearman correlation across starts 0-60 between diverse selection's test AURC and its picks' J, per seed ==")
+    picks = pd.read_csv(deep / "picks.csv")
+    for d in DATASETS:
+        for k in KS:
+            g = picks[(picks["dataset"] == d) & (picks["k"] == k)]
+            rho = np.array([x["test_aurc"].corr(x["picks_J"], method="spearman") for _, x in g.groupby("seed")])
+            print(f"{d:12s} k={k:2d}: {rho.round(2).tolist()}; -0.8 or lower in every seed: {bool((rho <= -0.8).all())}")
+    print("\n== M4: does the phase-1 plateau of a rule's quantity tell whether R1, R2, R4, R5 start in phase 1? (run x setting cases) ==")
+    check = plateau_check(pd.read_csv(deep / "plateaus.csv"), pd.read_csv(deep / "starts.csv"))
+    for d in DATASETS:
+        g = check[check["dataset"] == d]
+        print(f"{d:12s} {int(g['agree'].sum())} of {len(g)} agree ({g['agree'].mean():.0%})")
+        if not g["agree"].all():
+            print(g[~g["agree"]].to_string(index=False))
+    print("\n== M5: share of the picks other than T-2 in a later learning-rate phase than the start, k = 3 "
+          "(mean over the rules that start in every seed, and seeds) ==")
+    ctl = in_every_seed(pd.read_csv(deep / "controls.csv"))
+    for d in DATASETS:
+        x = ctl[(ctl["dataset"] == d) & (ctl["k"] == 3)].groupby("method")["crossed"].mean()
+        print(f"{d:12s} diverse {x['diverse']:.1%}, random in 25 epochs {x['random in 25 epochs']:.1%}; "
+              f"diverse under 10% and below the control: {bool(x['diverse'] < 0.10 and x['diverse'] < x['random in 25 epochs'])}")
+    print("\n== M6: rules better than R0 10% beyond test noise (95% bootstrap interval below 0) in every seed "
+          "(rules that start in every seed) ==")
+    rb = in_every_seed(pd.read_csv(deep / "rule_bootstrap.csv"))
+    for d in DATASETS:
+        g = rb[rb["dataset"] == d].groupby(["k", "rule", "setting"])
+        better = g["hi"].apply(lambda v: (v < 0).all())
+        worse = g["lo"].apply(lambda v: (v > 0).all())
+        print(f"{d:12s} " + "; ".join(f"k={k}: better {int(better.loc[k].sum())}, worse {int(worse.loc[k].sum())} of {len(better.loc[k])}"
+                                     for k in KS)
+              + (f"; better: {[f'k={k} {a} {b}' for (k, a, b) in better[better].index]}" if better.any() else ""))
+
+
+def rule_regret(r, sc):
+    """Exploratory, not an expectation: how far diverse selection after each rule lands above the lowest point of its
+    dataset's AURC-vs-start curve, in % of that point (means over seeds; rules that start in every seed). Rows (k, rule),
+    one column per dataset."""
+    dv = r[r["method"] == "diverse"]
+    dv = dv[dv.groupby(["dataset", "k", "lab"])["seed"].transform("nunique") == dv.groupby("dataset")["seed"].transform("nunique")]
+    mean = dv.groupby(["dataset", "k", "lab"])["test_aurc"].mean()
+    best = sc.groupby(["dataset", "k", "start_epoch"])["test_aurc"].mean().groupby(["dataset", "k"]).min()
+    excess = 100 * (mean / best.reindex(mean.index.droplevel("lab")).to_numpy() - 1)
+    out = excess.unstack("dataset")
+    return out[[d for d in PER_EPOCH if d in out.columns] + sorted(set(out.columns) - set(PER_EPOCH))]
+
+
+def print_rule_regret(r, sc):
+    print("\n== Exploratory, not an expectation: diverse selection after each rule, % above the lowest point of the "
+          "AURC-vs-start curve, every dataset in the output (mean over seeds). 'worst' is the largest over the datasets "
+          "where the rule starts in every seed ('datasets') ==")
+    x = rule_regret(r, sc)
+    for k in KS:
+        t = x.loc[k]
+        t = t.assign(worst=t.max(axis=1), datasets=t.notna().sum(axis=1)).sort_values(["datasets", "worst"], ascending=[False, True])
+        print(f"k={k}\n{t.round(1).to_string()}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", default=str(REPO / "experiments" / "analysis" / "output"))
     out = Path(parser.parse_args().out)
     pd.set_option("display.width", 250)
-    r, s, sc = load(out)
-    rule_starts(s)
-    start_curve(sc)
-    rules_vs_r0(r)
-    diversity_controls(r, s)
-    references(r)
+    r_all, s_all, sc_all = load(out)
+    done = set()
+    for name, keep, header in PHASES:
+        keep = set(keep) if keep is not None else set(r_all["dataset"]) - done
+        done |= keep
+        r, s, sc = (df[df["dataset"].isin(keep)] for df in (r_all, s_all, sc_all))  # mean ranks included
+        if r.empty:
+            continue
+        DATASETS[:] = [d for d in PER_EPOCH if d in keep]
+        text = io.StringIO()
+        with redirect_stdout(text):
+            if header:
+                print(header, end="")
+            rule_starts(s)
+            start_curve(sc)
+            rules_vs_r0(r)
+            diversity_controls(r, s)
+            references(r)
+            if header:  # the checks Phase 5 adds
+                accuracy_and_curves(out)
+                window_by_start(r, s)
+                rank_and_starts(r, s)
+                deep_predictions(out)
+                print_rule_regret(r_all, sc_all)
+        print(text.getvalue(), end="")
+        (out / name).write_text(text.getvalue())
+        print(f"\n(saved in {out / name})\n")
 
 
 if __name__ == "__main__":

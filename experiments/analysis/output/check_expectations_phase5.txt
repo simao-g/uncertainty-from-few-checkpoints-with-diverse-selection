@@ -1,0 +1,295 @@
+Phase 5: numbers for docs/report/results_vs_expectations_phase5.md (expectations in docs/report/expectations_phase5.md and deep_analysis.md section 8)
+
+== Where each rule starts (epoch, per seed) ==
+dataset           fashionmnist       gtsrb      
+seed                        42 43 44    42 43 44
+lab                                             
+R0 0%                        0  0  0     0  0  0
+R0 5%                        5  5  5     5  5  5
+R0 10%                      10 10 10    10 10 10
+R0 20%                      20 20 20    20 20 20
+R0 30%                      30 30 30    30 30 30
+R1 m=2, <5%                 26 26 25     2  2  2
+R1 m=2, <10%                 2  2  2     2  2  2
+R1 m=2, <15%                 2  2  2     2  2  2
+R1 m=2, <20%                 2  2  2     2  2  2
+R1 m=3, <5%                 26 26 26     3  3  3
+R1 m=3, <10%                 3  3  3     3  3  3
+R1 m=3, <15%                 3  3  3     3  3  3
+R1 m=3, <20%                 3  3  3     3  3  3
+R2 <25% of peak              3  3  3     3  3  3
+R2 <50% of peak              3  3  3     3  3  3
+R3 knee                      5  4  5     5  4  5
+R4 >=70%                     0  0  0     0  0  0
+R4 >=80%                     0  0  0     0  0  0
+R4 >=90%                     1  1  1     0  0  0
+R5 >=90% of final            0  0  0     0  0  0
+R5 >=95% of final            0  0  1     0  0  0
+R5 >=98% of final            2  4  2     1  1  1
+R6 first LR drop            25 25 25    25 25 25
+
+Spread across seeds (max - min epoch), largest per dataset:
+  fashionmnist: R5 >=98% of final 2, R1 m=2, <5% 1, R3 knee 1, R5 >=95% of final 1
+  gtsrb: R3 knee 1, R0 10% 0, R0 0% 0, R0 30% 0
+
+== Test AURC (x1000) against the starting epoch, mean over seeds ==
+fashionmnist
+start_epoch    0     1     2     3     5     8     10    12    15    20    24    25    26    30    40    49    50    51    60
+k                                                                                                                            
+3            48.7  43.2  40.9  42.5  43.4  43.8  44.7  46.4  48.4  48.0  52.6  59.0  63.1  66.4  69.8  73.7  74.7  74.9  75.4
+5            34.9  32.1  31.8  32.8  32.7  33.7  36.0  36.5  36.5  36.8  43.3  53.4  58.5  63.2  67.2  72.0  73.7  73.6  74.4
+10           25.6  25.0  23.7  24.6  24.9  25.7  26.7  26.5  27.1  28.3  34.3  48.3  53.9  57.8  64.2  70.8  72.3  72.6  73.2
+  k=3: best start epoch 2 (per seed [7, 2, 3]); best-worst gap over starts 0-30: 25.5
+  k=5: best start epoch 2 (per seed [5, 1, 4]); best-worst gap over starts 0-30: 31.4
+  k=10: best start epoch 2 (per seed [3, 6, 1]); best-worst gap over starts 0-30: 34.0
+gtsrb
+start_epoch    0     1     2     3     5     8     10    12    15    20    24    25    26    30    40    49    50    51    60
+k                                                                                                                            
+3            20.8  17.8  19.5  23.1  31.9  34.3  33.9  34.1  34.5  34.8  35.3  35.2  35.1  35.5  35.6  35.7  35.7  35.7  35.7
+5            11.7  11.8  14.5  19.9  30.5  32.8  32.9  33.2  33.6  34.0  34.2  34.4  34.2  34.4  34.8  34.8  34.9  34.7  34.7
+10            6.2   7.8  11.9  17.3  29.2  31.4  31.6  31.7  32.3  32.8  33.2  33.6  33.3  33.4  33.5  33.5  33.9  33.4  33.8
+  k=3: best start epoch 1 (per seed [1, 1, 2]); best-worst gap over starts 0-30: 17.7
+  k=5: best start epoch 0 (per seed [0, 0, 1]); best-worst gap over starts 0-30: 22.7
+  k=10: best start epoch 0 (per seed [0, 0, 0]); best-worst gap over starts 0-30: 27.4
+
+== Diverse selection per rule: mean test AURC (x1000), and verdict against R0 10% ==
+fashionmnist
+rule                         k=3         k=5        k=10
+R0 0%                    48.7  -     34.9  =     25.6  =
+R0 5%                    43.4  +     32.7  +     24.9  +
+R0 10%                   44.7  =     36.0  =     26.7  =
+R0 20%                   48.0  -     36.8  =     28.3  -
+R0 30%                   66.4  -     63.2  -     57.8  -
+R1 m=2, <5%              62.8  -     58.4  -     53.3  -
+R1 m=2, <10%             41.3  +     31.9  +     23.8  +
+R1 m=2, <15%             41.8  +     32.4  +     23.8  +
+R1 m=2, <20%             40.9  +     31.8  +     23.7  +
+R1 m=3, <5%              63.0  -     59.1  -     54.4  -
+R1 m=3, <10%             43.1  +     32.4  +     24.8  +
+R1 m=3, <15%             43.2  +     32.3  +     24.8  +
+R1 m=3, <20%             43.2  +     32.3  +     24.8  +
+R2 <25% of peak          43.1  +     32.4  +     25.1  +
+R2 <50% of peak          43.2  +     32.3  +     24.8  +
+R3 knee                  43.1  +     33.1  +     24.8  +
+R4 >=70%                 39.6  +     31.8  +     24.5  +
+R4 >=80%                 40.1  +     33.6  +     25.1  +
+R4 >=90%                 41.4  +     32.9  +     24.2  +
+R5 >=90% of final        40.5  +     33.4  +     25.4  =
+R5 >=95% of final        42.0  +     32.2  +     24.2  +
+R5 >=98% of final        42.1  +     32.1  +     24.4  +
+R6 first LR drop         59.0  -     53.4  -     48.3  -
+gtsrb
+rule                         k=3         k=5        k=10
+R0 0%                    20.8  +     11.7  +      6.2  +
+R0 5%                    31.9  =     30.5  +     29.2  +
+R0 10%                   33.9  =     32.9  =     31.6  =
+R0 20%                   34.8  -     34.0  -     32.8  -
+R0 30%                   35.5  -     34.4  -     33.4  -
+R1 m=2, <5%              22.0  +     17.6  +     14.9  +
+R1 m=2, <10%             21.7  +     17.3  +     14.5  +
+R1 m=2, <15%             21.7  +     17.1  +     14.2  +
+R1 m=2, <20%             20.4  +     16.3  +     13.8  +
+R1 m=3, <5%              27.0  +     23.1  +     21.1  +
+R1 m=3, <10%             26.8  +     22.8  +     20.8  +
+R1 m=3, <15%             26.8  +     22.7  +     20.6  +
+R1 m=3, <20%             26.8  +     22.7  +     20.6  +
+R2 <25% of peak          26.8  +     22.8  +     20.8  +
+R2 <50% of peak          26.8  +     22.7  +     20.6  +
+R3 knee                  31.5  =     29.7  +     28.6  +
+R4 >=70%                 13.9  +      9.6  +      6.0  +
+R4 >=80%                 14.9  +     10.3  +      6.3  +
+R4 >=90%                 15.6  +     11.3  +      6.7  +
+R5 >=90% of final        15.6  +     11.3  +      6.7  +
+R5 >=95% of final        15.7  +     11.3  +      6.9  +
+R5 >=98% of final        17.3  +     11.8  +      8.0  +
+R6 first LR drop         35.2  -     34.4  -     33.6  -
+
+Mean rank over datasets and k (lower is better), top 8:
+lab
+R4 >=70%             2.2
+R1 m=2, <20%         4.8
+R5 >=95% of final    5.2
+R4 >=90%             6.1
+R5 >=98% of final    6.5
+R4 >=80%             6.7
+R1 m=2, <10%         6.8
+R1 m=2, <15%         7.6
+
+== H3: where diverse selection picks, and diverse against controls after the same start ==
+fashionmnist k= 3: T-2 picked 100%, other picks within 25 epochs 100%; of 23 rules, diverse better in all seeds than: window 22, random after start 23, uniform after start 23; worse than window: ['R0 0%']
+fashionmnist k= 5: T-2 picked 100%, other picks within 25 epochs 100%; of 23 rules, diverse better in all seeds than: window 22, random after start 23, uniform after start 23; worse than window: []
+fashionmnist k=10: T-2 picked 100%, other picks within 25 epochs 100%; of 23 rules, diverse better in all seeds than: window 21, random after start 23, uniform after start 23; worse than window: []
+gtsrb     k= 3: T-2 picked 100%, other picks within 25 epochs 99%; of 23 rules, diverse better in all seeds than: window 22, random after start 22, uniform after start 19; worse than window: []
+gtsrb     k= 5: T-2 picked 100%, other picks within 25 epochs 93%; of 23 rules, diverse better in all seeds than: window 21, random after start 20, uniform after start 20; worse than window: []
+gtsrb     k=10: T-2 picked 100%, other picks within 25 epochs 72%; of 23 rules, diverse better in all seeds than: window 22, random after start 21, uniform after start 20; worse than window: []
+
+== Reference rows (x1000, per seed) ==
+fashionmnist SR [14.0, 15.2, 14.0]  all checkpoints [13.1, 13.4, 12.8] (all - SR [-0.95, -1.81, -1.23])  best diverse k=10 23.7 (ratio to SR 1.65)  k=3: diverse R0 10% [43.0, 45.0, 46.0] vs uniform [75.9, 78.5, 74.1]
+gtsrb     SR [2.8, 2.4, 2.5]  all checkpoints [4.4, 3.7, 4.2] (all - SR [1.67, 1.35, 1.74])  best diverse k=10 6.0 (ratio to SR 2.36)  k=3: diverse R0 10% [37.0, 31.0, 33.8] vs uniform [40.5, 32.2, 36.7]
+
+S2: setting chosen on validation, excess test AURC over the rule's best setting:
+  fashionmnist: within 10% in 100% of 15 cases, median -0.4%, max 1.2%
+  gtsrb: within 10% in 87% of 15 cases, median 0.0%, max 20.2%
+
+== Accuracy and training curves: the last checkpoint, and the first epoch at which each validation curve settles ==
+fashionmnist
+                                   42     43     44
+test accuracy %                 92.18  91.68  91.87
+validation accuracy %           92.07  91.82  92.13
+validation - test               -0.11   0.14   0.26
+agreement >= 90% from epoch      1.30   1.40   1.20
+1-epoch change < 5% from epoch  25.90  25.30  24.10
+gtsrb
+                                   42     43     44
+test accuracy %                 95.66  96.32  96.04
+validation accuracy %           99.74  99.67  99.46
+validation - test                4.08   3.35   3.42
+agreement >= 90% from epoch      0.70   0.50   0.70
+1-epoch change < 5% from epoch   1.70   1.70   1.80
+
+== Diverse against the window control by mean start epoch (rules that start in every seed): better / tie / worse in all seeds ==
+fashionmnist k= 3: start <= 5: 16 / 0 / 1; start > 5: 6 / 0 / 0; not better: R0 0% (0.0, worse)
+fashionmnist k= 5: start <= 5: 16 / 1 / 0; start > 5: 6 / 0 / 0; not better: R0 0% (0.0, tie)
+fashionmnist k=10: start <= 5: 15 / 2 / 0; start > 5: 6 / 0 / 0; not better: R0 0% (0.0, tie), R5 >=90% of final (0.0, tie)
+gtsrb        k= 3: start <= 5: 19 / 0 / 0; start > 5: 3 / 1 / 0; not better: R0 30% (30.0, tie)
+gtsrb        k= 5: start <= 5: 19 / 0 / 0; start > 5: 2 / 2 / 0; not better: R0 30% (30.0, tie), R6 first LR drop (25.0, tie)
+gtsrb        k=10: start <= 5: 19 / 0 / 0; start > 5: 3 / 1 / 0; not better: R6 first LR drop (25.0, tie)
+
+== Rules that use only predictions (R1-R4): latest start, and largest spread across seeds of R1, R2, R4 ==
+fashionmnist latest start 26.00 (R1 m=2, <5%, seed 42); never: none; largest spread 1.00 (R1 m=2, <5%)
+gtsrb        latest start 5.00 (R3 knee, seed 42); never: none; largest spread 0.00 (R1 m=2, <10%, R1 m=2, <15%, R1 m=2, <20%, R1 m=2, <5%, R1 m=3, <10%, R1 m=3, <15%, R1 m=3, <20%, R1 m=3, <5%, R2 <25% of peak, R2 <50% of peak, R4 >=70%, R4 >=80%, R4 >=90%)
+
+== Mean rank over datasets and k (lower is better): every rule, with its mean start epoch per dataset ==
+                   mean rank  position  fashionmnist  gtsrb
+lab                                                        
+R4 >=70%                 2.2         1           0.0    0.0
+R1 m=2, <20%             4.8         2           2.0    2.0
+R5 >=95% of final        5.2         3           0.3    0.0
+R4 >=90%                 6.1         4           1.0    0.0
+R5 >=98% of final        6.5         5           2.7    1.0
+R4 >=80%                 6.7         6           0.0    0.0
+R1 m=2, <10%             6.8         7           2.0    2.0
+R1 m=2, <15%             7.6         8           2.0    2.0
+R5 >=90% of final        7.8         9           0.0    0.0
+R0 0%                   11.5        10           0.0    0.0
+R1 m=3, <15%            12.0        11           3.0    3.0
+R2 <50% of peak         12.0        12           3.0    3.0
+R1 m=3, <20%            12.0        13           3.0    3.0
+R1 m=3, <10%            12.5        14           3.0    3.0
+R2 <25% of peak         13.3        15           3.0    3.0
+R3 knee                 14.7        16           4.7    4.7
+R1 m=2, <5%             16.0        17          25.7    2.0
+R0 5%                   16.3        18           5.0    5.0
+R0 10%                  18.8        19          10.0   10.0
+R1 m=3, <5%             19.5        20          26.0    3.0
+R0 20%                  19.8        21          20.0   20.0
+R6 first LR drop        21.2        22          25.0   25.0
+R0 30%                  22.8        23          30.0   30.0
+
+== M1: SPTD on one epoch's checkpoints, test AURC x1000, mean over the last 15 epochs of phase 1 (10-24) and phase 2 (35-49), per seed ==
+fashionmnist phase 1 [30.8, 31.3, 32.0]  phase 2 [70.2, 73.2, 66.0]  ratio [2.28, 2.34, 2.07]; phase 2 higher in every seed: True
+gtsrb        phase 1 [38.0, 31.7, 33.8]  phase 2 [38.8, 31.8, 33.8]  ratio [1.02, 1.0, 1.0]; phase 2 higher in every seed: True
+
+== M2: onset of the useful region on test (first epoch where J reaches 90% of its phase-1 maximum), per seed ==
+fashionmnist onset [0, 0, 1], peak [2, 1, 2]; at epoch 3 or earlier in every seed: True
+gtsrb        onset [0, 1, 1], peak [1, 1, 1]; at epoch 3 or earlier in every seed: True
+
+== M3: Spearman correlation across starts 0-60 between diverse selection's test AURC and its picks' J, per seed ==
+fashionmnist k= 3: [-0.99, -0.99, -0.99]; -0.8 or lower in every seed: True
+fashionmnist k= 5: [-0.99, -0.97, -0.99]; -0.8 or lower in every seed: True
+fashionmnist k=10: [-0.99, -0.99, -0.98]; -0.8 or lower in every seed: True
+gtsrb        k= 3: [-0.85, -0.37, -0.93]; -0.8 or lower in every seed: False
+gtsrb        k= 5: [-0.9, -0.69, -0.9]; -0.8 or lower in every seed: False
+gtsrb        k=10: [-0.9, -0.58, -0.87]; -0.8 or lower in every seed: False
+
+== M4: does the phase-1 plateau of a rule's quantity tell whether R1, R2, R4, R5 start in phase 1? (run x setting cases) ==
+fashionmnist 48 of 48 agree (100%)
+gtsrb        48 of 48 agree (100%)
+
+== M5: share of the picks other than T-2 in a later learning-rate phase than the start, k = 3 (mean over the rules that start in every seed, and seeds) ==
+fashionmnist diverse 0.0%, random in 25 epochs 12.5%; diverse under 10% and below the control: True
+gtsrb        diverse 2.2%, random in 25 epochs 14.1%; diverse under 10% and below the control: True
+
+== M6: rules better than R0 10% beyond test noise (95% bootstrap interval below 0) in every seed (rules that start in every seed) ==
+fashionmnist k=3: better 0, worse 4 of 22; k=5: better 8, worse 4 of 22; k=10: better 3, worse 4 of 22; better: ['k=5 R1 m=2, <10%', 'k=5 R1 m=2, <20%', 'k=5 R1 m=3, <10%', 'k=5 R1 m=3, <15%', 'k=5 R1 m=3, <20%', 'k=5 R2 <25% of peak', 'k=5 R2 <50% of peak', 'k=5 R5 >=98% of final', 'k=10 R1 m=2, <10%', 'k=10 R1 m=2, <15%', 'k=10 R1 m=2, <20%']
+gtsrb        k=3: better 17, worse 1 of 22; k=5: better 19, worse 0 of 22; k=10: better 18, worse 2 of 22; better: ['k=3 R0 0%', 'k=3 R1 m=2, <10%', 'k=3 R1 m=2, <15%', 'k=3 R1 m=2, <20%', 'k=3 R1 m=2, <5%', 'k=3 R1 m=3, <10%', 'k=3 R1 m=3, <15%', 'k=3 R1 m=3, <20%', 'k=3 R1 m=3, <5%', 'k=3 R2 <25% of peak', 'k=3 R2 <50% of peak', 'k=3 R4 >=70%', 'k=3 R4 >=80%', 'k=3 R4 >=90%', 'k=3 R5 >=90% of final', 'k=3 R5 >=95% of final', 'k=3 R5 >=98% of final', 'k=5 R0 0%', 'k=5 R0 5%', 'k=5 R1 m=2, <10%', 'k=5 R1 m=2, <15%', 'k=5 R1 m=2, <20%', 'k=5 R1 m=2, <5%', 'k=5 R1 m=3, <10%', 'k=5 R1 m=3, <15%', 'k=5 R1 m=3, <20%', 'k=5 R1 m=3, <5%', 'k=5 R2 <25% of peak', 'k=5 R2 <50% of peak', 'k=5 R3 knee', 'k=5 R4 >=70%', 'k=5 R4 >=80%', 'k=5 R4 >=90%', 'k=5 R5 >=90% of final', 'k=5 R5 >=95% of final', 'k=5 R5 >=98% of final', 'k=10 R0 0%', 'k=10 R1 m=2, <10%', 'k=10 R1 m=2, <15%', 'k=10 R1 m=2, <20%', 'k=10 R1 m=2, <5%', 'k=10 R1 m=3, <10%', 'k=10 R1 m=3, <15%', 'k=10 R1 m=3, <20%', 'k=10 R1 m=3, <5%', 'k=10 R2 <25% of peak', 'k=10 R2 <50% of peak', 'k=10 R3 knee', 'k=10 R4 >=70%', 'k=10 R4 >=80%', 'k=10 R4 >=90%', 'k=10 R5 >=90% of final', 'k=10 R5 >=95% of final', 'k=10 R5 >=98% of final']
+
+== Exploratory, not an expectation: diverse selection after each rule, % above the lowest point of the AURC-vs-start curve, every dataset in the output (mean over seeds). 'worst' is the largest over the datasets where the rule starts in every seed ('datasets') ==
+k=3
+dataset            cifar10  cifar100  svhn  fashionmnist  gtsrb  worst  datasets
+lab                                                                             
+R5 >=90% of final      1.7       3.1   8.1          -0.9  -12.5    8.1         5
+R4 >=70%               6.1      14.7   6.6          -3.2  -21.9   14.7         5
+R5 >=95% of final      2.7      14.7   5.2           2.8  -11.7   14.7         5
+R5 >=98% of final     22.9      22.1  11.5           3.1   -2.7   22.9         5
+R4 >=80%               2.6      23.5   9.6          -2.1  -16.1   23.5         5
+R1 m=2, <20%           0.1      34.0   5.8           0.0   14.7   34.0         5
+R1 m=2, <15%           5.3      41.4   1.8           2.2   21.9   41.4         5
+R1 m=2, <10%          24.2      50.2   5.0           1.1   21.9   50.2         5
+R1 m=3, <10%          24.2      50.3  13.1           5.3   50.4   50.4         5
+R1 m=3, <15%           5.9      41.8   7.3           5.6   50.4   50.4         5
+R1 m=3, <20%          -0.3      39.6   7.3           5.6   50.4   50.4         5
+R2 <25% of peak        3.7      41.8  13.1           5.3   50.4   50.4         5
+R2 <50% of peak        5.9      15.9   7.3           5.6   50.4   50.4         5
+R4 >=90%              14.0      52.4   8.9           1.2  -12.5   52.4         5
+R0 0%                 50.2      18.5  71.6          19.1   16.5   71.6         5
+R3 knee                3.8      20.1  10.5           5.4   76.8   76.8         5
+R0 5%                  5.5       1.6   8.2           6.2   79.3   79.3         5
+R0 10%                 2.0       0.9  12.1           9.3   90.5   90.5         5
+R0 20%                 4.5       3.3  23.3          17.4   95.3   95.3         5
+R6 first LR drop      18.3      11.9  34.2          44.2   97.3   97.3         5
+R0 30%                21.9      20.5  36.4          62.4   99.2   99.2         5
+R1 m=2, <5%           46.8       NaN  11.9          53.6   23.4   53.6         4
+R1 m=3, <5%           48.9       NaN  14.3          54.1   51.7   54.1         4
+k=5
+dataset            cifar10  cifar100  svhn  fashionmnist  gtsrb  worst  datasets
+lab                                                                             
+R5 >=90% of final      5.1       2.2  14.3           5.1   -3.1   14.3         5
+R4 >=70%              13.8      16.9  14.0           0.2  -18.0   16.9         5
+R5 >=95% of final     -0.0      16.9   6.3           1.4   -3.2   16.9         5
+R5 >=98% of final     22.3      23.6  12.0           1.2    1.1   23.6         5
+R4 >=80%               6.3      24.7  17.3           5.7  -11.2   24.7         5
+R1 m=2, <20%           2.8      40.2   7.2           0.0   39.5   40.2         5
+R1 m=2, <15%           5.3      50.6   4.1           1.9   47.0   50.6         5
+R0 0%                 42.3       6.4  51.7          10.0    0.0   51.7         5
+R1 m=2, <10%          22.9      63.5  10.3           0.4   48.8   63.5         5
+R4 >=90%              14.2      68.2   6.4           3.5   -3.1   68.2         5
+R1 m=3, <15%           2.8      50.7   8.4           1.7   94.6   94.6         5
+R1 m=3, <20%           2.7      49.0   9.8           1.7   94.6   94.6         5
+R2 <50% of peak        9.1      18.9   9.8           1.7   94.6   94.6         5
+R1 m=3, <10%          22.9      65.0  12.5           2.1   95.3   95.3         5
+R2 <25% of peak        5.5      50.7  12.5           2.1   95.3   95.3         5
+R3 knee                5.1      21.6  12.4           4.3  155.2  155.2         5
+R0 5%                  6.7       0.2  10.6           2.8  162.1  162.1         5
+R0 10%                 3.5       0.6  11.8          13.5  182.4  182.4         5
+R0 20%                 0.0       3.4  20.0          15.8  191.7  191.7         5
+R6 first LR drop      19.4      14.1  36.2          68.2  195.0  195.0         5
+R0 30%                22.6      22.0  41.1          99.0  195.1  195.1         5
+R1 m=2, <5%           61.6       NaN  10.9          83.9   50.7   83.9         4
+R1 m=3, <5%           62.1       NaN  14.2          86.1   98.3   98.3         4
+k=10
+dataset            cifar10  cifar100  svhn  fashionmnist  gtsrb  worst  datasets
+lab                                                                             
+R5 >=90% of final      8.6       1.7   3.4           7.1    7.1    8.6         5
+R5 >=95% of final      1.9      16.2   0.2           2.0   11.6   16.2         5
+R4 >=80%              12.5      22.0   5.5           5.9    1.2   22.0         5
+R4 >=70%              23.7      16.2   4.5           3.4   -3.8   23.7         5
+R5 >=98% of final     24.1      20.8   0.3           2.7   28.7   28.7         5
+R0 0%                 45.1       3.5  15.0           8.1    0.0   45.1         5
+R4 >=90%              17.7      79.2   1.3           2.1    7.1   79.2         5
+R1 m=2, <20%           9.8      42.7   0.3           0.0  122.1  122.1         5
+R1 m=2, <15%           6.1      54.6   2.5           0.3  128.8  128.8         5
+R1 m=2, <10%          24.9      74.0   1.9           0.4  133.1  133.1         5
+R1 m=3, <15%           4.2      55.3   2.6           4.6  231.3  231.3         5
+R1 m=3, <20%           9.4      53.5   1.8           4.6  231.3  231.3         5
+R2 <50% of peak       14.3      17.8   2.2           4.6  231.3  231.3         5
+R1 m=3, <10%          24.9      75.5   2.5           4.5  234.1  234.1         5
+R2 <25% of peak        3.9      55.3   2.3           5.7  234.1  234.1         5
+R3 knee                4.7      18.9   4.7           4.5  359.9  359.9         5
+R0 5%                 15.8       0.4   0.0           5.0  369.8  369.8         5
+R0 10%                 5.9       0.6   1.8          12.6  408.4  408.4         5
+R0 20%                 0.3       1.7  12.9          19.1  427.8  427.8         5
+R0 30%                25.7      19.3  29.0         143.4  437.6  437.6         5
+R6 first LR drop      22.4      14.3  27.8         103.4  440.2  440.2         5
+R1 m=2, <5%           72.9       NaN   3.5         124.7  139.6  139.6         4
+R1 m=3, <5%           73.6       NaN   0.9         129.1  239.0  239.0         4

@@ -11,7 +11,7 @@ Section 5 sums up what worked and what didn't. Section 6 checks the rule verdict
 **Data and scope.**
 - **Runs:** the 9 Phase 4 runs. CIFAR-10, CIFAR-100 and SVHN, seeds 42–44, ResNet-18, 100 epochs of SGD, learning rate 0.01 halved after epochs 25, 50 and 75.
 - **Claims:** everything below describes these runs. None of it is a claim about SPTD or diverse selection in general: other schedules, architectures, training lengths or datasets may behave differently (section 7).
-- **Phase 5:** the FashionMNIST and GTSRB runs weren't available yet. Section 8 states what this analysis predicts for them.
+- **Phase 5:** the FashionMNIST and GTSRB runs weren't available yet. Section 8 states what this analysis predicts for them. *(Added on 2026-12-03, after Phase 5: these predictions are checked in `results_vs_expectations_phase5.md`, which also explains the Phase 5 results with the same diagnostics. The figures now show all five datasets; every Phase 4 number quoted here is unchanged.)*
 
 **How the numbers were made.**
 - `python experiments/analysis/deep_analysis.py` writes the tables to `experiments/analysis/output/deep/`, and every number quoted here to `experiments/analysis/output/deep_analysis.txt`. `python experiments/analysis/deep_figures.py` draws the figures in `experiments/analysis/output/figures/`. The diagnostics are in `sptd_analysis/mechanisms.py`, with tests in `test_sptd_analysis.py`.

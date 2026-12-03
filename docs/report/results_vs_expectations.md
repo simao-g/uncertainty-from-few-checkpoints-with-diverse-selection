@@ -2,6 +2,8 @@
 
 This document compares the 9 new runs (CIFAR-10, CIFAR-100 and SVHN, seeds 42–44) with the expectations committed before any of them was analysed (`docs/report/expectations.md`, commit 2723cd5). The expectations are not edited; where we were wrong, this document says so.
 
+*Phase 5 (FashionMNIST and GTSRB) is compared with its own expectations in `results_vs_expectations_phase5.md`.*
+
 - **Numbers:** `python experiments/analysis/run_pipeline.py`, then `python experiments/analysis/check_expectations.py` (output saved in `experiments/analysis/output/check_expectations.txt`).
 - **Units:** AURC values are exact test AURC × 1000, the mean over 3 seeds unless stated otherwise.
 - **Verdict criteria** (fixed in advance):

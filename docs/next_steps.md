@@ -126,23 +126,25 @@ All runs use 100 epochs and the seed-42 settings: SGD with learning rate 0.01, m
 
 **Experiments:**
 
-- [ ] **4.3** Where each rule ends the initial stage, per dataset and seed. Do the rules agree with each other? Do they line up with the learning-rate drops?
-- [ ] **4.4** **AURC as a function of the start (central analysis).** Run diverse selection starting at every epoch from 0 to about 60, per dataset and k, and plot test AURC against the starting epoch. Each rule becomes a point on this curve, so whether it worked can be read off directly: did it land in the low part of the curve for that dataset? In the pipeline: `start_curve.csv` and `start_curve_summary.csv`.
-- [ ] **4.5** Diverse selection under each rule with 3, 5 and 10 checkpoints. Compare against:
+- [x] **4.3** Where each rule ends the initial stage, per dataset and seed. Do the rules agree with each other? Do they line up with the learning-rate drops? Done: `rule_starts.csv`; verdicts in `results_vs_expectations.md`; why they start where they do, and how they cluster right after the drops, in `deep_analysis.md` section 2.
+- [x] **4.4** **AURC as a function of the start (central analysis).** Run diverse selection starting at every epoch from 0 to about 60, per dataset and k, and plot test AURC against the starting epoch. Each rule becomes a point on this curve, so whether it worked can be read off directly: did it land in the low part of the curve for that dataset? In the pipeline: `start_curve.csv` and `start_curve_summary.csv`. Done: figure `output/figures/start_curve.png`; read in `results_vs_expectations.md` (H1, H2) and explained in `deep_analysis.md` section 1.
+- [x] **4.5** Diverse selection under each rule with 3, 5 and 10 checkpoints. Compare against:
   - uniform;
   - random (mean ± sd over many draws);
   - the last k epochs;
   - R0 at 10%;
   - SR, as a reference row.
-- [ ] **4.6** Sensitivity: how results change with each rule's settings. Choose the settings on validation only, then evaluate on test once.
-- [ ] **4.7** Diversity vs training phase: under each rule, random and evenly spaced picks from the same set of candidate checkpoints. Also add the control from hypothesis H3 in `expectations.md`: the second-to-last checkpoint plus k − 1 random picks within the first 25 epochs after the start (in the pipeline as method `random in 25 epochs after start`).
-- [ ] **4.8** Report mean ± sd across seeds per dataset, with paired bootstrap intervals for the key comparisons.
-- [ ] **4.9** Figure: the change rate over training for each dataset, marking where each rule ends the initial stage, the learning-rate drops, and the checkpoints diverse selection picks.
+
+  Done: `results.csv` and `summary.csv`; verdicts in `results_vs_expectations.md`.
+- [x] **4.6** Sensitivity: how results change with each rule's settings. Choose the settings on validation only, then evaluate on test once. Done: method `diverse, setting chosen on validation`; S2 in `results_vs_expectations.md`; how well validation ranks the starts in `deep_analysis.md` section 5.
+- [x] **4.7** Diversity vs training phase: under each rule, random and evenly spaced picks from the same set of candidate checkpoints. Also add the control from hypothesis H3 in `expectations.md`: the second-to-last checkpoint plus k − 1 random picks within the first 25 epochs after the start (in the pipeline as method `random in 25 epochs after start`). Done, plus two controls that stop at the next drop (`output/deep/controls.csv`); `deep_analysis.md` section 3.
+- [x] **4.8** Report mean ± sd across seeds per dataset, with paired bootstrap intervals for the key comparisons. Done: mean ± sd in `summary.csv`; paired bootstrap intervals for each rule against R0 10% and for SPTD with all checkpoints against SR in `output/deep/`; `deep_analysis.md` sections 4 and 6.
+- [x] **4.9** Figure: the change rate over training for each dataset, marking where each rule ends the initial stage, the learning-rate drops, and the checkpoints diverse selection picks. Done as two figures, drawn by `deep_figures.py`: `output/figures/rule_quantity.png` (R1's change rate, its starts and the drops) and `picks.png` (where seven rules start and what diverse selection picks).
 
 **Comparison and analysis:**
 
-- [x] **4.10** Expectations vs results (`docs/report/results_vs_expectations.md`; numbers from `experiments/analysis/check_expectations.py`): a table with one row per expectation from 4.1. Columns: what we expected, what happened, and a verdict (confirmed, partly, refuted).
-- [ ] **4.11** Deep analysis, the main part of the report. For each rule: what worked and why, what didn't and why. Every "why" must point to evidence from the runs:
+- [x] **4.10** Expectations vs results (`docs/report/results_vs_expectations.md`; numbers from `experiments/analysis/check_expectations.py`): a table with one row per expectation from 4.1. Columns: what we expected, what happened, and a verdict (confirmed, partly, refuted). Corrected on 2026-12-03: the CIFAR-100 control counts now leave out R1 m=2 < 5%, which starts in one seed only (20 of 21 rules instead of 21 of 22).
+- [x] **4.11** Deep analysis, the main part of the report. For each rule: what worked and why, what didn't and why. Every "why" must point to evidence from the runs:
   - the change-rate curves;
   - where the rule's start lands on the AURC-vs-start curve (4.4);
   - which checkpoints were picked;
@@ -151,6 +153,8 @@ All runs use 100 epochs and the seed-42 settings: SGD with learning rate 0.01, m
   - score ties.
 
   Explanations we suspect but didn't test are labelled as such.
+
+  Done: `docs/report/deep_analysis.md`. Numbers from `experiments/analysis/deep_analysis.py` (saved in `output/deep_analysis.txt`), figures from `deep_figures.py`. Its section 8 adds predictions for the Phase 5 runs, written before their results.
 - [ ] **4.12** Rewrite the notebook to read the pipeline's CSVs and only show results (left over from task 2.4).
 
 **How conclusions are worded** (teacher's feedback): they are statements about what we observed, not general properties of diverse selection or of SPTD.
@@ -173,7 +177,7 @@ The teacher asked to stay with images; more than 3 datasets would be good, but o
   - [x] Runs submitted on 2026-12-02.
   - [x] Expectations written before any results: `docs/report/expectations_phase5.md`. Commit it before running the analysis on the new runs.
   - [x] `check_expectations.py` knows the new datasets' checkpoints per epoch: 9 for FashionMNIST (T = 900) and 6 for GTSRB (T = 600). Its Phase 4 output is unchanged.
-  - [ ] Copy the runs back, run `run_pipeline.py` and `check_expectations.py`, then write the verdicts (as in 4.10).
+  - [ ] Copy the runs back, run `run_pipeline.py`, `check_expectations.py` and `deep_analysis.py`, then write the verdicts (as in 4.10), including predictions M1–M6 of `deep_analysis.md` section 8.
   - **GTSRB's validation set leaks:** the code splits individual images at random, but GTSRB's training images come in tracks of about 30 frames of the same sign. Every validation image has near-duplicates in training, while the test set comes from separate tracks. We keep it, since changing it would mean retraining, and report it. The expectations document says what it should change.
 - [ ] **5.3** Optional, only with time to spare: Stanford Cars or Food-101. Their images are larger, so runs take much longer.
 

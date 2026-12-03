@@ -83,16 +83,16 @@ The useful region did not move later on CIFAR-100, although its training curves 
 **H3. Diverse selection ≈ the earliest checkpoints after the start.** *Partly confirmed: the location is right, the equivalence is wrong.*
 
 - **Where the picks fall: confirmed.** In 100% of runs, rules and k, diverse selection picked the second-to-last checkpoint. The other k − 1 picks fell within 25 epochs of the start in 93–100% of cases, and the first pick was within 2 epochs of the start in 84–98% of cases.
-- **Beats picks spread over all checkpoints after the start: confirmed.** Diverse selection beats random picks after the start in all seeds for 22 of 22–23 rules on every dataset and k.
+- **Beats picks spread over all checkpoints after the start: confirmed.** Diverse selection beats random picks after the start in all seeds for 22–23 of 23 rules on CIFAR-10 and SVHN and all 21 on CIFAR-100, at every k.
 - **Ties with random picks from the same 25-epoch window: refuted.** Diverse selection beats that window control in all seeds for most rules:
 
   | Dataset | k = 3 | k = 5 | k = 10 |
   |---|---|---|---|
   | CIFAR-10 | 21 of 23 | 20 of 23 | 15 of 23 |
-  | CIFAR-100 | 21 of 22 | 21 of 22 | 21 of 22 |
+  | CIFAR-100 | 20 of 21 | 20 of 21 | 20 of 21 |
   | SVHN | 22 of 23 | 20 of 23 | 15 of 23 |
 
-  Mean gap at k = 3: +3.7 on CIFAR-10, +12.0 on CIFAR-100, +1.2 on SVHN.
+  Mean gap at k = 3: +3.7 on CIFAR-10, +12.4 on CIFAR-100, +1.2 on SVHN. (Counts and gaps cover the rules that start in every seed; on CIFAR-100, R1 m=2 < 5% starts in one seed only and was wrongly counted at first.)
 - **Where it loses:** only for starts at epochs 0–5 (R0 0%, R0 5%, R2 < 50%, R4 ≥ 70%). There, diverse selection's preference for the earliest checkpoints picks near-random ones, while random picks spread over the window.
 - **What this means:** in these runs, diversity contributes something beyond "pick early checkpoints", as long as the start is not in the first few epochs. Phase 1's opposite reading came from augmented validation predictions. Task 4.11 has to find out *what* diverse selection picks that random picks don't.
 

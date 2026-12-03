@@ -96,6 +96,8 @@ def diversity_controls(r, s):
                 window.append(all(i < row["start"] + 25 * per_epoch for i in idx if i != last))
             t = r[(r["dataset"] == d) & (r["k"] == k)].pivot_table(index=["lab", "seed"], columns="method", values="test_aurc")
             t = t.dropna(subset=["diverse"])
+            n_seeds = t.index.get_level_values("seed").nunique()
+            t = t[t.groupby("lab")["diverse"].transform("size") == n_seeds]  # "in all seeds" needs a start in every seed
             wins = {m: int((t["diverse"] < t[m]).groupby("lab").all().sum()) for m in (WINDOW, "random after start", "uniform after start")}
             loses = (t["diverse"] > t[WINDOW]).groupby("lab").all()
             print(f"{d:9s} k={k:2d}: T-2 picked {np.mean(anchor):.0%}, other picks within 25 epochs {np.mean(window):.0%}; "

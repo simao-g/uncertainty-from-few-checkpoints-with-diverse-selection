@@ -1,0 +1,439 @@
+Deep analysis of 9 runs (cifar10, cifar100, svhn); numbers for docs/report/deep_analysis.md
+
+====================================================================================================
+Q1. Where the useful checkpoints are: separation per checkpoint, SPTD on one epoch, and the AURC-vs-start curve
+====================================================================================================
+
+cifar10 (test, mean over seeds; final error 10.5%). TPR, FPR, J in %; one-epoch SPTD AURC x1000; fluct = % of points whose prediction changes within the epoch
+epoch                   1     2     3     5     8     10    15    20    24    25    26    30    49    50    51    74    75    76    99
+TPR                   66.0  62.5  61.0  57.0  53.9  51.4  48.0  46.5  44.2  40.0  38.3  37.0  34.1  29.9  28.1  24.5  22.2  21.3  13.4
+FPR                   35.2  27.6  24.3  18.5  14.1  12.1   9.8   8.6   7.4   5.3   4.9   4.9   4.3   3.3   2.9   2.5   2.0   1.9   1.2
+J                     30.8  35.0  36.7  38.5  39.7  39.3  38.2  37.9  36.9  34.7  33.4  32.1  29.8  26.6  25.1  22.1  20.2  19.4  12.2
+one-epoch AURC        46.7  42.7  40.0  38.0  36.2  37.0  36.7  33.0  35.2  44.8  45.5  45.1  43.1  56.6  59.3  60.3  69.8  72.9  79.0
+fluct                 70.2  59.8  57.4  47.3  39.3  35.7  31.6  31.0  27.9  18.3  17.3  18.1  18.6  12.1  10.6  10.8   6.7   6.1   5.5
+fluct (final errors)  87.7  85.4  86.2  82.6  80.1  78.6  77.2  81.3  78.4  62.3  61.4  64.4  68.7  49.1  45.6  47.9  32.4  29.4  28.0
+  one-epoch AURC, mean over the last 15 epochs of each phase (x1000): phase 1: 35.3, phase 2: 43.7, phase 3: 61.0, phase 4: 75.4  (phase 2 / phase 1: 1.24)
+  best single epoch per seed: [23, 21, 20]
+  across the drop at epoch 25 (epoch 24 -> 26): TPR 44.2% -> 38.3%, FPR 7.4% -> 4.9%, J 36.9% -> 33.4%, fluct among final errors 78.4% -> 61.4%
+  across the drop at epoch 50 (epoch 49 -> 51): TPR 34.1% -> 28.1%, FPR 4.3% -> 2.9%, J 29.8% -> 25.1%, fluct among final errors 68.7% -> 45.6%
+  across the drop at epoch 75 (epoch 74 -> 76): TPR 24.5% -> 21.3%, FPR 2.5% -> 1.9%, J 22.1% -> 19.4%, fluct among final errors 47.9% -> 29.4%
+
+cifar100 (test, mean over seeds; final error 37.5%). TPR, FPR, J in %; one-epoch SPTD AURC x1000; fluct = % of points whose prediction changes within the epoch
+epoch                    1      2      3      5      8      10     15     20     24     25     26     30     49     50     51     74     75     76     99
+TPR                    93.2   88.8   83.2   77.6   72.6   69.3   63.9   59.7   56.2   49.3   46.5   43.5   36.0   31.6   28.7   20.8   19.5   18.7   10.3
+FPR                    80.8   68.2   55.3   44.1   34.1   29.3   22.8   19.3   17.0   12.6   11.2   10.8    8.7    6.8    6.2    4.3    3.9    3.6    2.0
+J                      12.5   20.6   27.9   33.5   38.4   39.9   41.1   40.4   39.1   36.7   35.3   32.7   27.2   24.7   22.5   16.5   15.6   15.1    8.4
+one-epoch AURC        270.4  238.8  215.0  199.3  185.8  181.9  177.2  173.7  173.3  199.7  208.4  213.0  221.7  258.3  272.3  293.4  309.9  313.0  328.1
+fluct                  56.8   77.5   86.2   82.7   75.4   70.9   65.8   63.0   60.9   46.6   42.6   43.4   40.7   27.7   23.7   19.2   13.2   12.6   11.0
+fluct (final errors)   49.2   76.6   93.4   94.5   92.4   91.1   89.7   89.9   89.5   75.6   71.2   72.1   70.3   50.3   43.6   36.5   25.4   24.4   22.1
+  one-epoch AURC, mean over the last 15 epochs of each phase (x1000): phase 1: 175.8, phase 2: 219.6, phase 3: 287.3, phase 4: 320.5  (phase 2 / phase 1: 1.25)
+  best single epoch per seed: [19, 22, 21]
+  across the drop at epoch 25 (epoch 24 -> 26): TPR 56.2% -> 46.5%, FPR 17.0% -> 11.2%, J 39.1% -> 35.3%, fluct among final errors 89.5% -> 71.2%
+  across the drop at epoch 50 (epoch 49 -> 51): TPR 36.0% -> 28.7%, FPR 8.7% -> 6.2%, J 27.2% -> 22.5%, fluct among final errors 70.3% -> 43.6%
+  across the drop at epoch 75 (epoch 74 -> 76): TPR 20.8% -> 18.7%, FPR 4.3% -> 3.6%, J 16.5% -> 15.1%, fluct among final errors 36.5% -> 24.4%
+
+svhn (test, mean over seeds; final error 4.1%). TPR, FPR, J in %; one-epoch SPTD AURC x1000; fluct = % of points whose prediction changes within the epoch
+epoch                   1     2     3     5     8     10    15    20    24    25    26    30    49    50    51    74    75    76    99
+TPR                   61.0  59.0  57.2  55.9  53.7  53.6  51.7  49.3  48.5  46.8  45.9  44.0  39.0  36.7  35.5  30.9  29.1  28.4  17.2
+FPR                    9.4   6.3   5.2   4.0   3.0   2.7   2.2   1.9   1.8   1.4   1.3   1.3   1.3   1.1   1.0   1.0   0.9   0.8   0.5
+J                     51.5  52.7  52.0  52.0  50.7  50.9  49.5  47.4  46.6  45.4  44.6  42.7  37.6  35.6  34.5  29.9  28.3  27.6  16.7
+one-epoch AURC         9.9   9.6  10.0  10.0  10.5  10.6  10.5  10.7  11.3  13.9  14.3  14.0  13.8  17.9  18.7  18.2  22.6  23.6  26.5
+fluct                 29.0  20.8  18.3  14.4  11.8  10.8   9.8   9.0   8.6   5.7   5.7   5.9   7.0   4.6   4.2   5.2   3.2   2.8   2.8
+fluct (final errors)  78.6  74.6  71.9  70.1  67.8  66.7  68.2  68.0  66.7  54.1  54.2  57.7  64.9  49.0  46.0  54.2  37.6  33.9  36.1
+  one-epoch AURC, mean over the last 15 epochs of each phase (x1000): phase 1: 10.8, phase 2: 13.9, phase 3: 18.4, phase 4: 24.5  (phase 2 / phase 1: 1.29)
+  best single epoch per seed: [6, 2, 6]
+  across the drop at epoch 25 (epoch 24 -> 26): TPR 48.5% -> 45.9%, FPR 1.8% -> 1.3%, J 46.6% -> 44.6%, fluct among final errors 66.7% -> 54.2%
+  across the drop at epoch 50 (epoch 49 -> 51): TPR 39.0% -> 35.5%, FPR 1.3% -> 1.0%, J 37.6% -> 34.5%, fluct among final errors 64.9% -> 46.0%
+  across the drop at epoch 75 (epoch 74 -> 76): TPR 30.9% -> 28.4%, FPR 1.0% -> 0.8%, J 29.9% -> 27.6%, fluct among final errors 54.2% -> 33.9%
+
+Onset of the useful region: first epoch where J reaches 90% of its first-phase maximum (test; per seed), and where J peaks
+  cifar10      onset [2, 3, 4]  peak [7, 8, 9]  peak J [39.6, 40.7, 39.9]  J in epoch 0 [19.3, 19.6, 19.3]
+  cifar100     onset [8, 8, 7]  peak [18, 15, 12]  peak J [41.6, 41.7, 41.1]  J in epoch 0 [2.2, 3.0, 3.1]
+  svhn         onset [1, 1, 1]  peak [6, 2, 3]  peak J [52.7, 54.4, 52.2]  J in epoch 0 [33.6, 28.6, 31.6]
+
+Spearman correlation, across starts 0-60, between diverse selection's test AURC and the mean J of its picks (T-2 left out), per seed:
+  cifar10      k= 3: [-0.91, -0.96, -0.95]
+  cifar10      k= 5: [-0.9, -0.97, -0.97]
+  cifar10      k=10: [-0.92, -0.96, -0.91]
+  cifar100     k= 3: [-0.88, -0.89, -0.89]
+  cifar100     k= 5: [-0.93, -0.94, -0.91]
+  cifar100     k=10: [-0.96, -0.99, -0.95]
+  svhn         k= 3: [-0.95, -1.0, -0.99]
+  svhn         k= 5: [-0.92, -0.94, -0.99]
+  svhn         k=10: [-0.95, -0.96, -0.95]
+
+Diverse selection's test AURC (x1000) against its start epoch, k = 3, mean over seeds (figures/start_curve.png)
+start_epoch     0      2      5      8      10     15     20     22     24     25     26     30     40     49     50     51     55     60
+dataset                                                                                                                                  
+cifar10       69.1   49.4   48.5   47.8   46.9   49.4   48.0   50.8   52.9   54.4   56.5   56.0   58.3   59.9   64.8   66.2   68.5   68.4
+cifar100     246.6  215.3  211.3  208.1  209.9  215.1  214.8  216.9  221.8  232.9  244.8  250.7  257.9  269.0  282.2  292.7  296.0  299.0
+svhn          22.7   13.2   14.3   14.9   14.8   15.5   16.3   16.3   16.7   17.8   18.1   18.1   19.1   20.1   21.0   22.7   22.5   22.6
+
+====================================================================================================
+Q2 and Q4. Why rules R1-R5 start where they do: their quantities per learning-rate phase, and what the change rate is made of
+====================================================================================================
+
+Each rule's quantity on validation, mean over the last 5 epochs of each phase (mean over seeds; [min, max] over seeds for phase 1)
+
+cifar10
+phase                     phase 1  phase 2  phase 3  phase 4
+R1 recent change m=2 (%)     13.3      8.3      4.8      2.7
+R2 change / peak (%)         24.8     15.5      8.9      5.0
+R4 agreement (%)             88.4     92.7     95.3     97.2
+R5 accuracy / final (%)      95.1     98.2     99.4     99.9
+  phase 1 range over seeds: R1 [12.8, 13.8], R2 [24.5, 25.2], R4 [87.9, 89.0], R5 [95.0, 95.2]
+
+cifar100
+phase                     phase 1  phase 2  phase 3  phase 4
+R1 recent change m=2 (%)     36.2     22.0     10.6      5.9
+R2 change / peak (%)         57.2     34.4     16.7      9.2
+R4 agreement (%)             66.6     80.5     88.8     93.6
+R5 accuracy / final (%)      91.4     97.3     99.7    100.3
+  phase 1 range over seeds: R1 [35.4, 36.7], R2 [55.0, 60.7], R4 [66.2, 67.0], R5 [90.1, 92.5]
+
+svhn
+phase                     phase 1  phase 2  phase 3  phase 4
+R1 recent change m=2 (%)      3.9      3.1      2.2      1.5
+R2 change / peak (%)         10.7      8.2      6.0      4.1
+R4 agreement (%)             95.8     96.8     97.6     98.5
+R5 accuracy / final (%)      99.5     99.8     99.9    100.0
+  phase 1 range over seeds: R1 [3.8, 4.1], R2 [10.2, 11.4], R4 [95.8, 95.9], R5 [99.3, 99.7]
+
+Does the phase-1 plateau tell whether a rule starts in phase 1? (R1, R2, R4, R5; every run and setting) 140 of 144 cases agree. The others:
+dataset  seed rule        setting  plateau_passes  start_epoch  starts_in_phase1  agree
+cifar10    42   R4          >=90%           False         23.0              True  False
+cifar10    43   R2   <25% of peak           False         13.0              True  False
+cifar10    44   R4          >=90%           False         23.0              True  False
+cifar10    44   R5 >=95% of final           False         18.0              True  False
+  settings that start in phase 1 in every seed: cifar10 10 of 16, cifar100 1 of 16, svhn 16 of 16
+
+Share of the starts of R1-R5 within 3 epochs after a learning-rate drop (epochs 25-27, 50-52, 75-77):
+ dataset  share  starts_after_drop  starts  chance
+ cifar10   0.25                 13      51    0.09
+cifar100   0.61                 28      46    0.09
+    svhn   0.00                  0      51    0.09
+
+Start epochs per seed of R1-R5 (rules that never start are left out):
+dataset             cifar10           cifar100    svhn
+lab                                                   
+R1 m=2, <10%       26/26/26           75/70/71   3/3/3
+R1 m=2, <15%       13/11/10           51/51/52   2/2/2
+R1 m=2, <20%          6/7/7           50/39/50   2/2/2
+R1 m=2, <5%        52/52/52     94/never/never   7/6/9
+R1 m=3, <10%       26/26/26           75/73/72   3/4/4
+R1 m=3, <15%       14/12/12           52/52/52   3/3/3
+R1 m=3, <20%          7/7/7           51/50/50   3/3/3
+R1 m=3, <5%        53/53/53  never/never/never   8/8/9
+R2 <25% of peak    15/13/14           52/52/52   3/4/4
+R2 <50% of peak       4/4/4           26/25/25   3/3/3
+R3 knee             9/13/16           28/28/28  10/6/7
+R4 >=70%              2/2/2           25/25/25   0/0/0
+R4 >=80%              6/6/6           40/38/39   0/0/0
+R4 >=90%           23/25/23           75/75/74   1/2/2
+R5 >=90% of final     7/7/9           17/17/17   1/1/1
+R5 >=95% of final  16/16/18           25/25/25   2/2/2
+R5 >=98% of final  25/25/25           29/25/42   5/5/7
+
+The one-epoch change rate, decomposed, mean over epochs 20-24 (end of phase 1) and seeds, % of all points unless noted
+
+val
+dataset                                         cifar10  cifar100  svhn
+change                                             13.3      36.1   3.9
+final errors (% of points)                          9.9      38.2   5.0
+change among final errors                          42.5      56.8  32.9
+change among correct                               10.1      23.3   2.4
+share of the change from final errors              31.7      60.0  42.1
+right->wrong                                        5.3       9.0   1.5
+wrong->right                                        5.5       9.3   1.6
+wrong->other wrong                                  2.5      17.8   0.8
+share of the change that is wrong->other wrong     18.9      49.2  20.5
+  CIFAR-100 minus CIFAR-10: 22.8 points of change rate; 17.5 of them (77%) from the final model's errors, 15.3 (67%) wrong->other-wrong switches
+
+test
+dataset                                         cifar10  cifar100  svhn
+change                                             13.4      35.7   3.6
+final errors (% of points)                         10.5      37.5   4.1
+change among final errors                          41.4      56.9  32.0
+change among correct                               10.1      22.9   2.3
+share of the change from final errors              32.6      59.9  37.1
+right->wrong                                        5.4       8.9   1.5
+wrong->right                                        5.5       9.2   1.5
+wrong->other wrong                                  2.5      17.5   0.5
+share of the change that is wrong->other wrong     18.5      49.1  15.2
+  CIFAR-100 minus CIFAR-10: 22.3 points of change rate; 17.0 of them (76%) from the final model's errors, 15.0 (68%) wrong->other-wrong switches
+
+What R4 measures, split: disagreement with the final model (test, mean over seeds) falls between the epochs shown; points of it from the final model's correct predictions (FPR x share correct) and from its errors (TPR x share wrong)
+  cifar10      epochs 1->10: 22.2 (20.6 correct, 1.5 errors: 7%); epochs 10->24: 5.0 (4.3 correct, 0.8 errors: 15%); epochs 24->26: 2.8 (2.2 correct, 0.6 errors: 22%)
+  cifar100     epochs 1->10: 41.2 (32.2 correct, 9.0 errors: 22%); epochs 10->24: 12.6 (7.7 correct, 4.9 errors: 39%); epochs 24->26: 7.3 (3.6 correct, 3.6 errors: 50%)
+  svhn         epochs 1->10: 6.8 (6.5 correct, 0.3 errors: 4%); epochs 10->24: 1.1 (0.8 correct, 0.2 errors: 20%); epochs 24->26: 0.6 (0.5 correct, 0.1 errors: 19%)
+
+====================================================================================================
+Q3. What diverse selection does that random picks from the same window don't (controls after each rule's start)
+====================================================================================================
+Rules that start in every seed of their dataset.
+
+Diverse against 'random in 25 epochs': rules where diverse is better in every seed, worse in every seed, number of rules, median relative gap (control - diverse) / diverse in %
+dataset      cifar10             cifar100              svhn            
+k                 3     5     10       3     5     10    3     5     10
+better          21.0  20.0  15.0     20.0  20.0  20.0  22.0  20.0  15.0
+worse            1.0   2.0   4.0      1.0   1.0   0.0   1.0   1.0   2.0
+rules           23.0  23.0  23.0     21.0  21.0  21.0  23.0  23.0  23.0
+median gap %     8.0   9.0   7.2      4.9   4.5   3.4  10.0   9.0   7.7
+
+Diverse against 'random to next drop': rules where diverse is better in every seed, worse in every seed, number of rules, median relative gap (control - diverse) / diverse in %
+dataset      cifar10             cifar100              svhn            
+k                 3     5     10       3     5     10    3     5     10
+better          18.0  19.0  15.0     20.0  19.0  18.0  21.0  19.0  15.0
+worse            1.0   2.0   4.0      1.0   1.0   0.0   1.0   1.0   2.0
+rules           23.0  23.0  23.0     21.0  21.0  21.0  23.0  23.0  23.0
+median gap %     4.8   6.3   4.9      2.4   2.5   2.3   7.9   6.6   5.2
+
+Diverse against 'evenly spaced to next drop': rules where diverse is better in every seed, worse in every seed, number of rules, median relative gap (control - diverse) / diverse in %
+dataset      cifar10             cifar100              svhn            
+k                 3     5     10       3     5     10    3     5     10
+better          10.0  10.0   7.0     14.0  15.0   7.0   7.0   7.0   9.0
+worse            1.0   4.0   4.0      0.0   0.0   1.0   3.0   4.0   4.0
+rules           23.0  23.0  23.0     21.0  21.0  21.0  23.0  23.0  23.0
+median gap %     2.4   2.9   2.9      1.2   0.9   0.5   3.3   3.7   3.3
+
+The mean gap between the 25-epoch window control and diverse selection, split into three parts (% of the gap):
+             gap x1000  staying before the next drop  even spacing instead of random  the rest (diverse vs evenly spaced)
+dataset  k                                                                                                               
+cifar10  3        3.69                          50.0                            18.0                                 32.0
+         5        3.34                          46.0                            32.0                                 23.0
+         10       1.66                          62.0                            50.0                                -11.0
+cifar100 3       12.24                          47.0                            23.0                                 30.0
+         5       11.78                          45.0                            35.0                                 20.0
+         10       9.16                          47.0                            35.0                                 18.0
+svhn     3        1.27                          29.0                            33.0                                 37.0
+         5        0.90                          32.0                            46.0                                 22.0
+         10       0.60                          38.0                            28.0                                 34.0
+
+Why diverse picks stay before the next drop: Hamming distance of each epoch's checkpoints to T-2 (validation, % of points, mean over seeds); diverse selection starts from T-2 and adds the farthest checkpoints
+epoch     epoch 10  epoch 20  epoch 24  epoch 26  epoch 30  epoch 49  epoch 51  epoch 74  epoch 76
+dataset                                                                                           
+cifar10       15.6      12.0      10.8       8.2       8.0       6.9       5.3       4.6       3.8
+cifar100      42.3      33.0      30.4      23.4      21.8      18.2      14.0      10.3       9.1
+svhn           5.0       4.2       3.8       3.2       3.1       3.0       2.5       2.3       1.9
+
+What the picks look like (mean over rules and seeds): share of picks in a later phase than the start (%), mean pick epoch, J of the picks (%), share of test points no pick flags (%), error rate among them (%)
+                                        crossed  mean_pick_epoch  picks_J  unflagged  unflagged_error
+dataset  k  method                                                                                   
+cifar10  3  diverse                         0.0             20.7     34.4       75.1              4.6
+            evenly spaced to next drop      0.0             26.3     34.3       81.3              4.9
+            random in 25 epochs            29.7             30.0     33.4       83.7              5.2
+            random to next drop             0.0             26.3     35.0       82.1              5.0
+         5  diverse                         0.0             21.4     34.7       67.9              3.3
+            evenly spaced to next drop      0.0             26.3     34.7       75.6              3.6
+            random in 25 epochs            29.9             30.0     33.3       78.1              4.0
+            random to next drop             0.0             26.2     35.0       76.0              3.7
+         10 diverse                         0.3             22.5     34.9       61.0              2.3
+            evenly spaced to next drop      0.0             26.3     34.8       68.3              2.5
+            random in 25 epochs            29.8             30.0     33.3       71.1              2.8
+            random to next drop             0.0             26.3     35.0       68.7              2.6
+cifar100 3  diverse                         2.4             40.6     28.2       66.5             23.1
+            evenly spaced to next drop      0.0             45.4     26.9       68.5             23.8
+            random in 25 epochs            25.7             48.6     26.0       71.2             25.0
+            random to next drop             0.0             45.5     27.7       69.3             24.2
+         5  diverse                         3.6             43.3     27.9       58.9             19.2
+            evenly spaced to next drop      0.0             45.4     27.4       60.5             19.7
+            random in 25 epochs            25.4             48.6     26.0       63.6             21.3
+            random to next drop             0.0             45.5     27.6       61.5             20.4
+         10 diverse                         5.3             45.1     27.7       52.2             15.7
+            evenly spaced to next drop      0.0             45.4     27.6       53.0             16.0
+            random in 25 epochs            25.4             48.5     26.1       55.8             17.4
+            random to next drop             0.0             45.4     27.6       53.8             16.6
+svhn     3  diverse                         0.0              8.5     48.8       86.1              1.4
+            evenly spaced to next drop      0.0             16.9     46.7       91.1              1.5
+            random in 25 epochs            18.5             19.3     47.5       93.6              1.6
+            random to next drop             0.0             16.9     48.5       93.2              1.5
+         5  diverse                         0.0              9.5     48.9       82.1              1.0
+            evenly spaced to next drop      0.0             16.9     47.7       89.3              1.1
+            random in 25 epochs            17.8             19.0     47.6       91.2              1.2
+            random to next drop             0.0             16.8     48.6       90.9              1.2
+         10 diverse                         1.3             10.2     49.4       78.8              0.8
+            evenly spaced to next drop      0.0             16.9     48.3       86.9              0.9
+            random in 25 epochs            18.3             19.2     47.6       88.2              0.9
+            random to next drop             0.0             16.9     48.6       87.7              0.9
+
+Rules for which diverse is worse than evenly spaced picks in every seed (mean start epoch in brackets), with the picks' J and mean pick epoch, diverse vs evenly spaced (mean over seeds):
+  cifar10 k=3 R0 0% (start 0): J 11.9% vs 19.4%, pick epoch 0.3 vs 12.4
+  cifar10 k=5 R0 0% (start 0): J 17.9% vs 29.3%, pick epoch 0.7 vs 12.4
+  cifar10 k=5 R0 5% (start 5): J 38.0% vs 37.7%, pick epoch 6.5 vs 14.9
+  cifar10 k=5 R2 <50% of peak (start 4): J 37.2% vs 38.5%, pick epoch 6.0 vs 14.7
+  cifar10 k=5 R4 >=70% (start 2): J 35.1% vs 37.6%, pick epoch 3.9 vs 13.7
+  cifar10 k=10 R0 0% (start 0): J 23.2% vs 33.5%, pick epoch 1.2 vs 12.4
+  cifar10 k=10 R0 5% (start 5): J 38.2% vs 38.5%, pick epoch 7.1 vs 14.9
+  cifar10 k=10 R2 <50% of peak (start 4): J 37.9% vs 38.3%, pick epoch 6.6 vs 14.7
+  cifar10 k=10 R4 >=70% (start 2): J 36.1% vs 37.7%, pick epoch 3.9 vs 13.7
+  cifar100 k=10 R1 m=2, <10% (start 72): J 15.2% vs 15.3%, pick epoch 78.9 vs 77.8
+  svhn k=3 R0 0% (start 0): J 16.2% vs 23.9%, pick epoch 0.2 vs 12.5
+  svhn k=3 R4 >=70% (start 0): J 49.2% vs 47.0%, pick epoch 0.7 vs 12.7
+  svhn k=3 R4 >=80% (start 0): J 50.2% vs 48.4%, pick epoch 0.9 vs 12.8
+  svhn k=5 R0 0% (start 0): J 23.3% vs 36.9%, pick epoch 0.3 vs 12.5
+  svhn k=5 R4 >=70% (start 0): J 49.6% vs 48.2%, pick epoch 0.7 vs 12.7
+  svhn k=5 R4 >=80% (start 0): J 50.1% vs 49.1%, pick epoch 0.9 vs 12.8
+  svhn k=5 R5 >=90% of final (start 1): J 51.4% vs 49.2%, pick epoch 1.7 vs 13.1
+  svhn k=10 R0 0% (start 0): J 36.1% vs 43.9%, pick epoch 0.5 vs 12.5
+  svhn k=10 R4 >=70% (start 0): J 50.5% vs 49.5%, pick epoch 1.1 vs 12.7
+  svhn k=10 R4 >=80% (start 0): J 50.9% vs 49.2%, pick epoch 1.3 vs 12.8
+  svhn k=10 R5 >=90% of final (start 1): J 52.1% vs 50.4%, pick epoch 1.9 vs 13.1
+
+====================================================================================================
+Q5. SPTD with all checkpoints against Softmax Response (exact AURC x1000; 95% paired bootstrap interval over test points)
+====================================================================================================
+ dataset  seed  aurc_sptd_all  aurc_sr  diff    lo    hi  p_better  auroc_sptd_all  auroc_sr
+ cifar10    42          17.98    18.68 -0.70 -1.52  0.18     0.943           0.901     0.894
+ cifar10    43          18.82    18.62  0.20 -1.14  1.62     0.410           0.903     0.897
+ cifar10    44          17.69    17.95 -0.26 -1.55  1.22     0.664           0.907     0.898
+cifar100    42         144.37   146.00 -1.63 -3.77  0.48     0.940           0.847     0.841
+cifar100    43         147.97   148.41 -0.44 -2.48  1.74     0.625           0.840     0.837
+cifar100    44         147.78   148.70 -0.92 -2.71  1.03     0.836           0.838     0.836
+    svhn    42           4.93     7.41 -2.48 -3.42 -1.55     1.000           0.932     0.894
+    svhn    43           5.09     7.47 -2.38 -3.42 -1.42     1.000           0.935     0.894
+    svhn    44           5.20     8.05 -2.85 -4.02 -1.70     1.000           0.933     0.891
+
+Errors SR is confident about (SR uncertainty below the median point): share of SR's errors, and their mean uncertainty percentile under each score (1 = most uncertain). Points no checkpoint flags (SPTD score 0) and their error rate. Errors among the 10% of points each score trusts most, and the last epoch at which SPTD's ones changed prediction:
+ dataset  seed  sr_confident_errors  their_percentile_sptd_all  their_percentile_sr  unflagged  unflagged_error  errors_in_trusted_tenth_sptd_all  errors_in_trusted_tenth_sr  their_last_change_epoch
+ cifar10    42                0.024                      0.498                0.378      0.061            0.000                                 1                           1                    0.250
+ cifar10    43                0.028                      0.469                0.387      0.057            0.003                                 4                           0                    0.250
+ cifar10    44                0.025                      0.441                0.366      0.050            0.006                                 3                           0                    0.000
+cifar100    42                0.160                      0.413                0.372      0.000              NaN                                11                           4                    9.375
+cifar100    43                0.165                      0.417                0.380      0.000              NaN                                17                           9                    9.500
+cifar100    44                0.170                      0.415                0.379      0.001            0.000                                 8                           7                    8.250
+    svhn    42                0.071                      0.672                0.294      0.019            0.000                                 7                           7                    0.091
+    svhn    43                0.062                      0.647                0.289      0.098            0.002                                 6                           8                    0.000
+    svhn    44                0.067                      0.638                0.259      0.115            0.003                                 9                          12                    0.000
+
+Selective risk (%) at each coverage, mean over seeds
+dataset             cifar10  cifar100  svhn
+risk_sptd_all_0.1      0.28      1.20  0.26
+risk_sr_0.1            0.03      0.67  0.35
+risk_sptd_all_0.25     0.35      3.05  0.30
+risk_sr_0.25           0.16      3.11  0.47
+risk_sptd_all_0.5      0.60     11.79  0.32
+risk_sr_0.5            0.54     12.38  0.56
+risk_sptd_all_0.75     2.14     25.70  0.41
+risk_sr_0.75           2.49     25.80  0.80
+risk_sptd_all_0.9      5.81     33.09  0.85
+risk_sr_0.9            6.17     32.93  1.36
+risk_sptd_all_0.95     7.97     35.27  1.65
+risk_sr_0.95           8.18     35.11  2.10
+risk_sptd_all_1       10.53     37.50  4.13
+risk_sr_1             10.58     37.50  4.17
+
+====================================================================================================
+S2. Does validation rank the starts as test does? (Spearman correlation across starts 0-60, per seed)
+====================================================================================================
+  cifar10      k= 3: rho [0.97, 0.98, 0.92]; best start on validation [4, 11, 7], on test [4, 11, 7]
+  cifar10      k= 5: rho [0.91, 0.98, 0.92]; best start on validation [13, 9, 18], on test [17, 11, 20]
+  cifar10      k=10: rho [0.93, 0.94, 0.95]; best start on validation [13, 12, 17], on test [20, 10, 19]
+  cifar100     k= 3: rho [0.97, 0.97, 0.98]; best start on validation [10, 6, 6], on test [7, 9, 7]
+  cifar100     k= 5: rho [0.98, 0.97, 0.97]; best start on validation [7, 10, 17], on test [7, 8, 12]
+  cifar100     k=10: rho [0.96, 0.97, 0.95]; best start on validation [10, 19, 11], on test [10, 12, 14]
+  svhn         k= 3: rho [0.9, 0.94, 0.96]; best start on validation [3, 2, 2], on test [2, 3, 2]
+  svhn         k= 5: rho [0.95, 0.92, 0.95]; best start on validation [9, 2, 2], on test [2, 2, 2]
+  svhn         k=10: rho [0.93, 0.93, 0.93]; best start on validation [9, 3, 2], on test [5, 2, 6]
+
+====================================================================================================
+Task 4.8. Each rule against R0 10% (diverse selection, test AURC): sign in every seed vs 95% bootstrap interval in every seed
+====================================================================================================
+'+' = rule better than R0 10%, '-' = worse. 'sign' counts rules lower (higher) in every seed, Phase 4's criterion;
+'interval' counts rules whose interval excludes 0 in every seed, so the difference exceeds test-sampling noise in every seed.
+Rules that start in every seed of their dataset.
+dataset    cifar10         cifar100         svhn      
+k               3   5   10       3   5   10   3  5  10
++ sign           0   0   0        0   0   0    6  4  0
++ interval       0   0   0        0   0   0    0  0  0
+- sign          11  10  16       19  19  17    4  4  8
+- interval       8   8   9       17  17  16    4  3  3
+
+Every rule against R0 10%, by k: '++' ('--') better (worse) beyond noise in every seed, '+' ('-') in every seed by sign only, '=' mixed; with each seed's start epoch (decimal)
+
+cifar10
+k                       start epoch   3   5  10
+rule setting                                   
+R0   0%                 0.0/0.0/0.0  --  --  --
+R4   >=70%              2.4/2.4/2.6   -   -  --
+R2   <50% of peak       4.9/4.1/4.6   =   =   -
+R0   5%                 5.0/5.0/5.0   =   =   -
+R4   >=80%              6.5/6.1/6.1   =   =   -
+R1   m=2, <20%          6.8/7.4/7.1   =   =   -
+R5   >=90% of final     7.4/7.6/9.2   =   =   -
+R1   m=3, <20%          7.5/7.8/7.1   =   =   -
+R3   knee             9.8/13.5/16.9   =   =   =
+R1   m=2, <15%       13.9/11.9/10.5   =   =   =
+     m=3, <15%       14.9/12.6/12.1   -   =   =
+R2   <25% of peak    15.9/13.5/14.9   =   =   =
+R5   >=95% of final  16.0/16.5/18.8   =   =   =
+R0   20%             20.0/20.0/20.0   =   =   =
+R4   >=90%           23.8/25.1/23.4   -   -   -
+R6   first LR drop   25.0/25.0/25.0  --  --  --
+R5   >=98% of final  25.8/25.4/25.1  --  --  --
+R1   m=2, <10%       26.1/26.1/26.1  --  --  --
+     m=3, <10%       26.1/26.6/26.2  --  --  --
+R0   30%             30.0/30.0/30.0  --  --  --
+R1   m=2, <5%        52.2/52.1/52.1  --  --  --
+     m=3, <5%        53.2/53.1/53.1  --  --  --
+
+cifar100
+k                       start epoch   3   5  10
+rule setting                                   
+R0   0%                 0.0/0.0/0.0  --  --   -
+     5%                 5.0/5.0/5.0   =   =   =
+R5   >=90% of final  17.8/17.2/17.2   -   -   =
+R0   20%             20.0/20.0/20.0   -   -   =
+R6   first LR drop   25.0/25.0/25.0  --  --  --
+R5   >=95% of final  25.1/25.1/25.1  --  --  --
+R4   >=70%           25.1/25.1/25.1  --  --  --
+R2   <50% of peak    26.4/25.1/25.2  --  --  --
+R3   knee            28.4/28.2/28.4  --  --  --
+R5   >=98% of final  29.0/25.2/42.9  --  --  --
+R0   30%             30.0/30.0/30.0  --  --  --
+R4   >=80%           40.8/38.4/39.9  --  --  --
+R1   m=2, <20%       50.6/39.4/50.4  --  --  --
+     m=3, <20%       51.1/50.2/50.5  --  --  --
+     m=2, <15%       51.9/51.6/52.0  --  --  --
+R2   <25% of peak    52.4/52.1/52.1  --  --  --
+R1   m=3, <15%       52.5/52.1/52.5  --  --  --
+R4   >=90%           75.4/75.2/74.5  --  --  --
+R1   m=2, <10%       75.5/70.2/71.5  --  --  --
+     m=3, <10%       75.5/73.1/72.5  --  --  --
+
+svhn
+k                       start epoch   3   5  10
+rule setting                                   
+R0   0%                 0.0/0.0/0.0  --  --   -
+R4   >=70%              0.5/0.5/0.5   =   =   -
+     >=80%              0.7/0.7/0.7   =   =   -
+R5   >=90% of final     1.1/1.2/1.4   +   =   =
+R4   >=90%              1.7/2.1/2.2   =   +   =
+R5   >=95% of final     2.4/2.2/2.6   =   +   =
+R1   m=2, <20%          2.5/2.5/2.5   =   +   =
+     m=2, <15%          2.6/2.7/2.6   +   +   =
+     m=2, <10%          3.1/3.2/3.4   +   =   =
+     m=3, <20%          3.4/3.5/3.5   +   =   =
+     m=3, <15%          3.5/3.6/3.5   +   =   =
+R2   <50% of peak       3.5/3.5/3.5   +   =   =
+     <25% of peak       3.7/4.2/4.4   =   =   =
+R1   m=3, <10%          3.7/4.2/4.0   =   =   =
+R0   5%                 5.0/5.0/5.0   =   =   =
+R5   >=98% of final     5.3/5.3/7.0   =   =   =
+R1   m=2, <5%           7.5/6.5/9.4   =   =   -
+     m=3, <5%           8.2/8.2/9.4   =   =   =
+R3   knee              10.7/6.5/7.2   =   =   -
+R0   20%             20.0/20.0/20.0  --   -  --
+R6   first LR drop   25.0/25.0/25.0  --  --  --
+R0   30%             30.0/30.0/30.0  --  --  --
+
+Rules better than R0 10% in every seed, with their per-seed differences x1000 and intervals:
+  svhn      k= 3 R1 m=2, <10%        -1.15 [-2.20, -0.04], -0.44 [-1.42, 0.60], -1.23 [-2.34, -0.14]
+  svhn      k= 3 R1 m=2, <15%        -1.64 [-2.79, -0.51], -1.00 [-2.01, 0.05], -1.46 [-2.50, -0.30]
+  svhn      k= 3 R1 m=3, <15%        -0.24 [-1.25, 0.79], -0.44 [-1.42, 0.60], -1.23 [-2.34, -0.14]
+  svhn      k= 3 R1 m=3, <20%        -0.24 [-1.25, 0.79], -0.44 [-1.42, 0.60], -1.23 [-2.34, -0.14]
+  svhn      k= 3 R2 <50% of peak     -0.24 [-1.25, 0.79], -0.44 [-1.42, 0.60], -1.23 [-2.34, -0.14]
+  svhn      k= 3 R5 >=90% of final   -0.14 [-1.41, 1.14], -0.10 [-1.20, 1.14], -1.36 [-2.59, -0.10]
+  svhn      k= 5 R1 m=2, <15%        -0.45 [-1.42, 0.55], -1.41 [-2.29, -0.53], -0.55 [-1.41, 0.47]
+  svhn      k= 5 R1 m=2, <20%        -0.10 [-1.07, 0.99], -1.05 [-1.93, -0.11], -0.27 [-1.19, 0.70]
+  svhn      k= 5 R4 >=90%            -0.30 [-1.35, 0.81], -1.05 [-1.93, -0.11], -0.32 [-1.25, 0.65]
+  svhn      k= 5 R5 >=95% of final   -0.10 [-1.07, 0.99], -1.05 [-1.93, -0.11], -0.55 [-1.41, 0.47]

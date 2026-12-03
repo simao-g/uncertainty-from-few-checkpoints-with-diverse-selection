@@ -12,11 +12,11 @@ from pathlib import Path
 
 import numpy as np
 
-from sptd_analysis import rules
+from sptd_analysis import mechanisms, rules
 from sptd_analysis.data import Run, find_runs, load_run, map_indices
 from sptd_analysis.metrics import exact_aurc, expected_errors, selective_accuracy
-from sptd_analysis.pipeline import (analyze_run, chosen_on_validation, curves, start_curve, summarize,
-                                    summarize_start_curve)
+from sptd_analysis.pipeline import (analyze_run, chosen_on_validation, curves, rule_starts, start_curve,
+                                    summarize, summarize_start_curve)
 from sptd_analysis.selection import (Scorer, get_a_t, hamming_matrix, last_epochs, random_in,
                                      select_diverse, sptd_score, uniform_in)
 
@@ -135,6 +135,74 @@ def test_pipeline_synthetic():
     assert summarize_start_curve(sc)["seeds"].eq(1).all()
 
 
+def run_with_errors(seed=0):
+    """The synthetic run, with 20% of the labels changed so the final model makes errors, and
+    softmax outputs whose argmax is the final prediction."""
+    run = synthetic_run(n=2000, seed=seed)
+    rng = np.random.RandomState(seed + 1)
+    for labels in (run.true_val, run.true_te):
+        flip = rng.rand(len(labels)) < 0.2
+        labels[flip] = (labels[flip] + 1) % 10
+    soft = rng.dirichlet(np.ones(10), len(run.true_te))
+    soft[np.arange(len(soft)), run.preds_te[:, -1]] += 1
+    run.softmax_te = (soft / soft.sum(1, keepdims=True)).astype(np.float32)
+    return run
+
+
+def test_mechanisms():
+    # Hand-checkable case: 4 points, 3 checkpoints, label 0 for all; points 2 and 3 end wrong.
+    preds = np.array([[1, 0, 0], [0, 0, 0], [2, 1, 1], [1, 2, 1]])
+    labels = np.zeros(4, dtype=int)
+    tpr, fpr, J = mechanisms.separation(preds, labels)
+    np.testing.assert_allclose(tpr, [0.5, 0.5, 0])
+    np.testing.assert_allclose(fpr, [0.5, 0, 0])
+    np.testing.assert_allclose(J, [0, 0.5, 0])
+    ch = mechanisms.change_decomposition(preds, labels, lag=1)
+    assert np.isnan(ch["change"][0])
+    np.testing.assert_allclose(ch["change"][1:], [0.75, 0.25])
+    np.testing.assert_allclose(ch["wrong_to_right"][1:], [0.25, 0])     # point 0: 1 -> 0
+    np.testing.assert_allclose(ch["wrong_to_wrong"][1:], [0.5, 0.25])   # points 2 and 3; then point 3: 2 -> 1
+    np.testing.assert_allclose(ch["right_to_wrong"][1:], [0, 0])
+    np.testing.assert_allclose(ch["change_right"][1:], [0.5, 0])
+    np.testing.assert_allclose(ch["change_wrong"][1:], [1, 0.5])
+
+    # AUROC against the brute-force count over all (error, correct) pairs, with ties.
+    rng = np.random.RandomState(3)
+    wrong = rng.rand(300) < 0.3
+    scores = rng.randint(0, 6, 300).astype(float)
+    diff = scores[wrong][:, None] - scores[~wrong][None, :]
+    brute = ((diff > 0) + 0.5 * (diff == 0)).mean()
+    assert abs(mechanisms.error_auroc(wrong, scores) - brute) < 1e-12
+
+    run = run_with_errors()
+    ep = mechanisms.epoch_table(run, "test")
+    assert len(ep) == run.epochs and ep["aurc_one_epoch"].notna().all()
+    later = ep[ep["epoch"] > 0]
+    np.testing.assert_allclose(later[["right_to_wrong", "wrong_to_right", "wrong_to_wrong"]].sum(axis=1), later["change"])
+    onset = mechanisms.useful_region_onset(ep)
+    assert len(onset) == 1 and onset["onset_epoch"].item() <= onset["peak_epoch"].item()
+    picks = mechanisms.picks_table(run, ks=(3,), max_epoch=5)
+    assert len(picks) == 6 and picks[["val_aurc", "test_aurc", "picks_J"]].notna().all().all()
+    plateaus = mechanisms.phase_plateaus(run)
+    assert list(plateaus["phase"]) == [0, 1, 2, 3]  # 20 epochs, a drop every 5
+
+    starts = rule_starts(run)
+    controls = mechanisms.selection_controls(run, starts, ks=(3,), n_draws=3)
+    n = starts["start"].notna().sum()
+    assert len(controls) == 4 * n
+    stay = controls[controls["method"].isin(["random to next drop", "evenly spaced to next drop"])]
+    assert (stay["crossed"] == 0).all()  # these controls never pass the next drop, by construction
+    boot = mechanisms.rule_bootstrap(run, starts, ks=(3,), n_boot=20)
+    assert len(boot) == n - 1 and (boot["lo"] <= boot["hi"]).all()  # every rule with a start but R0 10%
+    sr = mechanisms.sptd_vs_sr(run, n_boot=20)
+    assert abs(sr["diff"] - (sr["aurc_sptd_all"] - sr["aurc_sr"])) < 1e-12 and sr["same_prediction"] == 1
+
+    fake = starts.assign(start_epoch=[25, 26, 28, 51] + [np.nan] * (len(starts) - 4),
+                         rule=["R1"] * 4 + ["R0"] * (len(starts) - 4), dataset="x")
+    after = mechanisms.starts_after_drops(fake)
+    assert after["starts_after_drop"].item() == 3 and after["starts"].item() == 4  # 28 is past the window 25-27
+
+
 def test_legacy_run():
     if not LEGACY.exists():
         print("  (skipped: the old seed-42 run isn't in sptd_code/results)")
@@ -149,8 +217,9 @@ def test_legacy_run():
             (folder / f).symlink_to(LEGACY / f)
         (folder / "config.json").write_text(json.dumps(
             {"dataset": "cifar10", "seed": 7, "epochs": 100, "schedule_interval": 25}))
-        assert find_runs(tmp) == [folder] and find_runs(LEGACY.parent) == []
-        assert find_runs(LEGACY.parent, include_legacy=True) == [LEGACY]
+        # The old run (no config.json) is listed only when asked for; finished runs always are.
+        assert find_runs(tmp) == [folder] and LEGACY not in find_runs(LEGACY.parent)
+        assert LEGACY in find_runs(LEGACY.parent, include_legacy=True)
         again = load_run(folder)
         assert again.seed == 7 and again.softmax_te is None
         np.testing.assert_array_equal(again.preds_te, run.preds_te)

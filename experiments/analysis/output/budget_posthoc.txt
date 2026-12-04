@@ -1,0 +1,85 @@
+Post hoc checks for the budget sweep, chosen after seeing its results (budget_sweep.txt).
+ratio = test AURC / that of SPTD with all checkpoints in the same run. Means over the 3 seeds unless shown per seed.
+
+==============================================================================================================
+1. The floor a start sets: SPTD with all checkpoints from the start on (ratio to all checkpoints)
+==============================================================================================================
+
+CIFAR-10 (8 checkpoints per epoch)
+  start at checkpoint (epoch 0):  1: 1.000  2: 0.995  3: 1.000  4: 1.000  5: 0.998  6: 0.997  7: 1.001  8: 1.000
+  start at epoch:                 1: 1.000  2: 1.006  2.375: 1.014  2.625: 1.001  3: 1.010  5: 1.013  10: 1.034  15: 1.055  20: 1.082  25: 1.207
+  R4 >=70% (start 19/19/21): per seed 1.025 / 1.003 / 1.001
+  R0 10% (start 80/80/80): per seed 1.051 / 1.029 / 1.022
+
+CIFAR-100 (8 checkpoints per epoch)
+  start at checkpoint (epoch 0):  1: 1.000  2: 1.000  3: 1.000  4: 1.000  5: 1.000  6: 1.000  7: 1.000  8: 1.000
+  start at epoch:                 1: 1.000  2: 1.000  3: 1.000  5: 1.000  10: 1.006  15: 1.011  20: 1.022  25: 1.067  25.125: 1.072
+  R4 >=70% (start 201/201/201): per seed 1.071 / 1.081 / 1.064
+  R0 10% (start 80/80/80): per seed 1.002 / 1.010 / 1.006
+
+SVHN (11 checkpoints per epoch)
+  start at checkpoint (epoch 0):  1: 1.000  2: 1.007  3: 1.014  4: 1.033  5: 1.027  6: 1.037  7: 1.044  8: 1.048  9: 1.052  10: 1.062  11: 1.069
+  start at epoch:                 1: 1.069  2: 1.114  3: 1.120  5: 1.133  10: 1.187  15: 1.241  20: 1.298  25: 1.406
+  R4 >=70% (start 6/6/6): per seed 1.068 / 1.027 / 1.015
+  R0 10% (start 110/110/110): per seed 1.227 / 1.183 / 1.151
+
+FashionMNIST (9 checkpoints per epoch)
+  start at checkpoint (epoch 0):  1: 1.000  2: 1.017  3: 1.023  4: 1.027  5: 1.031  6: 1.040  7: 1.042  8: 1.046  9: 1.055
+  start at epoch:                 1: 1.055  2: 1.076  3: 1.094  5: 1.103  10: 1.184  15: 1.295  20: 1.542  25: 3.130
+  R4 >=70% (start 1/1/1): per seed 1.000 / 1.000 / 1.000
+  R0 10% (start 90/90/90): per seed 1.203 / 1.151 / 1.198
+
+GTSRB (6 checkpoints per epoch)
+  start at checkpoint (epoch 0):  1: 1.000  2: 1.106  3: 1.202  4: 1.340  5: 1.459  6: 1.569
+  start at epoch:                 1: 1.569  2: 2.505  3: 3.817  5: 5.920  10: 6.525  15: 6.688  20: 6.790  25: 6.845
+  R4 >=70% (start 2/2/2): per seed 1.084 / 1.199 / 1.034
+  R0 10% (start 60/60/60): per seed 6.813 / 6.484 / 6.276
+
+==============================================================================================================
+2. Each diverse selection against its own floor (mean over seeds of selection / floor)
+==============================================================================================================
+gap = selection / all checkpoints; floor = all checkpoints after the same start / all checkpoints;
+left = selection / floor, the part of the gap that keeping only k checkpoints after the start costs.
+
+CIFAR-10
+  diverse after R0 10%     k=10: 1.66 = 1.03 x 1.61  k=20: 1.42 = 1.03 x 1.37  k=50: 1.23 = 1.03 x 1.19  k=100: 1.17 = 1.03 x 1.13  k=400: 1.03 = 1.03 x 1.00
+  diverse after R4 >=70%   k=10: 1.94 = 1.01 x 1.92  k=20: 1.72 = 1.01 x 1.70  k=50: 1.39 = 1.01 x 1.38  k=100: 1.18 = 1.01 x 1.17  k=400: 1.01 = 1.01 x 1.00
+
+CIFAR-100
+  diverse after R0 10%     k=10: 1.12 = 1.01 x 1.11  k=20: 1.05 = 1.01 x 1.04  k=50: 1.01 = 1.01 x 1.00  k=100: 1.00 = 1.01 x 0.99  k=400: 1.00 = 1.01 x 0.99
+  diverse after R4 >=70%   k=10: 1.29 = 1.07 x 1.20  k=20: 1.20 = 1.07 x 1.12  k=50: 1.12 = 1.07 x 1.04  k=100: 1.08 = 1.07 x 1.01  k=400: 1.07 = 1.07 x 1.00
+
+SVHN
+  diverse after R0 10%     k=10: 1.82 = 1.19 x 1.54  k=20: 1.59 = 1.19 x 1.34  k=50: 1.38 = 1.19 x 1.16  k=100: 1.28 = 1.19 x 1.08  k=400: 1.17 = 1.19 x 0.99
+  diverse after R4 >=70%   k=10: 1.87 = 1.04 x 1.80  k=20: 1.54 = 1.04 x 1.49  k=50: 1.26 = 1.04 x 1.21  k=100: 1.12 = 1.04 x 1.08  k=400: 1.03 = 1.04 x 1.00
+
+FashionMNIST
+  diverse after R0 10%     k=10: 2.04 = 1.18 x 1.73  k=20: 1.59 = 1.18 x 1.34  k=50: 1.30 = 1.18 x 1.10  k=100: 1.18 = 1.18 x 1.00  k=400: 1.18 = 1.18 x 1.00
+  diverse after R4 >=70%   k=10: 1.88 = 1.00 x 1.88  k=20: 1.42 = 1.00 x 1.42  k=50: 1.16 = 1.00 x 1.16  k=100: 1.06 = 1.00 x 1.06  k=400: 1.00 = 1.00 x 1.00
+
+GTSRB
+  diverse after R0 10%     k=10: 7.67 = 6.52 x 1.18  k=20: 7.44 = 6.52 x 1.14  k=50: 7.21 = 6.52 x 1.11  k=100: 7.11 = 6.52 x 1.09  k=400: 6.64 = 6.52 x 1.02
+  diverse after R4 >=70%   k=10: 1.46 = 1.11 x 1.32  k=20: 1.17 = 1.11 x 1.06  k=50: 1.13 = 1.11 x 1.02  k=100: 1.12 = 1.11 x 1.02  k=400: 1.11 = 1.11 x 1.01
+
+==============================================================================================================
+3. Spans of training: SPTD with all checkpoints of one span (ratio to all checkpoints)
+==============================================================================================================
+  CIFAR-10      epochs 0-9 + T-2 (80 ckpts): 1.46 [1.42-1.50]   epochs 10-24 + T-2 (121 ckpts): 1.16 [1.16-1.17]   epochs 25-99 (599 ckpts): 1.21 [1.17-1.23]   epochs 50-99 (399 ckpts): 1.74 [1.65-1.84]
+  CIFAR-100     epochs 0-9 + T-2 (80 ckpts): 1.17 [1.16-1.18]   epochs 10-24 + T-2 (121 ckpts): 1.00 [0.99-1.00]   epochs 25-99 (599 ckpts): 1.07 [1.06-1.07]   epochs 50-99 (399 ckpts): 1.39 [1.38-1.42]
+  SVHN          epochs 0-9 + T-2 (110 ckpts): 1.13 [1.10-1.17]   epochs 10-24 + T-2 (166 ckpts): 1.26 [1.19-1.35]   epochs 25-99 (824 ckpts): 1.41 [1.38-1.44]   epochs 50-99 (549 ckpts): 1.82 [1.77-1.87]
+  FashionMNIST  epochs 0-9 + T-2 (90 ckpts): 1.14 [1.12-1.18]   epochs 10-24 + T-2 (136 ckpts): 1.17 [1.13-1.19]   epochs 25-99 (674 ckpts): 3.13 [3.11-3.16]   epochs 50-99 (449 ckpts): 5.29 [5.25-5.36]
+  GTSRB         epochs 0-9 + T-2 (60 ckpts): 1.03 [1.02-1.03]   epochs 10-24 + T-2 (91 ckpts): 7.29 [7.13-7.58]   epochs 25-99 (449 ckpts): 6.85 [6.55-7.11]   epochs 50-99 (299 ckpts): 6.97 [6.70-7.26]
+
+  For comparison, diverse after R0 10% at k = 50 and 100, with its share of picks in epochs 10-24:
+  CIFAR-10      k=50: 1.23 (98% in phase 1)   k=100: 1.17 (99% in phase 1)
+  CIFAR-100     k=50: 1.01 (96% in phase 1)   k=100: 1.00 (96% in phase 1)
+  SVHN          k=50: 1.38 (91% in phase 1)   k=100: 1.28 (87% in phase 1)
+  FashionMNIST  k=50: 1.30 (98% in phase 1)   k=100: 1.18 (99% in phase 1)
+  GTSRB         k=50: 7.21 (81% in phase 1)   k=100: 7.11 (74% in phase 1)
+
+==============================================================================================================
+4. GTSRB: diverse selection after R4 >=70% (start: checkpoint 2), with checkpoint 1 added
+==============================================================================================================
+  seed 42: k=10: 1.502 -> 1.336   k=20: 1.205 -> 1.123   k=50: 1.113 -> 1.029   k=400: 1.092 -> 1.008
+  seed 43: k=10: 1.608 -> 1.341   k=20: 1.230 -> 1.031   k=50: 1.214 -> 1.015   k=400: 1.205 -> 1.006
+  seed 44: k=10: 1.262 -> 1.197   k=20: 1.065 -> 1.031   k=50: 1.053 -> 1.019   k=400: 1.038 -> 1.004

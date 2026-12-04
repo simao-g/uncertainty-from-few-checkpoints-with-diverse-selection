@@ -14,7 +14,8 @@ import numpy as np
 
 from sptd_analysis import mechanisms, rules
 from sptd_analysis.data import Run, find_runs, load_run, map_indices
-from sptd_analysis.metrics import exact_aurc, expected_errors, selective_accuracy
+from sptd_analysis.metrics import (bootstrap_aurcs, exact_aurc, expected_errors, paired_bootstrap,
+                                   paired_interval, selective_accuracy)
 from sptd_analysis.pipeline import (analyze_run, chosen_on_validation, curves, rule_starts, start_curve,
                                     summarize, summarize_start_curve)
 from sptd_analysis.selection import (Scorer, get_a_t, hamming_matrix, last_epochs, random_in,
@@ -109,6 +110,18 @@ def test_metrics():
     np.testing.assert_allclose(expected_errors(labels, pred, np.zeros(500)) / np.arange(1, 501),
                                (pred != labels).mean())
     np.testing.assert_allclose(selective_accuracy(labels, pred, scores, [1.0]), [(pred == labels).mean()])
+
+
+def test_bootstrap_shared_resamples():
+    """Scoring each method once on shared resamples gives exactly paired_bootstrap's result."""
+    rng = np.random.RandomState(3)
+    labels, pred_a, pred_b = rng.randint(0, 3, 300), rng.randint(0, 3, 300), rng.randint(0, 3, 300)
+    scores_a, scores_b = rng.rand(300).round(1), rng.rand(300)  # with and without ties
+    expected = paired_bootstrap(labels, pred_a, scores_a, pred_b, scores_b, n_boot=200, seed=5)
+    observed = exact_aurc(labels, pred_a, scores_a) - exact_aurc(labels, pred_b, scores_b)
+    got = paired_interval(observed, bootstrap_aurcs(labels, pred_a, scores_a, 200, 5),
+                          bootstrap_aurcs(labels, pred_b, scores_b, 200, 5))
+    np.testing.assert_array_equal(np.array(got), np.array(expected))
 
 
 def test_pipeline_synthetic():

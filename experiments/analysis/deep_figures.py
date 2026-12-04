@@ -13,6 +13,8 @@ Writes to <out>/figures/:
     rule_quantity.png        R1's quantity (recent change, m = 2, validation) with R1's thresholds and starts
     picks.png                where a few rules start and which checkpoints diverse selection then picks (one
                              seed); with rule_quantity.png, the figure of task 4.9
+    budget_curve.png         test AURC with k checkpoints over that of all checkpoints, against k (Phase 7;
+                             needs budget_sweep.csv from budget_sweep.py, and is skipped without it)
 
 Each figure function takes the output folder and returns the figure, so notebooks/results.ipynb
 draws the same figures inline. With more than 3 datasets, the per-dataset panels wrap after 3.
@@ -240,8 +242,86 @@ def picks(out, k=5, seed=42):
     return fig
 
 
+# Budget sweep (Phase 7): selection in budget_sweep.csv, colour (None: the dataset's), dashes, marker, label.
+GRAY = "#9c9c9c"
+BUDGET_LINES = [("diverse after R0 10%", None, "-", "o", "diverse after R0 10%"),
+                ("diverse after R4 >=70%", None, (0, (4, 2)), "D", "diverse after R4 \u2265 70%"),
+                ("evenly spaced after R0 10%", GRAY, "-", "o", "evenly spaced after R0 10%"),
+                ("evenly spaced over the run", GRAY, (0, (4, 2)), "D", "evenly spaced over the run")]
+BUDGET_TICKS = (3, 5, 10, 20, 50, 100, 200, 400)
+RATIO_TICKS = (0.5, 0.6, 0.8, 1, 1.1, 1.25, 1.5, 2, 3, 4, 6, 8, 10, 15)
+
+
+def ratio_ticks(lo, hi, gap=0.065):
+    """Ticks from RATIO_TICKS between lo and hi (log axis), always 1, at least gap of the axis height apart."""
+    span = np.log(hi / lo)
+    up, down = [1.0], [1.0]
+    for t in (t for t in RATIO_TICKS if 1 < t <= hi):
+        if np.log(t / up[-1]) >= gap * span:
+            up.append(t)
+    for t in (t for t in sorted(RATIO_TICKS, reverse=True) if lo <= t < 1):
+        if np.log(down[-1] / t) >= gap * span:
+            down.append(t)
+    return sorted(set(up + down))
+
+
+def budget_curve(out):
+    from matplotlib.ticker import FixedLocator, NullFormatter, NullLocator
+    df = pd.read_csv(out / "budget_sweep.csv")
+    base = df[df["selection"] == "SPTD, all checkpoints"].set_index(["dataset", "seed"])["test_aurc"]
+    df["ratio"] = df["test_aurc"].to_numpy() / base.reindex(pd.MultiIndex.from_arrays([df["dataset"], df["seed"]])).to_numpy()
+    ds = datasets(df)
+    fig, axes, cols = panels(len(ds), 3.6, 3.0)
+    s = 3.0 / fig.get_figheight()
+    for i, (ax, d) in enumerate(zip(axes, ds)):
+        x = df[df["dataset"] == d]
+        sr = x[x["selection"] == "Softmax Response"]["ratio"].mean()
+        lo, hi = min(1.0, sr), max(1.1, sr)
+        ax.axhspan(1.0, 1.1, color="#ececec", linewidth=0, zorder=0)
+        ax.axhline(1.0, color=AXIS, linewidth=0.8, zorder=0.5)
+        ax.axhline(sr, color=INK2, linewidth=1.0, linestyle=(0, (1, 2)), zorder=1)
+        ax.annotate("SR", (0, sr), xycoords=("axes fraction", "data"), xytext=(3, 2), textcoords="offset points",
+                    ha="left", va="bottom", fontsize=7.5, color=INK2)
+        for sel, colour, dashes, marker, _ in BUDGET_LINES:
+            g = x[x["selection"] == sel].groupby("k")["ratio"].agg(["mean", "min", "max"])
+            c = colour or SLOTS[d]
+            ax.fill_between(g.index, g["min"], g["max"], color=c, alpha=0.12, linewidth=0)
+            ax.plot(g.index, g["mean"], color=c, linestyle=dashes, linewidth=1.5, marker=marker, markersize=3.2,
+                    markeredgecolor=SURFACE, markeredgewidth=0.6, zorder=2 if colour is None else 1.5)
+            lo, hi = min(lo, g["min"].min()), max(hi, g["max"].max())
+        ax.set_xscale("log")
+        ax.set_yscale("log")
+        ax.set_xlim(2.6, 470)
+        ax.set_ylim(lo / 1.06, hi * 1.06)
+        ax.axvline(50, color=AXIS, linewidth=0.8, zorder=0.5)
+        ax.annotate("\u2190 a few", (50, 1), xycoords=("data", "axes fraction"), xytext=(-3, -2), textcoords="offset points",
+                    ha="right", va="top", fontsize=7.5, color=INK2)
+        ax.xaxis.set_major_locator(FixedLocator(BUDGET_TICKS))
+        ax.xaxis.set_minor_locator(NullLocator())
+        ax.set_xticklabels([str(k) for k in BUDGET_TICKS])
+        ax.yaxis.set_major_locator(FixedLocator(ratio_ticks(lo / 1.06, hi * 1.06)))
+        ax.yaxis.set_minor_locator(NullLocator())
+        ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}"))
+        ax.yaxis.set_minor_formatter(NullFormatter())
+        ax.set_title(NAMES[d], loc="left")
+    for ax in axes[::cols]:
+        ax.set_ylabel("test AURC / all checkpoints (log)")
+    for ax in axes[-cols:]:
+        ax.set_xlabel("checkpoints kept, k (log)")
+    handles = [plt.Line2D([], [], color=INK if colour is None else GRAY, linestyle=dashes, marker=marker, markersize=3.2,
+                          linewidth=1.5, label=label + (" (dataset colour)" if colour is None else ""))
+               for _, colour, dashes, marker, label in BUDGET_LINES]
+    handles.append(plt.Line2D([], [], color=INK2, linewidth=1.0, linestyle=(0, (1, 2)), label="Softmax Response (1 forward pass)"))
+    handles.append(plt.matplotlib.patches.Patch(color="#ececec", label="within 10% of all checkpoints"))
+    fig.legend(handles=handles, loc="lower center", ncol=3, fontsize=8, bbox_to_anchor=(0.5, -0.01 * s))
+    fig.suptitle("SPTD with k checkpoints, relative to all of them (mean of 3 seeds; band: min-max over seeds)",
+                 x=0.01, ha="left", fontsize=10, color=INK, fontweight="bold")
+    fig.tight_layout(rect=(0, 0.1 * s, 1, 1 - 0.05 * s))
+    return fig
+
+
 FIGURES = {"start_curve": start_curve, "one_epoch_staircase": one_epoch_staircase, "separation": separation,
-           "rule_quantity": rule_quantity, "picks": picks}
+           "rule_quantity": rule_quantity, "picks": picks, "budget_curve": budget_curve}
 
 
 def main():
@@ -252,6 +332,9 @@ def main():
     figs.mkdir(parents=True, exist_ok=True)
     plt.switch_backend("Agg")  # files only, no windows
     for name, draw in FIGURES.items():
+        if name == "budget_curve" and not (out / "budget_sweep.csv").exists():
+            print("Skipping budget_curve.png: run budget_sweep.py first.")
+            continue
         fig = draw(out)
         fig.savefig(figs / f"{name}.png")
         plt.close(fig)

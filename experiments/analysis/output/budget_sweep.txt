@@ -1,0 +1,403 @@
+Budget sweep on 15 runs (CIFAR-10, CIFAR-100, SVHN, FashionMNIST, GTSRB); budgets k = 3, 5, 10, 15, 20, 30, 50, 100, 200, 400.
+Expectations: docs/report/expectations_budget.md (committed in 55fe113, before this ran).
+Check: the 210 rows at k = 3, 5, 10 and the two references in results.csv are reproduced (same picks; AURC equal to within 1e-12).
+ratio = test AURC / that of SPTD with all checkpoints in the same run (1.00 = as good as all checkpoints).
+'A few' = 20 or fewer, 50 at most; close = ratio <= 1.10. 'Evenly spaced over the run' includes
+checkpoint 0, whose weight is 0, so it uses k - 1 checkpoints that count.
+
+==============================================================================================================
+1. Main result: test AURC / all checkpoints at each k (mean of 3 seeds, then the worst seed)
+==============================================================================================================
+
+CIFAR-10: T = 800; all checkpoints: AURC x1000 = 18.0 / 18.8 / 17.7 (seeds 42, 43, 44)
+  SR: 1.04 / 0.99 / 1.01;  all checkpoints after R0 10%: 1.051 / 1.029 / 1.022
+  k                                    3       5      10      15      20      30      50     100     200     400
+  mean of seeds:
+  diverse after R0 10%              2.59    2.08    1.66    1.51    1.42    1.32    1.23    1.17    1.04    1.03
+  diverse after R4 >=70%            2.69    2.28    1.94    1.80    1.72    1.55    1.39    1.18    1.05    1.01
+  evenly spaced over the run        3.96    2.79    2.03    1.72    1.51    1.42    1.26    1.12    1.04    1.00
+  evenly spaced after R0 10%        3.01    2.53    1.96    1.75    1.63    1.49    1.34    1.18    1.11    1.07
+  worst seed:
+  diverse after R0 10%              2.68    2.21    1.75    1.59    1.49    1.38    1.25    1.19    1.06    1.05
+  diverse after R4 >=70%            2.78    2.41    1.98    1.85    1.76    1.58    1.44    1.19    1.05    1.02
+  evenly spaced over the run        4.03    2.87    2.20    1.73    1.61    1.50    1.27    1.16    1.05    1.01
+  evenly spaced after R0 10%        3.15    2.65    2.10    1.85    1.75    1.56    1.41    1.27    1.16    1.11
+
+CIFAR-100: T = 800; all checkpoints: AURC x1000 = 144.4 / 148.0 / 147.8 (seeds 42, 43, 44)
+  SR: 1.01 / 1.00 / 1.01;  all checkpoints after R0 10%: 1.002 / 1.010 / 1.006
+  k                                    3       5      10      15      20      30      50     100     200     400
+  mean of seeds:
+  diverse after R0 10%              1.43    1.25    1.12    1.07    1.05    1.03    1.01    1.00    0.99    1.00
+  diverse after R4 >=70%            1.63    1.45    1.29    1.23    1.20    1.16    1.12    1.08    1.06    1.07
+  evenly spaced over the run        2.04    1.57    1.29    1.18    1.15    1.08    1.05    1.03    1.01    1.01
+  evenly spaced after R0 10%        1.57    1.42    1.25    1.19    1.16    1.13    1.07    1.05    1.02    1.01
+  worst seed:
+  diverse after R0 10%              1.44    1.26    1.13    1.08    1.06    1.03    1.01    1.00    0.99    1.00
+  diverse after R4 >=70%            1.63    1.46    1.30    1.24    1.20    1.16    1.13    1.09    1.07    1.08
+  evenly spaced over the run        2.05    1.58    1.30    1.20    1.17    1.09    1.06    1.04    1.02    1.01
+  evenly spaced after R0 10%        1.57    1.42    1.27    1.20    1.16    1.14    1.08    1.05    1.03    1.02
+
+SVHN: T = 1100; all checkpoints: AURC x1000 = 4.9 / 5.1 / 5.2 (seeds 42, 43, 44)
+  SR: 1.50 / 1.47 / 1.55;  all checkpoints after R0 10%: 1.227 / 1.183 / 1.151
+  k                                    3       5      10      15      20      30      50     100     200     400
+  mean of seeds:
+  diverse after R0 10%              2.92    2.29    1.82    1.66    1.59    1.48    1.38    1.28    1.20    1.17
+  diverse after R4 >=70%            2.79    2.34    1.87    1.64    1.54    1.42    1.26    1.12    1.07    1.03
+  evenly spaced over the run        4.85    3.30    2.37    2.00    1.85    1.59    1.48    1.24    1.14    1.04
+  evenly spaced after R0 10%        3.31    2.75    2.21    1.97    1.86    1.75    1.58    1.44    1.32    1.27
+  worst seed:
+  diverse after R0 10%              3.08    2.36    1.86    1.68    1.62    1.52    1.43    1.36    1.24    1.23
+  diverse after R4 >=70%            2.94    2.46    1.89    1.68    1.57    1.44    1.29    1.18    1.12    1.08
+  evenly spaced over the run        4.94    3.39    2.48    2.02    1.95    1.63    1.52    1.28    1.18    1.08
+  evenly spaced after R0 10%        3.48    2.80    2.34    2.10    1.89    1.77    1.65    1.51    1.38    1.34
+
+FashionMNIST: T = 900; all checkpoints: AURC x1000 = 13.1 / 13.4 / 12.8 (seeds 42, 43, 44)
+  SR: 1.07 / 1.14 / 1.10;  all checkpoints after R0 10%: 1.203 / 1.151 / 1.198
+  k                                    3       5      10      15      20      30      50     100     200     400
+  mean of seeds:
+  diverse after R0 10%              3.42    2.76    2.04    1.74    1.59    1.45    1.30    1.18    1.18    1.18
+  diverse after R4 >=70%            3.03    2.44    1.88    1.61    1.42    1.29    1.16    1.06    0.98    1.00
+  evenly spaced over the run        5.83    4.69    3.44    2.93    2.62    2.20    1.75    1.49    1.28    1.15
+  evenly spaced after R0 10%        4.25    4.06    3.42    3.03    2.83    2.54    2.10    1.75    1.52    1.31
+  worst seed:
+  diverse after R0 10%              3.60    2.79    2.08    1.76    1.60    1.46    1.33    1.21    1.20    1.20
+  diverse after R4 >=70%            3.17    2.64    2.01    1.75    1.47    1.33    1.22    1.11    0.99    1.00
+  evenly spaced over the run        5.87    4.72    3.47    2.96    2.75    2.42    1.81    1.55    1.32    1.18
+  evenly spaced after R0 10%        4.37    4.16    3.45    3.22    2.93    2.63    2.17    1.86    1.59    1.34
+
+GTSRB: T = 600; all checkpoints: AURC x1000 = 4.4 / 3.7 / 4.2 (seeds 42, 43, 44)
+  SR: 0.62 / 0.64 / 0.59;  all checkpoints after R0 10%: 6.813 / 6.484 / 6.276
+  k                                    3       5      10      15      20      30      50     100     200     400
+  mean of seeds:
+  diverse after R0 10%              8.24    7.98    7.67    7.46    7.44    7.35    7.21    7.11    6.93    6.64
+  diverse after R4 >=70%            3.37    2.31    1.46    1.21    1.17    1.13    1.13    1.12    1.12    1.11
+  evenly spaced over the run        8.83    8.48    7.92    7.51    7.12    6.34    4.84    3.16    1.92    1.15
+  evenly spaced after R0 10%        8.24    8.10    7.78    7.66    7.51    7.42    7.27    7.00    6.84    6.55
+  worst seed:
+  diverse after R0 10%              8.34    8.15    7.93    7.71    7.72    7.65    7.62    7.51    7.32    6.95
+  diverse after R4 >=70%            3.82    2.71    1.61    1.31    1.23    1.22    1.21    1.21    1.21    1.21
+  evenly spaced over the run        9.13    8.88    8.28    7.60    7.29    6.52    5.20    3.50    2.02    1.20
+  evenly spaced after R0 10%        8.49    8.35    8.11    7.97    7.91    7.66    7.60    7.34    7.22    6.85
+
+==============================================================================================================
+2. How many it takes (B2), and the answer at k <= 20 and k <= 50
+==============================================================================================================
+k* = smallest budget within 10% of all checkpoints in every seed; 'mean' = smallest budget whose mean
+is within 10%; 'stays' = every larger budget stays within 10% in every seed.
+                                                         k*        stays         mean     expected
+  CIFAR-10, diverse after R0 10%                        200          yes          200      100-200
+  CIFAR-10, diverse after R4 >=70%                      200          yes          200  not reached
+  CIFAR-10, evenly spaced over the run                  200          yes          200          200
+  CIFAR-10, evenly spaced after R0 10%          not reached            -          400             
+  CIFAR-100, diverse after R0 10%                        15          yes           15        15-20
+  CIFAR-100, diverse after R4 >=70%                     100          yes          100       50-100
+  CIFAR-100, evenly spaced over the run                  30          yes           30        30-50
+  CIFAR-100, evenly spaced after R0 10%                  50          yes           50             
+  SVHN, diverse after R0 10%                    not reached            -  not reached      200-400
+  SVHN, diverse after R4 >=70%                          400          yes          200          400
+  SVHN, evenly spaced over the run                      400          yes          400          400
+  SVHN, evenly spaced after R0 10%              not reached            -  not reached             
+  FashionMNIST, diverse after R0 10%            not reached            -  not reached      200-400
+  FashionMNIST, diverse after R4 >=70%                  200          yes          100      200-400
+  FashionMNIST, evenly spaced over the run      not reached            -  not reached  not reached
+  FashionMNIST, evenly spaced after R0 10%      not reached            -  not reached             
+  GTSRB, diverse after R0 10%                   not reached            -  not reached     above 50
+  GTSRB, diverse after R4 >=70%                 not reached            -  not reached        20-50
+  GTSRB, evenly spaced over the run             not reached            -  not reachedno prediction
+  GTSRB, evenly spaced after R0 10%             not reached            -  not reached             
+
+Within 10% of all checkpoints in every seed with k <= 20:
+  CIFAR-10      none
+  CIFAR-100     diverse after R0 10% (k = 15)
+  SVHN          none
+  FashionMNIST  none
+  GTSRB         none
+
+Within 10% of all checkpoints in every seed with k <= 50:
+  CIFAR-10      none
+  CIFAR-100     diverse after R0 10% (k = 15); evenly spaced over the run (k = 30); evenly spaced after R0 10% (k = 50)
+  SVHN          none
+  FashionMNIST  none
+  GTSRB         none
+
+Best selection (lowest mean ratio) at small budgets:
+  CIFAR-10      k=10: diverse after R0 10% 1.66; k=20: diverse after R0 10% 1.42; k=50: diverse after R0 10% 1.23
+  CIFAR-100     k=10: diverse after R0 10% 1.12; k=20: diverse after R0 10% 1.05; k=50: diverse after R0 10% 1.01
+  SVHN          k=10: diverse after R0 10% 1.82; k=20: diverse after R4 >=70% 1.54; k=50: diverse after R4 >=70% 1.26
+  FashionMNIST  k=10: diverse after R4 >=70% 1.88; k=20: diverse after R4 >=70% 1.42; k=50: diverse after R4 >=70% 1.16
+  GTSRB         k=10: diverse after R4 >=70% 1.46; k=20: diverse after R4 >=70% 1.17; k=50: diverse after R4 >=70% 1.13
+
+==============================================================================================================
+3. B1: more checkpoints help (mean ratio at k = 10 and 400; budgets where it did not go down)
+==============================================================================================================
+  CIFAR-10      diverse after R0 10%         k=10 1.66  k=400 1.03  lower: yes;  not lower at: none
+  CIFAR-10      diverse after R4 >=70%       k=10 1.94  k=400 1.01  lower: yes;  not lower at: none
+  CIFAR-10      evenly spaced over the run   k=10 2.03  k=400 1.00  lower: yes;  not lower at: none
+  CIFAR-10      evenly spaced after R0 10%   k=10 1.96  k=400 1.07  lower: yes;  not lower at: none
+  CIFAR-100     diverse after R0 10%         k=10 1.12  k=400 1.00  lower: yes;  not lower at: 200->400 (+1.1%)
+  CIFAR-100     diverse after R4 >=70%       k=10 1.29  k=400 1.07  lower: yes;  not lower at: 200->400 (+1.1%)
+  CIFAR-100     evenly spaced over the run   k=10 1.29  k=400 1.01  lower: yes;  not lower at: none
+  CIFAR-100     evenly spaced after R0 10%   k=10 1.25  k=400 1.01  lower: yes;  not lower at: none
+  SVHN          diverse after R0 10%         k=10 1.82  k=400 1.17  lower: yes;  not lower at: none
+  SVHN          diverse after R4 >=70%       k=10 1.87  k=400 1.03  lower: yes;  not lower at: none
+  SVHN          evenly spaced over the run   k=10 2.37  k=400 1.04  lower: yes;  not lower at: none
+  SVHN          evenly spaced after R0 10%   k=10 2.21  k=400 1.27  lower: yes;  not lower at: none
+  FashionMNIST  diverse after R0 10%         k=10 2.04  k=400 1.18  lower: yes;  not lower at: 200->400 (+0.4%)
+  FashionMNIST  diverse after R4 >=70%       k=10 1.88  k=400 1.00  lower: yes;  not lower at: 200->400 (+1.4%)
+  FashionMNIST  evenly spaced over the run   k=10 3.44  k=400 1.15  lower: yes;  not lower at: none
+  FashionMNIST  evenly spaced after R0 10%   k=10 3.42  k=400 1.31  lower: yes;  not lower at: none
+  GTSRB         diverse after R0 10%         k=10 7.67  k=400 6.64  lower: yes;  not lower at: none
+  GTSRB         diverse after R4 >=70%       k=10 1.46  k=400 1.11  lower: yes;  not lower at: none
+  GTSRB         evenly spaced over the run   k=10 7.92  k=400 1.15  lower: yes;  not lower at: none
+  GTSRB         evenly spaced after R0 10%   k=10 7.78  k=400 6.55  lower: yes;  not lower at: none
+
+==============================================================================================================
+4. B3: A = diverse after R0 10%, B = evenly spaced over the run
+==============================================================================================================
+Cell: mean ratio of A over mean ratio of B (below 1: A better on average); < better in every seed,
+> worse in every seed, = neither; * also beyond noise (95% paired bootstrap interval excludes 0 in every seed).
+  k                                     3        5       10       15       20       30       50      100      200      400
+  CIFAR-10                         0.65<*   0.75<*   0.82<*   0.88<*    0.94<    0.93<    0.98=    1.05>    1.01=    1.03>
+  CIFAR-100                        0.70<*   0.80<*   0.87<*   0.91<*   0.91<*   0.95<*   0.96<*   0.96<*   0.97<*    0.99<
+  SVHN                             0.60<*   0.70<*   0.77<*   0.83<*   0.86<*    0.93<    0.93<    1.03>    1.05>    1.13>
+  FashionMNIST                     0.59<*   0.59<*   0.59<*   0.59<*   0.61<*   0.66<*   0.74<*   0.79<*    0.92<    1.03=
+  GTSRB                            0.93<*   0.94<*    0.97<    0.99=    1.04>   1.16>*   1.49>*   2.25>*   3.62>*   5.79>*
+
+==============================================================================================================
+5. B4: A = diverse after R0 10%, B = evenly spaced after R0 10%
+==============================================================================================================
+Cell: mean ratio of A over mean ratio of B (below 1: A better on average); < better in every seed,
+> worse in every seed, = neither; * also beyond noise (95% paired bootstrap interval excludes 0 in every seed).
+  k                                     3        5       10       15       20       30       50      100      200      400
+  CIFAR-10                         0.86<*   0.82<*   0.85<*   0.86<*   0.87<*   0.89<*    0.92<    0.99=    0.94<    0.97<
+  CIFAR-100                        0.91<*   0.88<*   0.89<*   0.90<*   0.91<*   0.91<*   0.94<*   0.95<*   0.96<*   0.98<*
+  SVHN                             0.88<*   0.83<*   0.82<*   0.84<*   0.86<*   0.85<*   0.87<*   0.89<*   0.91<*   0.93<*
+  FashionMNIST                     0.80<*   0.68<*   0.60<*   0.57<*   0.56<*   0.57<*   0.62<*   0.67<*   0.78<*   0.90<*
+  GTSRB                             1.00=    0.99=    0.99<    0.97<    0.99=    0.99<    0.99=    1.02=    1.01>    1.01>
+
+==============================================================================================================
+6. B5: A = diverse after R4 >=70%, B = diverse after R0 10%
+==============================================================================================================
+Cell: mean ratio of A over mean ratio of B (below 1: A better on average); < better in every seed,
+> worse in every seed, = neither; * also beyond noise (95% paired bootstrap interval excludes 0 in every seed).
+  k                                     3        5       10       15       20       30       50      100      200      400
+  CIFAR-10                          1.04>    1.10>   1.17>*   1.19>*   1.21>*   1.18>*   1.13>*    1.01=    1.00=    0.97<
+  CIFAR-100                        1.14>*   1.16>*   1.16>*   1.15>*   1.14>*   1.12>*   1.11>*   1.08>*   1.07>*   1.07>*
+  SVHN                              0.95=    1.02=    1.03>    0.99<    0.97<    0.96<    0.91<   0.88<*   0.89<*   0.88<*
+  FashionMNIST                      0.89<    0.88<    0.92<    0.92<    0.90<    0.89<    0.89<    0.90<   0.84<*   0.84<*
+  GTSRB                            0.41<*   0.29<*   0.19<*   0.16<*   0.16<*   0.15<*   0.16<*   0.16<*   0.16<*   0.17<*
+
+B5, the gap between the two starts (|mean ratio R4 / mean ratio R0 - 1|) at k = 10 and 400:
+  CIFAR-10      k=10 +16.7%   k=400 -2.7%   smaller at 400: yes
+  CIFAR-100     k=10 +15.5%   k=400 +7.2%   smaller at 400: yes
+  SVHN          k=10 +2.6%   k=400 -11.9%   smaller at 400: NO
+  FashionMNIST  k=10 -8.1%   k=400 -15.6%   smaller at 400: NO
+  GTSRB         k=10 -81.0%   k=400 -83.3%   smaller at 400: NO
+
+==============================================================================================================
+7a. B6: A = diverse after R0 10%, B = SR (one forward pass)
+==============================================================================================================
+Cell: mean ratio of A over mean ratio of B (below 1: A better on average); < better in every seed,
+> worse in every seed, = neither; * also beyond noise (95% paired bootstrap interval excludes 0 in every seed).
+  k                                     3        5       10       15       20       30       50      100      200      400
+  CIFAR-10                         2.55>*   2.05>*   1.64>*   1.49>*   1.40>*   1.30>*   1.22>*   1.16>*    1.03>    1.02>
+  CIFAR-100                        1.42>*   1.24>*   1.11>*   1.07>*   1.04>*    1.02>    1.00=    0.99=    0.98<    0.99<
+  SVHN                             1.94>*   1.52>*   1.21>*    1.10>    1.06>    0.98=    0.92<    0.85<   0.80<*   0.78<*
+  FashionMNIST                     3.10>*   2.50>*   1.86>*   1.58>*   1.44>*   1.31>*    1.18>    1.07=    1.07>    1.07>
+  GTSRB                           13.38>*  12.96>*  12.45>*  12.11>*  12.08>*  11.93>*  11.72>*  11.54>*  11.26>*  10.78>*
+
+==============================================================================================================
+7b. B6: A = diverse after R4 >=70%, B = SR (one forward pass)
+==============================================================================================================
+Cell: mean ratio of A over mean ratio of B (below 1: A better on average); < better in every seed,
+> worse in every seed, = neither; * also beyond noise (95% paired bootstrap interval excludes 0 in every seed).
+  k                                     3        5       10       15       20       30       50      100      200      400
+  CIFAR-10                         2.65>*   2.25>*   1.91>*   1.77>*   1.70>*   1.53>*   1.37>*   1.16>*    1.03>    0.99=
+  CIFAR-100                        1.62>*   1.44>*   1.28>*   1.22>*   1.19>*   1.15>*   1.11>*   1.07>*   1.05>*   1.06>*
+  SVHN                             1.85>*   1.55>*   1.24>*    1.09>    1.02=    0.94<    0.84<   0.75<*   0.71<*   0.69<*
+  FashionMNIST                     2.75>*   2.21>*   1.71>*   1.46>*   1.29>*    1.17>    1.05=    0.96=   0.89<*   0.91<*
+  GTSRB                            5.47>*   3.75>*   2.37>*   1.96>*   1.90>*   1.84>*   1.83>*   1.83>*   1.82>*   1.81>*
+
+==============================================================================================================
+7c. B6: A = evenly spaced over the run, B = SR (one forward pass)
+==============================================================================================================
+Cell: mean ratio of A over mean ratio of B (below 1: A better on average); < better in every seed,
+> worse in every seed, = neither; * also beyond noise (95% paired bootstrap interval excludes 0 in every seed).
+  k                                     3        5       10       15       20       30       50      100      200      400
+  CIFAR-10                         3.90>*   2.75>*   2.00>*   1.70>*   1.49>*   1.40>*   1.24>*   1.10>*    1.02=    0.99=
+  CIFAR-100                        2.02>*   1.56>*   1.28>*   1.17>*   1.14>*   1.08>*   1.05>*   1.03>*    1.01=    1.00=
+  SVHN                             3.22>*   2.19>*   1.57>*   1.32>*   1.23>*    1.06=    0.98=   0.82<*   0.75<*   0.69<*
+  FashionMNIST                     5.29>*   4.25>*   3.12>*   2.66>*   2.38>*   2.00>*   1.59>*   1.35>*   1.16>*    1.05>
+  GTSRB                           14.34>*  13.77>*  12.86>*  12.19>*  11.56>*  10.29>*   7.86>*   5.13>*   3.11>*   1.86>*
+
+==============================================================================================================
+7d. B6: A = evenly spaced after R0 10%, B = SR (one forward pass)
+==============================================================================================================
+Cell: mean ratio of A over mean ratio of B (below 1: A better on average); < better in every seed,
+> worse in every seed, = neither; * also beyond noise (95% paired bootstrap interval excludes 0 in every seed).
+  k                                     3        5       10       15       20       30       50      100      200      400
+  CIFAR-10                         2.96>*   2.49>*   1.93>*   1.73>*   1.60>*   1.46>*   1.32>*   1.17>*    1.09>    1.05>
+  CIFAR-100                        1.56>*   1.41>*   1.24>*   1.18>*   1.15>*   1.12>*   1.07>*   1.04>*    1.02>    1.01>
+  SVHN                             2.20>*   1.82>*   1.47>*   1.31>*   1.23>*   1.16>*    1.05=    0.95=    0.88<    0.84<
+  FashionMNIST                     3.86>*   3.68>*   3.11>*   2.76>*   2.57>*   2.31>*   1.90>*   1.59>*   1.38>*   1.19>*
+  GTSRB                           13.38>*  13.16>*  12.63>*  12.44>*  12.19>*  12.05>*  11.80>*  11.37>*  11.10>*  10.64>*
+
+==============================================================================================================
+8. B7: SPTD with all checkpoints after R0 10%, against all checkpoints
+==============================================================================================================
+  CIFAR-10      ratio per seed 1.051 / 1.029 / 1.022  verdict > (diff x1000 +0.91 [+0.41, +1.46] / +0.54 [-0.30, +1.38] / +0.39 [-0.53, +1.27])
+                errors with a nonzero score: all 100.0% / 99.8% / 99.7%, after R0 10% 98.3% / 97.9% / 98.1%;  test points at score 0: all 6.1% / 5.7% / 5.0%, after R0 10% 42.5% / 41.7% / 41.4%
+  CIFAR-100     ratio per seed 1.002 / 1.010 / 1.006  verdict > (diff x1000 +0.29 [-0.91, +1.24] / +1.50 [+0.76, +2.33] / +0.92 [+0.15, +1.58])
+                errors with a nonzero score: all 100.0% / 100.0% / 100.0%, after R0 10% 99.5% / 99.3% / 99.6%;  test points at score 0: all 0.0% / 0.0% / 0.1%, after R0 10% 12.1% / 12.6% / 11.7%
+  SVHN          ratio per seed 1.227 / 1.183 / 1.151  verdict >* (diff x1000 +1.12 [+0.55, +1.68] / +0.93 [+0.36, +1.51] / +0.78 [+0.15, +1.39])
+                errors with a nonzero score: all 100.0% / 99.5% / 99.1%, after R0 10% 91.3% / 92.2% / 92.0%;  test points at score 0: all 1.9% / 9.8% / 11.5%, after R0 10% 77.8% / 77.0% / 77.2%
+  FashionMNIST  ratio per seed 1.203 / 1.151 / 1.198  verdict >* (diff x1000 +2.66 [+1.66, +3.71] / +2.02 [+1.10, +3.08] / +2.53 [+1.55, +3.58])
+                errors with a nonzero score: all 96.5% / 96.9% / 97.4%, after R0 10% 92.1% / 93.4% / 93.5%;  test points at score 0: all 55.7% / 54.0% / 55.6%, after R0 10% 69.3% / 68.5% / 69.4%
+  GTSRB         ratio per seed 6.813 / 6.484 / 6.276  verdict >* (diff x1000 +25.79 [+23.21, +28.61] / +20.44 [+18.13, +22.83] / +22.18 [+19.69, +24.57])
+                errors with a nonzero score: all 99.3% / 99.4% / 99.4%, after R0 10% 32.8% / 36.6% / 35.6%;  test points at score 0: all 26.3% / 27.0% / 18.9%, after R0 10% 97.0% / 97.3% / 97.2%
+
+  GTSRB, the consequences B7 names:
+    evenly spaced over the run: ratio per seed at k=10 8.28 / 7.87 / 7.60; k=20 7.29 / 7.20 / 6.88; k=50 4.74 / 5.20 / 4.60; mean at 50 / mean at 10 = 0.61 (expected below 0.5)
+    diverse after R0 10%: lowest mean ratio 6.64 (k = 400), lowest worst-seed ratio 6.95 (k = 400); within 10% in every seed at some k: no
+
+==============================================================================================================
+9. Diagnostics, with no prediction attached (means over seeds)
+==============================================================================================================
+zero = share of test points at score 0, their error rate; distinct = number of distinct scores; flagged = share
+of the final model's test errors with a nonzero score; phase 1-4 = share of picks in each learning-rate phase.
+                                               zero    err@0 distinct  flagged   phase1   phase2   phase3   phase4    first   median
+  CIFAR-10
+    SPTD, all checkpoints                      5.6%     0.3%     8064    99.8%    25.0%    25.0%    25.0%    25.0%      0.0     49.5
+    SPTD, all checkpoints after R0 10%        41.9%     0.5%     5223    98.1%    16.7%    27.8%    27.8%    27.7%     10.0     54.0
+    diverse after R0 10%, k=3                 72.3%     4.0%        8    72.7%    66.7%     0.0%     0.0%    33.3%     10.0     11.3
+    diverse after R0 10%, k=10                56.9%     1.7%      594    90.6%    90.0%     0.0%     0.0%    10.0%     10.0     12.2
+    diverse after R0 10%, k=20                51.3%     1.2%     2987    94.3%    95.0%     0.0%     0.0%     5.0%     10.0     13.2
+    diverse after R0 10%, k=50                45.9%     0.8%     4393    96.7%    98.0%     0.0%     0.0%     2.0%     10.0     15.2
+    diverse after R0 10%, k=100               43.3%     0.7%     4919    97.3%    98.7%     0.3%     0.0%     1.0%     10.0     16.8
+    diverse after R0 10%, k=400               42.0%     0.5%     5187    98.1%    27.8%    43.7%    27.6%     1.0%     10.0     37.2
+    diverse after R4 >=70%, k=3               52.7%     3.5%        8    82.3%    66.7%     0.0%     0.0%    33.3%      2.3      3.0
+    diverse after R4 >=70%, k=10              35.5%     1.7%      589    94.3%    90.0%     0.0%     0.0%    10.0%      2.0      3.3
+    diverse after R4 >=70%, k=20              30.3%     1.2%     4144    96.6%    95.0%     0.0%     0.0%     5.0%      2.0      3.8
+    diverse after R4 >=70%, k=50              26.8%     0.8%     5990    98.0%    98.0%     0.0%     0.0%     2.0%      2.0      5.5
+    diverse after R4 >=70%, k=100             25.3%     0.5%     6458    98.8%    99.0%     0.0%     0.0%     1.0%      2.0      9.0
+    diverse after R4 >=70%, k=400             24.1%     0.4%     6748    99.2%    41.2%    43.7%    14.7%     0.4%      2.0     29.7
+    evenly spaced over the run, k=3           91.3%     7.0%        4    38.9%    33.3%    33.3%     0.0%    33.3%      0.0     49.0
+    evenly spaced over the run, k=10          73.8%     3.0%      328    79.2%    30.0%    20.0%    20.0%    30.0%      0.0     49.5
+    evenly spaced over the run, k=20          61.9%     1.7%     1366    89.9%    25.0%    25.0%    25.0%    25.0%      0.0     49.5
+    evenly spaced over the run, k=50          46.3%     1.0%     2918    95.4%    26.0%    24.0%    24.0%    26.0%      0.0     49.0
+    evenly spaced over the run, k=100         30.4%     0.6%     4105    98.1%    25.0%    25.0%    25.0%    25.0%      0.0     49.5
+    evenly spaced over the run, k=400         11.6%     0.1%     6966    99.8%    25.0%    25.0%    25.0%    25.0%      0.0     49.5
+    evenly spaced after R0 10%, k=3           81.0%     5.0%        8    61.3%    33.3%     0.0%    33.3%    33.3%     10.0     54.0
+    evenly spaced after R0 10%, k=10          73.1%     2.8%      462    80.4%    20.0%    30.0%    20.0%    30.0%     10.0     54.0
+    evenly spaced after R0 10%, k=20          68.1%     2.0%     1431    86.8%    20.0%    25.0%    25.0%    30.0%     10.0     54.5
+    evenly spaced after R0 10%, k=50          61.0%     1.3%     2552    92.2%    18.0%    26.0%    28.0%    28.0%     10.0     54.5
+    evenly spaced after R0 10%, k=100         55.7%     0.9%     3313    95.2%    17.0%    28.0%    27.0%    28.0%     10.0     54.5
+    evenly spaced after R0 10%, k=400         45.3%     0.6%     4739    97.4%    16.8%    27.8%    27.8%    27.8%     10.0     54.5
+  CIFAR-100
+    SPTD, all checkpoints                      0.0%     0.0%     9820   100.0%    25.0%    25.0%    25.0%    25.0%      0.0     49.5
+    SPTD, all checkpoints after R0 10%        12.2%     1.6%     8498    99.5%    16.7%    27.8%    27.8%    27.7%     10.0     54.0
+    diverse after R0 10%, k=3                 45.4%    14.9%        8    82.0%    66.7%     0.0%     0.0%    33.3%     10.3     23.3
+    diverse after R0 10%, k=10                26.9%     6.0%      669    95.7%    90.0%     0.0%     0.0%    10.0%     10.0     18.3
+    diverse after R0 10%, k=20                20.8%     3.8%     5299    97.9%    95.0%     0.0%     0.0%     5.0%     10.0     17.7
+    diverse after R0 10%, k=50                15.7%     2.5%     7481    98.9%    96.0%     2.0%     0.0%     2.0%     10.0     17.7
+    diverse after R0 10%, k=100               13.0%     2.0%     8182    99.3%    96.3%     2.7%     0.0%     1.0%     10.0     17.2
+    diverse after R0 10%, k=400               12.3%     1.6%     8475    99.5%    27.6%    43.8%    27.0%     1.7%     10.0     37.0
+    diverse after R4 >=70%, k=3               63.6%    20.6%        8    65.0%     0.0%    66.7%     0.0%    33.3%     25.0     36.0
+    diverse after R4 >=70%, k=10              48.6%    12.4%      709    83.9%     0.0%    86.7%     3.3%    10.0%     25.0     37.7
+    diverse after R4 >=70%, k=20              43.5%     9.8%     4157    88.6%     0.0%    93.3%     1.7%     5.0%     25.0     37.7
+    diverse after R4 >=70%, k=50              38.1%     7.2%     5571    92.7%     0.0%    97.3%     0.7%     2.0%     25.0     37.3
+    diverse after R4 >=70%, k=100             34.8%     5.9%     6110    94.5%     0.0%    98.7%     0.3%     1.0%     25.0     36.7
+    diverse after R4 >=70%, k=400             32.5%     5.0%     6477    95.6%     0.0%    43.7%    43.7%    12.7%     25.0     53.0
+    evenly spaced over the run, k=3           79.7%    28.9%        4    38.5%    33.3%    33.3%     0.0%    33.3%      0.0     49.0
+    evenly spaced over the run, k=10          42.9%    11.7%      394    86.6%    30.0%    20.0%    20.0%    30.0%      0.0     49.5
+    evenly spaced over the run, k=20          27.1%     6.9%     2624    95.0%    25.0%    25.0%    25.0%    25.0%      0.0     49.5
+    evenly spaced over the run, k=50           9.4%     2.8%     5895    99.3%    26.0%    24.0%    24.0%    26.0%      0.0     49.0
+    evenly spaced over the run, k=100          3.5%     1.9%     7582    99.8%    25.0%    25.0%    25.0%    25.0%      0.0     49.5
+    evenly spaced over the run, k=400          0.1%     0.0%     9474   100.0%    25.0%    25.0%    25.0%    25.0%      0.0     49.5
+    evenly spaced after R0 10%, k=3           51.8%    18.0%        8    75.1%    33.3%     0.0%    33.3%    33.3%     10.0     54.0
+    evenly spaced after R0 10%, k=10          39.7%    10.4%      616    89.0%    20.0%    30.0%    20.0%    30.0%     10.0     54.0
+    evenly spaced after R0 10%, k=20          33.9%     7.5%     2927    93.2%    20.0%    25.0%    25.0%    30.0%     10.0     54.5
+    evenly spaced after R0 10%, k=50          26.5%     4.6%     5496    96.8%    18.0%    26.0%    28.0%    28.0%     10.0     54.5
+    evenly spaced after R0 10%, k=100         22.2%     3.4%     6710    98.0%    17.0%    28.0%    27.0%    28.0%     10.0     54.5
+    evenly spaced after R0 10%, k=400         14.3%     2.1%     8138    99.2%    16.8%    27.8%    27.8%    27.8%     10.0     54.5
+  SVHN
+    SPTD, all checkpoints                      7.7%     0.2%     9301    99.5%    25.0%    25.0%    25.0%    25.0%      0.0     49.5
+    SPTD, all checkpoints after R0 10%        77.3%     0.4%     5191    91.8%    16.7%    27.8%    27.8%    27.7%     10.0     54.0
+    diverse after R0 10%, k=3                 92.6%     1.4%        8    68.4%    66.7%     0.0%     0.0%    33.3%     10.0     16.0
+    diverse after R0 10%, k=10                87.6%     0.8%      521    82.9%    90.0%     0.0%     0.0%    10.0%     10.0     15.7
+    diverse after R0 10%, k=20                85.1%     0.7%     2073    86.0%    95.0%     0.0%     0.0%     5.0%     10.0     14.0
+    diverse after R0 10%, k=50                82.0%     0.6%     3341    88.9%    90.7%     7.3%     0.0%     2.0%     10.0     15.2
+    diverse after R0 10%, k=100               80.1%     0.5%     4069    90.3%    87.3%    10.7%     1.0%     1.0%     10.0     16.3
+    diverse after R0 10%, k=400               77.7%     0.4%     5024    91.7%    41.1%    46.8%    11.0%     1.2%     10.0     31.3
+    diverse after R4 >=70%, k=3               69.8%     1.1%        8    81.0%    66.7%     0.0%     0.0%    33.3%      0.0      0.0
+    diverse after R4 >=70%, k=10              59.5%     0.7%      562    90.5%    90.0%     0.0%     0.0%    10.0%      0.0      0.8
+    diverse after R4 >=70%, k=20              56.4%     0.5%     4647    92.8%    95.0%     0.0%     0.0%     5.0%      0.0      1.0
+    diverse after R4 >=70%, k=50              54.5%     0.4%     6909    94.5%    98.0%     0.0%     0.0%     2.0%      0.0      2.0
+    diverse after R4 >=70%, k=100             53.4%     0.4%     7646    95.2%    99.0%     0.0%     0.0%     1.0%      0.0      5.0
+    diverse after R4 >=70%, k=400             52.2%     0.3%     8443    95.7%    66.7%    28.1%     4.8%     0.5%      0.0     18.0
+    evenly spaced over the run, k=3           96.8%     2.4%        4    42.9%    33.3%    33.3%     0.0%    33.3%      0.0     49.0
+    evenly spaced over the run, k=10          91.9%     1.1%      299    75.2%    30.0%    20.0%    20.0%    30.0%      0.0     49.5
+    evenly spaced over the run, k=20          88.7%     0.8%     1411    82.2%    25.0%    25.0%    25.0%    25.0%      0.0     49.5
+    evenly spaced over the run, k=50          82.4%     0.6%     2556    87.8%    26.0%    24.0%    24.0%    26.0%      0.0     49.0
+    evenly spaced over the run, k=100         73.4%     0.5%     3577    91.7%    25.0%    25.0%    25.0%    25.0%      0.0     49.5
+    evenly spaced over the run, k=400         24.2%     0.3%     6435    98.1%    25.0%    25.0%    25.0%    25.0%      0.0     49.5
+    evenly spaced after R0 10%, k=3           94.1%     1.6%        8    63.2%    33.3%     0.0%    33.3%    33.3%     10.0     54.0
+    evenly spaced after R0 10%, k=10          91.1%     1.0%      445    77.4%    20.0%    30.0%    20.0%    30.0%     10.0     54.0
+    evenly spaced after R0 10%, k=20          89.5%     0.8%     1453    82.0%    20.0%    25.0%    25.0%    30.0%     10.0     54.5
+    evenly spaced after R0 10%, k=50          87.2%     0.7%     2316    85.7%    18.0%    26.0%    28.0%    28.0%     10.0     54.5
+    evenly spaced after R0 10%, k=100         85.1%     0.6%     2983    87.8%    17.0%    28.0%    27.0%    28.0%     10.0     54.5
+    evenly spaced after R0 10%, k=400         80.6%     0.5%     4265    90.5%    16.8%    27.8%    27.8%    27.8%     10.0     54.5
+  FashionMNIST
+    SPTD, all checkpoints                     55.1%     0.4%     3584    96.9%    25.0%    25.0%    25.0%    25.0%      0.0     49.5
+    SPTD, all checkpoints after R0 10%        69.1%     0.8%     2700    93.0%    16.7%    27.8%    27.8%    27.7%     10.0     54.0
+    diverse after R0 10%, k=3                 88.9%     4.3%        8    53.1%    66.7%     0.0%     0.0%    33.3%     10.3     12.0
+    diverse after R0 10%, k=10                80.2%     2.2%      420    78.1%    90.0%     0.0%     0.0%    10.0%     10.0     12.3
+    diverse after R0 10%, k=20                76.1%     1.5%     1486    85.9%    95.0%     0.0%     0.0%     5.0%     10.0     12.7
+    diverse after R0 10%, k=50                71.8%     1.0%     2234    90.7%    98.0%     0.0%     0.0%     2.0%     10.0     13.5
+    diverse after R0 10%, k=100               69.8%     0.8%     2576    92.7%    99.0%     0.0%     0.0%     1.0%     10.0     16.0
+    diverse after R0 10%, k=400               69.1%     0.8%     2700    93.0%    33.8%    45.8%    14.1%     6.4%     10.0     32.3
+    diverse after R4 >=70%, k=3               72.6%     3.4%        5    69.1%    66.7%     0.0%     0.0%    33.3%      0.0      0.0
+    diverse after R4 >=70%, k=10              63.7%     1.7%      400    86.8%    90.0%     0.0%     0.0%    10.0%      0.0      0.3
+    diverse after R4 >=70%, k=20              60.9%     1.0%     1906    92.3%    95.0%     0.0%     0.0%     5.0%      0.0      1.2
+    diverse after R4 >=70%, k=50              58.0%     0.7%     2931    95.1%    98.0%     0.0%     0.0%     2.0%      0.0      3.7
+    diverse after R4 >=70%, k=100             56.4%     0.6%     3311    96.1%    99.0%     0.0%     0.0%     1.0%      0.0      7.0
+    diverse after R4 >=70%, k=400             55.1%     0.4%     3584    96.9%    56.0%    37.6%     4.7%     1.7%      0.0     22.0
+    evenly spaced over the run, k=3           98.9%     7.6%        4     6.9%    33.3%    33.3%     0.0%    33.3%      0.0     49.0
+    evenly spaced over the run, k=10          90.5%     4.3%      107    51.5%    30.0%    20.0%    20.0%    30.0%      0.0     49.5
+    evenly spaced over the run, k=20          85.7%     3.1%      281    67.0%    25.0%    25.0%    25.0%    25.0%      0.0     49.5
+    evenly spaced over the run, k=50          78.5%     1.7%     1103    83.0%    26.0%    24.0%    24.0%    26.0%      0.0     49.0
+    evenly spaced over the run, k=100         73.9%     1.3%     1761    87.9%    25.0%    25.0%    25.0%    25.0%      0.0     49.5
+    evenly spaced over the run, k=400         62.7%     0.7%     2910    94.3%    25.0%    25.0%    25.0%    25.0%      0.0     49.5
+    evenly spaced after R0 10%, k=3           93.2%     5.5%        8    36.9%    33.3%     0.0%    33.3%    33.3%     10.0     54.0
+    evenly spaced after R0 10%, k=10          89.9%     4.3%      120    52.2%    20.0%    30.0%    20.0%    30.0%     10.0     54.0
+    evenly spaced after R0 10%, k=20          86.9%     3.4%      277    63.1%    20.0%    25.0%    25.0%    30.0%     10.0     54.5
+    evenly spaced after R0 10%, k=50          82.1%     2.3%      804    76.4%    18.0%    26.0%    28.0%    28.0%     10.0     54.5
+    evenly spaced after R0 10%, k=100         78.9%     1.8%     1400    82.7%    17.0%    28.0%    27.0%    28.0%     10.0     54.5
+    evenly spaced after R0 10%, k=400         72.4%     1.0%     2285    90.6%    16.8%    27.8%    27.8%    27.8%     10.0     54.5
+  GTSRB
+    SPTD, all checkpoints                     24.1%     0.1%     1425    99.3%    25.0%    25.0%    25.0%    25.0%      0.0     49.5
+    SPTD, all checkpoints after R0 10%        97.2%     2.7%      344    35.0%    16.7%    27.8%    27.8%    27.6%     10.0     54.0
+    diverse after R0 10%, k=3                 98.6%     3.4%        8    16.3%    66.7%     0.0%     0.0%    33.3%     13.3     17.3
+    diverse after R0 10%, k=10                98.0%     3.2%      109    22.6%    53.3%    30.0%     3.3%    13.3%     10.0     25.5
+    diverse after R0 10%, k=20                97.8%     3.1%      205    25.2%    65.0%    23.3%     5.0%     6.7%     10.0     16.5
+    diverse after R0 10%, k=50                97.6%     3.0%      264    27.6%    80.7%    11.3%     4.7%     3.3%     10.0     15.5
+    diverse after R0 10%, k=100               97.5%     2.9%      290    28.8%    74.3%    15.7%     6.7%     3.3%     10.0     22.5
+    diverse after R0 10%, k=400               97.2%     2.7%      335    33.8%    22.5%    37.5%    37.5%     2.5%     10.0     43.0
+    diverse after R4 >=70%, k=3               63.4%     1.0%        8    84.5%    66.7%     0.0%     0.0%    33.3%      0.0      0.0
+    diverse after R4 >=70%, k=10              60.3%     0.3%      362    95.0%    90.0%     0.0%     0.0%    10.0%      0.0      1.0
+    diverse after R4 >=70%, k=20              59.9%     0.2%     1283    96.5%    95.0%     0.0%     0.0%     5.0%      0.0      1.5
+    diverse after R4 >=70%, k=50              59.9%     0.2%     1377    96.6%    87.3%     8.7%     1.3%     2.7%      0.0      4.0
+    diverse after R4 >=70%, k=100             59.9%     0.2%     1380    96.6%    84.3%    11.3%     2.3%     2.0%      0.0     10.7
+    diverse after R4 >=70%, k=400             59.9%     0.2%     1383    96.6%    37.0%    37.5%    24.7%     0.8%      0.0     33.0
+    evenly spaced over the run, k=3           99.3%     3.6%        4     9.5%    33.3%    33.3%     0.0%    33.3%      0.0     49.0
+    evenly spaced over the run, k=10          98.4%     3.3%       95    19.8%    30.0%    20.0%    20.0%    30.0%      0.0     49.5
+    evenly spaced over the run, k=20          97.6%     2.9%      182    28.6%    25.0%    25.0%    25.0%    25.0%      0.0     49.5
+    evenly spaced over the run, k=50          94.1%     1.9%      273    54.2%    26.0%    24.0%    24.0%    26.0%      0.0     49.0
+    evenly spaced over the run, k=100         89.2%     1.2%      359    73.3%    25.0%    25.0%    25.0%    25.0%      0.0     49.5
+    evenly spaced over the run, k=400         25.4%     0.1%     1024    99.1%    25.0%    25.0%    25.0%    25.0%      0.0     49.5
+    evenly spaced after R0 10%, k=3           98.5%     3.4%        8    16.3%    33.3%     0.0%    33.3%    33.3%     10.0     54.0
+    evenly spaced after R0 10%, k=10          98.2%     3.2%      109    21.3%    20.0%    30.0%    20.0%    30.0%     10.0     54.0
+    evenly spaced after R0 10%, k=20          98.1%     3.1%      176    24.3%    20.0%    25.0%    25.0%    30.0%     10.0     54.5
+    evenly spaced after R0 10%, k=50          97.8%     3.0%      237    26.9%    18.0%    26.0%    28.0%    28.0%     10.0     54.5
+    evenly spaced after R0 10%, k=100         97.6%     2.9%      277    29.8%    17.0%    28.0%    27.0%    28.0%     10.0     54.5
+    evenly spaced after R0 10%, k=400         97.2%     2.7%      336    34.7%    16.8%    27.8%    27.8%    27.8%     10.0     54.5

@@ -56,6 +56,30 @@ def paired_bootstrap(labels, pred_a, scores_a, pred_b, scores_b, n_boot=1000, se
     return observed, low, high, float(np.mean(diffs < 0))
 
 
+def bootstrap_aurcs(labels, predictions, scores, n_boot=1000, seed=0):
+    """Exact AURC of one method on each of n_boot bootstrap resamples of the test points.
+
+    With the same seed, the resamples are the ones paired_bootstrap draws. So paired_interval on two
+    methods' arrays gives exactly paired_bootstrap's result, and a method compared with several
+    others is scored on the resamples only once.
+    """
+    rng = np.random.RandomState(seed)
+    n = len(labels)
+    aurcs = np.empty(n_boot)
+    for i in range(n_boot):
+        rows = rng.randint(0, n, n)
+        aurcs[i] = exact_aurc(labels[rows], predictions[rows], scores[rows])
+    return aurcs
+
+
+def paired_interval(observed, boot_a, boot_b):
+    """paired_bootstrap's summary from two methods' bootstrap_aurcs (same seed): the observed AURC
+    difference A - B, its 95% percentile interval, and the share of resamples in which A is better."""
+    diffs = boot_a - boot_b
+    low, high = np.percentile(diffs, [2.5, 97.5])
+    return observed, low, high, float(np.mean(diffs < 0))
+
+
 def grid_aurc(labels, predictions, scores):
     """The notebook's AURC (101-point coverage grid over 100000 thresholds). Kept only to reproduce
     Phase 1 numbers: it can't resolve coverages below the share of points with the lowest score."""

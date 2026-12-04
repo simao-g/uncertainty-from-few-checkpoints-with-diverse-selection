@@ -1,6 +1,6 @@
 # Next Steps: Diverse Checkpoint Selection with a Detected Initial Stage
 
-*Last updated: 2026-12-04. Phases 1–5 are done, and the report is drafted: [`docs/report/report.md`](report/report.md) (Phase 6). Next: back to the starting question, how many diverse checkpoints SPTD needs (Phase 7, expectations committed first). Then the report is re-centered on it (task 6.5), and Stanford Cars and Food-101 follow (task 5.3).*
+*Last updated: 2026-12-04. Phases 1–5 are done, the report is drafted ([`docs/report/report.md`](report/report.md), Phase 6), and Phase 7 answered the starting question on the 15 runs: see "What Phase 7 found". Next: re-center the report on that answer (task 6.5); then Stanford Cars and Food-101 (task 5.3).*
 
 **Assignment:** pick a paper, find a limitation, and try to correct it (MSc AI, Advanced Topics in ML).
 **Paper:** Rabanser et al., *Selective Prediction via Training Dynamics* (SPTD), TMLR 2025 ([arXiv:2205.13532](https://arxiv.org/html/2205.13532v4)).
@@ -21,10 +21,10 @@
   - Phase 4: expectations committed first, then the comparison with the results and the deep analysis. Main findings in the next section; every table and figure in `notebooks/results.ipynb`.
   - Phase 5: FashionMNIST and GTSRB, checked against predictions committed before their results. They changed the story: see "What Phase 5 found".
   - Phase 6: the report, drafted in `docs/report/report.md` from the documents of Phases 4 and 5; every table cell checked against the analysis output.
+  - Phase 7: the budget sweep on the 15 runs, checked against expectations committed before its script was written. In these runs, a few diverse checkpoints get SPTD within 10% of all of them only on CIFAR-100: see "What Phase 7 found".
 - **Next:**
-  - Phase 7, the budget sweep: how close diverse selection gets to all checkpoints with very few of them (20 or fewer, 50 at most), on the 15 runs, against all checkpoints and SR. Budgets up to 400 only show where the curves meet. Its expectations (`docs/report/expectations_budget.md`) are committed before the script is written.
   - Re-center the report on the starting question, with the sweep as its main result (task 6.5).
-  - Stanford Cars and Food-101 (task 5.3). Commit their expectations before any result is copied back, including the test of the report's exploratory finding (section 8.8: R4 ≥ 70% or ≥ 80%, and R5 ≥ 90%, within 25% of the best start) and the budget sweep. Then rerun the analysis scripts and add both datasets to the report.
+  - Stanford Cars and Food-101 (task 5.3). Commit their expectations before any result is copied back. They include the test of the report's exploratory finding (section 8.8: R4 ≥ 70% or ≥ 80%, and R5 ≥ 90%, within 25% of the best start) and the budget sweep, with the predictions of `results_vs_expectations_budget.md`, section 10. Then rerun the analysis scripts and add both datasets to the report.
   - The group's review of the report (task 6.4).
 
 ## What Phase 4 found
@@ -57,6 +57,23 @@ The 6 runs: FashionMNIST and GTSRB, seeds 42–44, same setup as Phase 4 but tra
 What this changes in the Phase 4 findings above:
 - **"No rule beats R0 10%"** holds on the Phase 4 datasets only. A fixed fraction is fragile across datasets, as Phase 1 suspected; Phase 4 couldn't show it.
 - **"The first drop ends the useful region"** holds where the model is still changing at epoch 25. On GTSRB the useful checkpoints end by epoch 8.
+
+## What Phase 7 found
+
+The budget sweep on the 15 runs: k = 3–50 checkpoints, the goal, and 100–400 only to see where the curves meet all checkpoints. Four selections (diverse after R0 10% and after R4 ≥ 70%; evenly spaced over the run and after the 10% start), against SPTD with all checkpoints and SR. Expectations B1–B7 were committed in 55fe113 before the script was written. Verdicts and the deep analysis are in `docs/report/results_vs_expectations_budget.md`: 17 confirmed, 10 partly, 4 refuted.
+
+| Finding | Where |
+|---|---|
+| **The answer: only on CIFAR-100.** There, 15 diverse checkpoints of 800 come within 8% of all of them in every seed. On the other four datasets, no selection of 50 or fewer gets within 10%; the best selection of 50 is 13–26% worse than all checkpoints. | B2; the answer section |
+| **Diversity is the best of the four ways we tried to spend a small budget.** At every k ≤ 50, the best selection on each dataset is a diverse one. At the same start, diverse selection beats evenly spaced picks in every seed at every k ≤ 50 on the four datasets other than GTSRB (27 of 28 cells beyond noise). | B3, B4 |
+| **SR, with one forward pass, is as good or better at k ≤ 50 on four of the five datasets.** Only on SVHN do 50 diverse checkpoints beat it in every seed. | B6 |
+| **The start sets a floor that no budget removes (post hoc).** Without the first 10% of training, SPTD with all remaining checkpoints is 15–23% worse on SVHN and FashionMNIST and 6.3–6.8 times worse on GTSRB, and diverse selection after the 10% start never gets within 10% there. We expected the start to matter less as k grows; on SVHN and FashionMNIST it matters more. | B5, B7; section 9.1 |
+| **On GTSRB, checkpoints with almost no weight carry the ranking (post hoc).** Its first 10 epochs order the 97% of test points that no later checkpoint flags. Adding checkpoint 1 (weight 5 · 10⁻⁹) to 50 diverse picks after R4 ≥ 70% brings GTSRB within 3% of all 600 checkpoints in every seed: an observation on three runs, not a tested method. | B7; section 9.5 |
+| **At large k, evenly spaced picks catch up** on CIFAR-10 and SVHN, from k = 100. After the 10% start, diverse picks stay in epochs 10–24 up to k = 100, and the later epochs hold the rest of the ranking (post hoc). | B3; section 9.3 |
+
+What this changes in the findings above:
+- **R0 10%, the study's reference start,** sets a floor at any budget on SVHN, FashionMNIST and GTSRB. Phases 4–5 compared starts at k ≤ 10 only, where the floor was hidden behind the cost of keeping few checkpoints.
+- **The initial stage** is worth skipping at small budgets on the CIFARs, but at full budget the first checkpoints hold information that no later checkpoint has, on SVHN, FashionMNIST and GTSRB.
 
 ## 1. What Phase 1 found (CIFAR-10, seed 42)
 
@@ -226,7 +243,7 @@ The teacher asked to stay with images; more than 3 datasets would be good, but o
   - [x] Verdicts (as in 4.10), with predictions M1–M6 and an explanation of each miss: `docs/report/results_vs_expectations_phase5.md`. Three explanations were checked after seeing the results; they are marked *post hoc* there, and `phase5_posthoc.py` prints them.
   - **GTSRB's validation set leaks:** the code splits individual images at random, but GTSRB's training images come in tracks of about 30 frames of the same sign. Every validation image has near-duplicates in training, while the test set comes from separate tracks. We keep it, since changing it would mean retraining, and report it. The expectations document says what it should change.
 - [ ] **5.3** Stanford Cars and Food-101, planned after the report draft. Their images are larger (224×224 crops), so runs take much longer. Before training:
-  - **Expectations first,** committed before any result is copied back, as in 5.2. The report's section 8.8 gives the prediction to test, and Phase 7 the budget sweep to repeat.
+  - **Expectations first,** committed before any result is copied back, as in 5.2. The report's section 8.8 gives the prediction to test, and Phase 7 the budget sweep to repeat, with the predictions of `results_vs_expectations_budget.md`, section 10.
   - **Time:** Food-101 records about 11 checkpoints per epoch, each a forward pass over its test and validation images (about 33,000), so time it first with `experiments/slurm/timing.sh`. A run that hits the 12 h limit doesn't start over: `main.py` saves a checkpoint after every epoch and continues from it when the job is submitted again. The timing tells how many submissions each run needs.
   - **Stanford Cars** has about 8,100 training images: about 2 checkpoints per epoch (T ≈ 200) and a validation set of about 800 images, so the rules will be noisier.
 
@@ -244,16 +261,19 @@ Drafted in [`docs/report/report.md`](report/report.md). Every numeric table cell
   - the research question: how close can very few diverse checkpoints (20 or fewer, 50 at most) get to SPTD with all T, and how many does it take;
   - the main figure: test AURC relative to all checkpoints against k, with SR as a reference;
   - the start rules become what diverse selection needs to work, not the question itself;
-  - state what selection still costs: every checkpoint's validation predictions, recorded during training. The saving is at test time: k + 1 forward passes per input and k + 1 stored models instead of T.
+  - state what selection still costs: every checkpoint's validation predictions, recorded during training. The saving is at test time: k + 1 forward passes per input and k + 1 stored models instead of T;
+  - the answer and its explanation from `results_vs_expectations_budget.md`: within 10% only on CIFAR-100 with k ≤ 50, the floor each start sets, and the first checkpoints' role (sections 9–10).
 
 ### Phase 7: how many diverse checkpoints does SPTD need? (budget sweep)
 
 The starting question, which Phases 4 and 5 answered only up to k = 10. At k = 10, diverse selection after R0 10% still had 1.12–2.04 times the test AURC of all checkpoints on four datasets and 7.67 times on GTSRB, and was worse than SR on all five. The sweep runs on CPU in minutes, on the 15 runs already trained.
 
-- [ ] **7.1** Expectations B1–B7 in `docs/report/expectations_budget.md`, written on 2026-12-04 before any subset of more than 10 checkpoints was scored. Budgets k = 3–50, the goal, plus 100–400 to see where the curves meet all checkpoints; diverse selection after R0 10% and after R4 ≥ 70%, evenly spaced picks over the run and after the 10% start; references: all checkpoints, all checkpoints after the 10% start, and SR. Done once committed, before 7.2 starts.
-- [ ] **7.2** `experiments/analysis/budget_sweep.py`, run on the 15 runs. It reuses `select_diverse`, `uniform_in` and the exact AURC from `sptd_analysis`, and writes `output/budget_sweep.csv`, `budget_sweep.txt` and `figures/budget_curve.png` (test AURC over that of all checkpoints against k, with SR).
-- [ ] **7.3** Verdicts, as in 4.10: `docs/report/results_vs_expectations_budget.md`, one row per expectation.
-- [ ] **7.4** Deep analysis, as in 4.11: why the curves look as they do. Ties and distinct scores as k grows, where the picks fall, and what GTSRB's curves say about where SPTD's ranking comes from there (B7).
+- [x] **7.1** Expectations B1–B7 in `docs/report/expectations_budget.md`, written on 2026-12-04 before any subset of more than 10 checkpoints was scored. Budgets k = 3–50, the goal, plus 100–400 to see where the curves meet all checkpoints; diverse selection after R0 10% and after R4 ≥ 70%, evenly spaced picks over the run and after the 10% start; references: all checkpoints, all checkpoints after the 10% start, and SR. Committed in 55fe113 (2026-12-04, 11:45 UTC), before the script was written.
+- [x] **7.2** `experiments/analysis/budget_sweep.py`, run on the 15 runs (under 2 minutes on 15 processes). It reuses `select_diverse`, `uniform_in` and the exact AURC from `sptd_analysis`, and writes `output/budget_sweep.csv`, `budget_bootstrap.csv`, `budget_sweep.txt` and `figures/budget_curve.png` (test AURC over that of all checkpoints against k, with SR).
+  - **Checks:** it reproduces the 210 matching rows of `results.csv` (same picks; AURC equal to within 1e-12), checks that farthest-first is nested in k, and checks that its shared bootstrap resamples give exactly `paired_bootstrap`'s result. It stops if any check fails.
+  - **New in `sptd_analysis/metrics.py`:** `bootstrap_aurcs` and `paired_interval`, so each method is scored once on the shared resamples, with a test in `test_sptd_analysis.py`.
+- [x] **7.3** Verdicts, as in 4.10: `docs/report/results_vs_expectations_budget.md`, sections 1–8. 17 confirmed, 10 partly, 4 refuted.
+- [x] **7.4** Deep analysis, as in 4.11: same document, section 9. The checks chosen after seeing the results are marked post hoc: the floor each start sets, spans of training, and GTSRB with checkpoint 1 added. `budget_posthoc.py` prints them (`output/budget_posthoc.txt`, `budget_floor.csv`).
 - [ ] **7.5** The same sweep on Stanford Cars and Food-101, once they are trained (task 5.3).
 
 ## 5. Report outline

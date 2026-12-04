@@ -1,42 +1,44 @@
-# Which checkpoints should SPTD keep? Diverse selection after a detected initial stage
+# Can a few diverse checkpoints replace all of them? Checkpoint selection for SPTD, and where it should start
 
-*Advanced Topics in Machine Learning, MSc in Artificial Intelligence. Group project report, draft of 2026-12-03.*
+*Advanced Topics in Machine Learning, MSc in Artificial Intelligence. Group project report, draft of 2026-12-04.*
 
-> **For the group, not part of the report text.** First full draft of Phase 6 (tasks 6.1–6.3), condensed from the working documents in this folder. Every number comes from a file in `experiments/analysis/output/`, listed in Appendix B. Before submitting:
-> - add the authors, and check the course's format and length limits. If it must be shorter, the easiest cuts are Table 6 (to an appendix), section 8.7 and section 10;
+> **For the group, not part of the report text.** Second draft (task 6.5), re-centered on the starting question: how close a few diverse checkpoints get SPTD to all of them. The budget sweep of Phase 7 is now the main result. The rules for the initial stage, the question of the first draft (commit 38471de), are now its second part: what diverse selection needs to work. Every number comes from a file in `experiments/analysis/output/`, listed in Appendix B. Before submitting:
+> - add the authors, and check the course's format and length limits. If it must be shorter, the easiest cuts are Appendix C, section 8.8 and section 10, then Tables 14 and 15;
 > - check the quotes, section numbers and table numbers of the paper against the PDF. They come from the arXiv v4 HTML version;
-> - when the Stanford Cars and Food-101 runs are done, write and commit their expectations *before* running the analysis, as `expectations_phase5.md` did. Section 8.8's finding is the obvious thing for them to test. Then rerun the scripts of Appendix B and add the two datasets to the tables.
+> - when the Stanford Cars and Food-101 runs are done, write and commit their expectations *before* running the analysis, as for every round so far. The obvious things for them to test are the budget predictions in section 10 of `results_vs_expectations_budget.md` and section 8.8's finding. Then rerun the scripts of Appendix B and add the two datasets to the tables.
 >
 > This document replaces the drafts `limitation.md`, `setup.md` and `metrics.md`, which stay as earlier versions.
 
 ## Abstract
 
-Selective Prediction via Training Dynamics (SPTD; Rabanser et al., 2025) scores a prediction by how often the checkpoints saved during training disagree with the final model. Scoring takes a forward pass through every stored checkpoint, and the paper doesn't say which to keep when only a few can be. We reproduce SPTD and study farthest-first ("diverse") selection of k = 3, 5 or 10 checkpoints on validation predictions, after an initial stage of training detected from the training dynamics instead of fixed by hand. We compare 23 settings of seven detection rules on 15 ResNet-18 runs (CIFAR-10, CIFAR-100, SVHN, FashionMNIST and GTSRB, 3 seeds each), against expectations committed before the results. In these runs, where selection starts changes the test AURC by a factor of 1.4–2.0 at k = 3. Useful checkpoints disagree with the final model on its errors but not on its correct predictions. They fill the first learning-rate phase on CIFAR and SVHN, roughly its first 10 epochs on FashionMNIST, and only the first one or two epochs on GTSRB. The label-free rules measure something else, when the validation predictions settle (236 of 240 cases): on CIFAR-100 they start too late and all lose to a fixed 10% start, while on GTSRB most beat it beyond test noise. The fixed 10% start lands 90–408% above the best start on GTSRB. Diverse selection beats random picks from the same part of training on all five datasets, though evenly spaced picks from the same phase come close on CIFAR and SVHN. Of the label-free rules, low thresholds on agreement with the final model stay closest to the best start over all five datasets, an exploratory finding for new datasets to test.
+Selective Prediction via Training Dynamics (SPTD; Rabanser et al., 2025) scores a prediction by how often the checkpoints saved during training disagree with the final model. Scoring one input takes a forward pass through every stored checkpoint: 600–1,100 in our runs. We ask how close a few checkpoints chosen for diversity (farthest-first on validation predictions; 20 or fewer, 50 at most) get SPTD to its result with all of them, and what that selection needs to work. We study 15 ResNet-18 runs (CIFAR-10, CIFAR-100, SVHN, FashionMNIST and GTSRB, 3 seeds each), against expectations committed before each round of results. In these runs, the answer is mostly no. Only on CIFAR-100 do a few diverse checkpoints come within 10% of the test AURC of all of them: 15 of 800, in every seed. On the other four datasets, the best of four selections with 50 checkpoints stays 13–26% above all checkpoints. Softmax Response, with one forward pass, does as well as or better than every selection of 50 or fewer on four of the five datasets. Diverse selection is still the best of the four at every budget up to 50. With three checkpoints, it works best after a short initial stage: started at epoch 0, it usually spends a pick on checkpoint 0, which is near random and has no weight in the score. But where it starts also sets a floor that no budget removes. Without the first 10% of training, even all the remaining checkpoints are 15–23% worse on SVHN and FashionMNIST, and 6.3–6.8 times worse on GTSRB, where checkpoints with almost no weight in SPTD's score carry most of its ranking. Rules that detect the start from the training dynamics measure when the validation predictions settle (236 of 240 cases), which is too late on CIFAR-100 and at the right time on GTSRB.
 
 ## 1. Introduction
 
 A selective classifier may abstain. It predicts when it is confident enough and rejects the rest, trading coverage for a lower error rate on what it accepts (Geifman & El-Yaniv, 2017). *Selective Prediction via Training Dynamics* (SPTD; Rabanser et al., 2025) gets this confidence from the training run itself. It keeps the checkpoints of training, and scores a test point by how often, and how late, they predict something other than the final model. It needs no change to the model or the loss, and the paper finds it competitive with methods that do.
 
-The price is paid at test time. Scoring one point takes a forward pass through every stored checkpoint, so inference time and storage grow with their number T (the paper's Table 2), and the paper's CIFAR-10 setup stores T = 1600 (Table 3). The paper studies how many checkpoints are needed: "favorable coverage/error trade-offs between 25 and 50 checkpoints", and "even sub-sampling 10 intermediate models is sufficient" (Sec. 4.1). It doesn't say which ones to keep; the released code keeps every n-th. In a first run of our own, the choice mattered a lot with three checkpoints, and a choice based on diversity worked only if it skipped an initial stage of training. The paper mentions an "initial burn-in phase" (Sec. 3.3.2) but doesn't say where it ends. Our prototype skipped a fixed 10% of training, a value we had picked with the test set in view.
+The price is paid at test time. Scoring one point takes a forward pass through every stored checkpoint, so inference time and storage grow with their number T (the paper's Table 2), and the paper's CIFAR-10 setup stores T = 1600 (Table 3). The paper studies how many checkpoints are needed: "favorable coverage/error trade-offs between 25 and 50 checkpoints", and "even sub-sampling 10 intermediate models is sufficient" (Sec. 4.1). It varies how often checkpoints are taken, so they stay evenly spaced, and it doesn't say which ones to keep; the released code keeps every n-th. In a first run of our own, the choice mattered a lot with three checkpoints, and a choice based on diversity worked only if it skipped an initial stage of training. The paper mentions an "initial burn-in phase" (Sec. 3.3.2) but doesn't say where it ends. Our prototype skipped a fixed 10% of training, a value we had picked with the test set in view.
 
 This project takes that one gap and studies it in depth:
 
-> **Research question.** How should the end of the initial stage be detected, from the training dynamics alone, so that diverse checkpoint selection works without a hand-tuned warmup fraction? And does diversity add anything beyond picking checkpoints from the right part of training?
+> **Research question.** How close can a few checkpoints chosen for diversity, 20 or fewer and 50 at most out of T = 600–1,100, get SPTD to its result with all of them, and how many does it take? Diverse selection works only after an initial stage of training, so the question has a second part: what does selection need to work? Can the end of that stage be detected from the training dynamics, instead of a hand-tuned fraction, and does diversity add anything beyond picking the right part of training?
 
-We compare seven rules for the end of the initial stage, with 23 settings in all:
+We compare four ways to spend a budget of k = 3 to 50 checkpoints, and up to 400 to see where the curves meet all checkpoints: diverse selection from two starts, and evenly spaced picks over the run or from the same start. The references are SPTD with all checkpoints and Softmax Response (SR), the final model's confidence, which needs one forward pass. For the start, we compare seven rules, with 23 settings in all, at k = 3, 5 and 10:
 - a fixed fraction of training, the baseline;
 - four label-free rules, which measure how much the validation predictions still change or how close they are to the final model's;
 - validation accuracy, which needs labels;
 - the first learning-rate drop, which needs the schedule.
 
-Diverse selection then picks k = 3, 5 or 10 checkpoints after each rule's start. We wrote down what we expected before seeing the results and committed it to the repository. We then compared the results with it, and analysed what worked, what didn't, and why. The results come from 15 runs: ResNet-18 trained for 100 epochs on CIFAR-10, CIFAR-100, SVHN, FashionMNIST and GTSRB, 3 seeds each. Every conclusion describes these runs, not SPTD or diverse selection in general.
+Selection doesn't make training cheaper. Choosing the checkpoints, like rules R1–R5, needs every checkpoint's validation predictions, recorded during training. The saving is at test time: k + 1 forward passes per input and k + 1 stored models, the final model's included, instead of T.
+
+We wrote down what we expected before seeing the results, in three rounds, and committed each to the repository. We then compared the results with it, and analysed what worked, what didn't, and why. The results come from 15 runs: ResNet-18 trained for 100 epochs on CIFAR-10, CIFAR-100, SVHN, FashionMNIST and GTSRB, 3 seeds each. Every conclusion describes these runs, not SPTD or diverse selection in general.
 
 In these runs:
-- **Where selection starts matters most.** Moving the start changes the test AURC of three diverse checkpoints by a factor of 1.4–2.0.
-- **One diagnostic explains where the useful checkpoints are.** A checkpoint helps SPTD when it disagrees with the final model on the model's errors but not on its correct predictions. Such checkpoints fill the first learning-rate phase on CIFAR-10, CIFAR-100 and SVHN, roughly its first 10 epochs on FashionMNIST, and only the first one or two epochs on GTSRB.
-- **The label-free rules measure something else:** when the validation predictions settle, in 236 of 240 cases. On CIFAR-100 that is too late, and every one of them loses to the fixed 10% start beyond test noise. On GTSRB it is the right time, and 17–19 of 22 rules beat the fixed start beyond test noise.
-- **A fixed fraction is fragile.** Skipping 10% of training works on four datasets, but lands 90–408% above the best start on GTSRB.
-- **Diversity adds something beyond the training phase.** Diverse selection beats random picks from the same part of training on all five datasets, which reverses the conclusion of our first, single-run look. Evenly spaced picks from the same learning-rate phase come close on CIFAR and SVHN.
+- **A few diverse checkpoints get close to all of them only on CIFAR-100.** There, 15 of the 800 come within 8% of all of them in every seed. On the other four datasets, no selection of 50 or fewer gets within 10% (Figure 1). SR, with one forward pass, does as well as or better than every selection of 50 or fewer on four of the five datasets.
+- **Diversity is the best way we found to spend a small budget.** At every k ≤ 50, the best of the four selections on each dataset is a diverse one. Diverse selection also beats random picks from the same part of training on all five datasets, which reverses the conclusion of our first, single-run look. Evenly spaced picks from the same learning-rate phase come close on CIFAR and SVHN.
+- **Where selection starts sets a floor.** Without the first 10% of training, even all the remaining checkpoints are 15–23% worse on SVHN and FashionMNIST, and 6.3–6.8 times worse on GTSRB. On GTSRB, the checkpoints of the first epochs, with almost no weight in SPTD's score, carry most of the ranking.
+- **At small budgets, the start matters most.** At k = 3, moving it changes the test AURC by a factor of 1.4–2.0. A checkpoint helps SPTD when it disagrees with the final model on the model's errors but not on its correct predictions. Such checkpoints fill the first learning-rate phase on CIFAR-10, CIFAR-100 and SVHN, roughly its first 10 epochs on FashionMNIST, and only the first one or two epochs on GTSRB.
+- **The label-free rules measure something else:** when the validation predictions settle, in 236 of 240 cases. On CIFAR-100 that is too late, and every one of them loses to the fixed 10% start beyond test noise. On GTSRB it is the right time: 17–19 of 22 rules beat the fixed start beyond test noise, and the fixed start lands 90–408% above the best start.
 
 Section 2 introduces SPTD and our reproduction, section 3 the limitation, section 4 the method, section 5 the setup and section 6 our expectations. Section 7 gives the results and section 8 explains them. Section 9 answers the research question and states the limits of this study.
 
@@ -60,9 +62,10 @@ $$s(x) = \sum_{t} v_t \, a_t(x), \qquad v_t = \left(\frac{t}{T-1}\right)^{\kappa
 
 so late disagreement weighs more. The paper calls the exponent $k$. We write $\kappa$, and keep $k$ for the number of checkpoints kept. The released code uses κ = 3 by default, as we do; the paper uses κ = 2 for CIFAR-10. On our first run, κ = 1, 2 and 3 gave the same AURC to within 0.0003.
 
-Keeping only a subset $S$ of the checkpoints means summing over $S$. It costs $|S| + 1$ forward passes per test point, the final model's included. Two properties of the score matter below:
+Keeping only a subset $S$ of the checkpoints means summing over $S$. It costs $|S| + 1$ forward passes per test point, the final model's included. Three properties of the score matter below:
 - **Ties.** With $k$ binary flags the score takes at most $2^k$ values. Checkpoints late in training agree with the final model on almost every point, so with only those most points tie at a score of 0 and can't be ranked.
 - **Checkpoint 0 never counts.** Its weight is $(0/(T-1))^\kappa = 0$, in the released code as in ours. A subset that includes it uses $k - 1$ checkpoints in effect.
+- **Early checkpoints weigh almost nothing.** With κ = 3, the second half of training holds 94% of the total weight, and the first 10% of checkpoints 0.01%. But AURC depends only on the order of the scores, so they can still order the points that later checkpoints score alike (section 8.4).
 
 ### 2.3 Reproducing SPTD
 
@@ -78,9 +81,9 @@ With these fixes, our first CIFAR-10 run (seed 42, 100 epochs instead of the pap
 
 The code also adds an entropy-minimisation term to the loss of every method, SPTD's included: 0.01 times the summed entropy of the mini-batch's predictions. The paper mentions entropy regularisation only for one of its baselines. We kept the code's default.
 
-## 3. The limitation: which checkpoints, and from when
+## 3. The limitation: every checkpoint at test time, and no rule for which to keep
 
-Table 1 repeats our first observation on the 15 runs of this study (section 5). With three checkpoints, SPTD's AURC depends on which three.
+The paper's answer to SPTD's test-time cost is to keep fewer checkpoints, evenly spaced (section 1). Table 1 repeats our first observation on the 15 runs of this study (section 5): with three checkpoints, SPTD's AURC depends on which three.
 
 **Table 1.** SPTD with three checkpoints chosen in different ways, against all checkpoints and against Softmax Response (SR, the final model's confidence). Test AURC × 1000, mean over 3 seeds. In brackets: the share of test points with a score of 0 (first and fourth rows), or the best start epoch.
 
@@ -100,9 +103,9 @@ Table 1 repeats our first observation on the 15 runs of this study (section 5). 
 - **The last epochs are the worst choice.** Their checkpoints almost never disagree with the final model, so 89–99% of the test points tie at a score of 0. On GTSRB, SPTD with them ranks the points only a little better than a random ranking (35.5 against 40).
 - **Earlier checkpoints are much better.** Three checkpoints from early training (diverse selection after epoch 10) cut the AURC on CIFAR-10 by 42% (46.9 against 81.5). Fewer points tie, and the tied points have fewer errors among them: 4.0% against 8.1%.
 - **Where to start depends on the dataset.** The best start is between epochs 1 and 8. On GTSRB it gives about half the AURC of a start at epoch 10 (17.8 against 33.9).
-- **No small subset matches SR.** Even with k = 10, the best rule's diverse selection stays 1.1–2.4 times above SR's AURC. In these runs, SPTD with a handful of checkpoints is no substitute for SR. Our question is how to choose checkpoints within SPTD, and what the choice reveals about where its information is.
+- **No small subset matches SR.** Even with k = 10, the best rule's diverse selection stays 1.1–2.4 times above SR's AURC. How many checkpoints SPTD needs to get close to all of them is the main question of this report (section 7.1).
 
-Diverse selection (section 4.1) prefers the checkpoints least like the final model, which are the earliest ones. Started at epoch 0, it picks checkpoint 0, taken after a single SGD step, and does much worse: 69.1 against 46.9 from epoch 10 on CIFAR-10 at k = 3. So it needs a start, the end of an *initial stage*. On our first run, the 10% start was chosen with the test set in view. Choosing it on validation picked 40%, which did worse than random picks, though that run's validation images were augmented (Appendix A, problem 5). Hence the research question: detect the end of the initial stage from the training dynamics instead of fixing it.
+Diverse selection (section 4.1) prefers the checkpoints least like the final model, which are the earliest ones. Started at epoch 0, it picks checkpoint 0, taken after a single SGD step, and does much worse: 69.1 against 46.9 from epoch 10 on CIFAR-10 at k = 3. So it needs a start, the end of an *initial stage*. On our first run, the 10% start was chosen with the test set in view. Choosing it on validation picked 40%, which did worse than random picks, though that run's validation images were augmented (Appendix A, problem 5). Hence the second part of the research question: what diverse selection needs, and whether the end of the initial stage can be detected from the training dynamics instead of fixed.
 
 ## 4. Method
 
@@ -110,9 +113,19 @@ Diverse selection (section 4.1) prefers the checkpoints least like the final mod
 
 Given a start checkpoint $b$, the candidates are $b, \dots, T-2$; $T-1$ is the final model. Each checkpoint $t$ is described by its disagreement flags on the validation set, $(a_t(x_1), \dots, a_t(x_{n_{\text{val}}}))$. Two checkpoints are as far apart as the number of validation points on which their flags differ (Hamming distance).
 
-Selection is farthest-first (Gonzalez, 1985). It starts from $T-2$, then repeatedly adds the candidate whose distance to the nearest chosen checkpoint is largest, until it has $k$. The aim is checkpoints that flag different points, so that $k$ binary flags split the test set into more groups. Selection uses validation predictions only, and the chosen checkpoints are then scored on test. Validation and test predictions are recorded at the same checkpoints.
+Selection is farthest-first (Gonzalez, 1985). It starts from $T-2$, then repeatedly adds the candidate whose distance to the nearest chosen checkpoint is largest, until it has $k$. It adds one checkpoint at a time, so its picks for k = 10 are the first 10 of its picks for k = 400; ties go to the earliest candidate. The aim is checkpoints that flag different points, so that $k$ binary flags split the test set into more groups. Selection uses validation predictions only, and the chosen checkpoints are then scored on test. Validation and test predictions are recorded at the same checkpoints.
 
-### 4.2 Rules for the end of the initial stage
+### 4.2 The budget sweep
+
+The main experiment keeps k = 3, 5, 10, 15, 20, 30 and 50 checkpoints, the budgets the research question is about, and 100, 200 and 400 only to see where the curves meet all checkpoints. Four selections spend each budget:
+1. **diverse after R0 10%:** farthest-first among the checkpoints from 10% of training on, the study's reference start (section 4.3);
+2. **diverse after R4 ≥ 70%:** the same, from the first checkpoint whose validation predictions agree with the final model's on 70% of the points. Over the five datasets, it was one of the two label-free rules that held up best at k ≤ 10 (section 8.8, an exploratory finding). It starts in epoch 0 on SVHN, FashionMNIST and GTSRB, at epoch 2.4–2.6 on CIFAR-10 and at epoch 25 on CIFAR-100;
+3. **evenly spaced over the run:** k checkpoints evenly spaced from 0 to $T-2$. This is the usual way to subsample: the released code keeps every n-th checkpoint, and the paper varies how often checkpoints are taken. It includes checkpoint 0, so it uses $k - 1$ checkpoints in effect;
+4. **evenly spaced after R0 10%:** the same start as selection 1, without diversity.
+
+The references are SPTD with all checkpoints, SPTD with all checkpoints from the 10% start on, and SR. Every selection is scored on test with SPTD's weights (κ = 3). We report each test AURC as a ratio to that of SPTD with all checkpoints in the same run, so 1.00 means as good as all of them.
+
+### 4.3 Where selection starts: rules for the end of the initial stage
 
 Each rule returns the start $b$, from validation data alone (Table 2). The *change rate* at a checkpoint is the share of validation points whose predicted class differs from the checkpoint one epoch earlier.
 
@@ -136,7 +149,7 @@ Each rule returns the start $b$, from validation data alone (Table 2). The *chan
 
 SPTD's score needs the final model, so it is computed after training. The rules are too: they read the stored validation predictions.
 
-### 4.3 Controls
+### 4.4 Controls
 
 To separate *where* the picks are from *how* they are chosen, each rule's start also gets controls with the same budget. Each keeps checkpoint $T-2$, as diverse selection always does, plus $k-1$ others:
 - **random after the start:** drawn from all later checkpoints;
@@ -146,9 +159,9 @@ To separate *where* the picks are from *how* they are chosen, each rule's start 
 
 Random controls are averaged over 100 draws. Baselines over the whole run (the last $k$ epochs, evenly spaced or random picks), SPTD with all checkpoints, and SR complete the comparison. We compute SR as the sum of the probabilities of the classes other than the predicted one. That is the same quantity as $1 - \max_y p(y \mid x)$, without the float32 cancellation that makes many points tie in the released code (section 10).
 
-### 4.4 Diagnostics
+### 4.5 Diagnostics
 
-The analysis in section 8 uses diagnostics that look at labels. They explain results; none of them could be used to select checkpoints.
+The analysis in section 8 uses diagnostics that look at labels or at test results. They explain results; none of them could be used to select checkpoints.
 - **Separation $J$.** For checkpoint $t$:
   - TPR is the share of the final model's errors on which $t$ disagrees with the final model;
   - FPR is the same share among the final model's correct predictions;
@@ -158,6 +171,7 @@ The analysis in section 8 uses diagnostics that look at labels. They explain res
 - **SPTD on one epoch.** SPTD with only the checkpoints of a single epoch (6–11 of them) shows where the information is, without any selection.
 - **The AURC-vs-start curve.** Diverse selection started at each epoch from 0 to 60. Every rule's start is a point on it.
 - **Plateau check.** Each rule's quantity is averaged over the last 5 epochs of each learning-rate phase. The check predicts that a rule starts in the first phase exactly when that phase's level meets its threshold.
+- **The floor of a start** (chosen after seeing the budget sweep). SPTD with all checkpoints from the start on, as a ratio to all checkpoints: what that start keeps at full budget (section 8.1).
 
 ## 5. Experimental setup
 
@@ -176,20 +190,37 @@ The analysis in section 8 uses diagnostics that look at labels. They explain res
   - FashionMNIST and GTSRB were trained without augmentation, and FashionMNIST's first convolution is adapted to one channel (7×7, stride 2).
   - GTSRB's images come from a Zenodo copy, converted losslessly, because the official server was down.
   - GTSRB's validation set leaks. Its training images come in tracks of about 30 frames of the same sign, and the code splits images at random, so every validation image has near-duplicates in training. The test set comes from separate tracks. We kept the split, so validation is 99.5–99.7% accurate against 95.7–96.3% on test.
-- **Budgets and verdicts.** We keep k = 3, 5 and 10 checkpoints. The verdict criteria were fixed before the results:
-  - a rule is *better* (*worse*) than R0 10% if its test AURC is lower (higher) in all 3 seeds, and a tie otherwise;
+- **Budgets.** The budget sweep keeps k = 3–400 checkpoints (section 4.2). "A few" means 20 or fewer, 50 at most: 2–8% of T. The rules are compared at k = 3, 5 and 10.
+- **Verdicts.** The criteria were fixed before the results:
+  - A is *better* (*worse*) than B if its test AURC is lower (higher) in all 3 seeds, and they tie otherwise;
   - *beyond noise* adds that the 95% paired bootstrap interval of the difference excludes 0 in every seed;
+  - a selection is *close to all checkpoints* if its test AURC is within 10% of theirs in every seed, and $k^*$ is the smallest budget where it gets there;
   - a rule gets a verdict only if it starts in every seed.
 
 ## 6. Expectations, written before the results
 
-The study had two rounds of runs, each with expectations committed to the repository before its results were analysed:
+The study had three rounds of results, each with expectations committed to the repository before its results were analysed:
 - **Phase 4: CIFAR-10, CIFAR-100 and SVHN.** Hypotheses H1–H5 and expectations for each rule, written when we had seen only our first CIFAR-10 run (commit 2723cd5, 2026-12-02 at 12:49 UTC). The analysis of the nine runs was committed later (f628949).
 - **Phase 5: FashionMNIST and GTSRB.** Expectations P1–P5, written from the Phase 4 results (commit f628949, 2026-12-03 at 00:27 UTC), and predictions M1–M6 from the Phase 4 analysis (f1eff22, 21:19 UTC). The six runs were copied back from the cluster at 21:57 UTC.
+- **Phase 7: the budget sweep on the same 15 runs.** Expectations B1–B7, written from the results at k ≤ 10 and committed in 55fe113 (2026-12-04 at 11:45 UTC), before the sweep's script was written. The sweep wrote its tables at 11:56 UTC.
 
-Neither set was edited afterwards; the verdicts are in separate documents (Appendix B). Table 4 lists the main expectations.
+None of them was edited afterwards; the verdicts are in separate documents (Appendix B). Table 4 lists the budget expectations, and Table 5 the main ones of Phases 4 and 5.
 
-**Table 4.** The main expectations, how confident we were before the results, and the verdict.
+**Table 4.** The budget expectations, how confident we were before the results, and the verdict.
+
+| | Expectation (short) | Confidence | Verdict |
+|---|---|---|---|
+| B1 | More checkpoints help: every curve is lower at k = 400 than at 10, and lower at each budget than at the one before | high; medium for the second part | confirmed; the second part partly: 176 of 180 steps go down |
+| B2 | How many it takes: $k^*$ for 14 combinations of dataset and selection, extrapolated from the pace between k = 5 and 10 | medium or low | 10 confirmed, 4 refuted; three of the misses are curves that stop at their start's floor, above 1.10 |
+| B3 | Diverse after R0 10% beats evenly spaced picks over the run in every seed at every k ≤ 50, on the four datasets other than GTSRB, by less as k grows | medium | partly: 27 of 28 cases; on CIFAR-10 and SVHN the advantage reverses from k = 100 |
+| B4 | At the same start, diverse beats evenly spaced picks at every k ≤ 50 on those four datasets | medium | confirmed: 28 of 28, 27 beyond noise |
+| B5 | The start matters less as k grows, except on GTSRB, where R4 ≥ 70% beats R0 10% at every k | high on GTSRB, medium elsewhere | partly: as expected on GTSRB and the CIFARs; on SVHN and FashionMNIST it matters more |
+| B6 | No selection beats SR in every seed at any k on CIFAR-10 and GTSRB, at k ≤ 50 on CIFAR-100, or at k ≤ 100 on FashionMNIST; on SVHN, diverse after R0 10% does from k = 50 | high on GTSRB, medium or low elsewhere | 3 confirmed, 2 partly |
+| B7 | All checkpoints after the 10% start are within 5% of all checkpoints, except on GTSRB, where they are more than 10% worse | low | partly: within 5% only on the CIFARs; 15–23% worse on SVHN and FashionMNIST, 6.3–6.8 times worse on GTSRB |
+
+Before the sweep, our answer to the research question was "mostly no". With 20 or fewer, diverse checkpoints would get within 10% of all of them only on CIFAR-100; with up to 50, also on GTSRB from the R4 ≥ 70% start; on CIFAR-10, SVHN and FashionMNIST it would take 100–400. That was right on the answer and on CIFAR-100. It was wrong on GTSRB (1.13 at k = 50), and after the 10% start on SVHN and FashionMNIST, where diverse selection never gets there.
+
+**Table 5.** The main expectations of Phases 4 and 5, how confident we were before the results, and the verdict.
 
 | | Expectation (short) | Confidence | Verdict |
 |---|---|---|---|
@@ -210,23 +241,92 @@ Neither set was edited afterwards; the verdicts are in separate documents (Appen
 | M5 | Under 10% of diverse picks cross the next drop at k = 3 | medium | confirmed |
 | M6 | No rule beats R0 10% beyond noise | medium | refuted: 17–19 of 22 rules do on GTSRB |
 
-Over all verdicts, Phase 4 had 36 expectations confirmed, 18 partly and 6 refuted; Phase 5 had 30, 9 and 9. The same pattern holds in both phases:
-- **Where the rules start, we predicted well:** 30 confirmed, 7 partly, none refuted. Two of the Phase 5 ones (R0 and R6) were true by definition.
-- **How well they do, we predicted badly:** 10 confirmed, 6 partly, 7 refuted.
+Over all verdicts, Phase 4 had 36 expectations confirmed, 18 partly and 6 refuted; Phase 5 had 30, 9 and 9; Phase 7 had 17, 10 and 4. The same pattern holds in all three rounds:
+- **We predicted well where the rules start:** 30 confirmed, 7 partly, none refuted, though two of the Phase 5 ones (R0 and R6) were true by definition. In Phase 7, we predicted the answer, the ranking of the selections at small budgets, SR's role, and GTSRB's dependence on its first epochs.
+- **We predicted badly how much the start matters.** How well the rules do: 10 confirmed, 6 partly, 7 refuted. In Phase 7, we expected the start to matter less as k grows; on SVHN and FashionMNIST it matters more, and three of the four refuted cells of B2 come from that.
 
-Predicting how well a rule does requires knowing where the useful checkpoints are, which is what section 8 is about.
+Predicting how well a selection does requires knowing where the useful checkpoints are, and what its start cuts, which is what section 8 is about.
 
 ## 7. Results
 
-### 7.1 Where selection starts matters most
+### 7.1 How close a few diverse checkpoints get
 
-Figure 1 is the central result: diverse selection's test AURC against the epoch it starts from, with each rule's start marked.
+Figure 1 is the central result: SPTD's test AURC with k checkpoints, as a ratio to all of them, for the four selections of section 4.2, with SR as a reference. Table 6 gives the numbers.
+
+![Test AURC with k checkpoints over that of all checkpoints, five datasets](../../experiments/analysis/output/figures/budget_curve.png)
+
+**Figure 1.** Test AURC of SPTD with k checkpoints over that of SPTD with all checkpoints in the same run, against k (log scales). Lines: mean of 3 seeds; bands: minimum to maximum. Dotted line: SR, mean of 3 seeds. Grey band: within 10% of all checkpoints. Left of the vertical line: 50 checkpoints or fewer, the budgets of the research question.
+
+**Table 6.** Test AURC with k checkpoints over that of all checkpoints (mean of 3 seeds), and $k^*$, the smallest budget within 10% of all checkpoints in every seed (in bold if 50 or fewer). SR's ratio is given with each dataset.
+
+| Dataset | Selection | k = 3 | 10 | 20 | 50 | 100 | 400 | $k^*$ |
+|---|---|---|---|---|---|---|---|---|
+| CIFAR-10 (T = 800; SR 1.01) | Diverse after R0 10% | 2.59 | 1.66 | 1.42 | 1.23 | 1.17 | 1.03 | 200 |
+| | Diverse after R4 ≥ 70% | 2.69 | 1.94 | 1.72 | 1.39 | 1.18 | 1.01 | 200 |
+| | Evenly spaced over the run | 3.96 | 2.03 | 1.51 | 1.26 | 1.12 | 1.00 | 200 |
+| | Evenly spaced after R0 10% | 3.01 | 1.96 | 1.63 | 1.34 | 1.18 | 1.07 | not reached |
+| CIFAR-100 (T = 800; SR 1.01) | Diverse after R0 10% | 1.43 | 1.12 | 1.05 | 1.01 | 1.00 | 1.00 | **15** |
+| | Diverse after R4 ≥ 70% | 1.63 | 1.29 | 1.20 | 1.12 | 1.08 | 1.07 | 100 |
+| | Evenly spaced over the run | 2.04 | 1.29 | 1.15 | 1.05 | 1.03 | 1.01 | **30** |
+| | Evenly spaced after R0 10% | 1.57 | 1.25 | 1.16 | 1.07 | 1.05 | 1.01 | **50** |
+| SVHN (T = 1,100; SR 1.51) | Diverse after R0 10% | 2.92 | 1.82 | 1.59 | 1.38 | 1.28 | 1.17 | not reached |
+| | Diverse after R4 ≥ 70% | 2.79 | 1.87 | 1.54 | 1.26 | 1.12 | 1.03 | 400 |
+| | Evenly spaced over the run | 4.85 | 2.37 | 1.85 | 1.48 | 1.24 | 1.04 | 400 |
+| | Evenly spaced after R0 10% | 3.31 | 2.21 | 1.86 | 1.58 | 1.44 | 1.27 | not reached |
+| FashionMNIST (T = 900; SR 1.10) | Diverse after R0 10% | 3.42 | 2.04 | 1.59 | 1.30 | 1.18 | 1.18 | not reached |
+| | Diverse after R4 ≥ 70% | 3.03 | 1.88 | 1.42 | 1.16 | 1.06 | 1.00 | 200 |
+| | Evenly spaced over the run | 5.83 | 3.44 | 2.62 | 1.75 | 1.49 | 1.15 | not reached |
+| | Evenly spaced after R0 10% | 4.25 | 3.42 | 2.83 | 2.10 | 1.75 | 1.31 | not reached |
+| GTSRB (T = 600; SR 0.62) | Diverse after R0 10% | 8.24 | 7.67 | 7.44 | 7.21 | 7.11 | 6.64 | not reached |
+| | Diverse after R4 ≥ 70% | 3.37 | 1.46 | 1.17 | 1.13 | 1.12 | 1.11 | not reached |
+| | Evenly spaced over the run | 8.83 | 7.92 | 7.12 | 4.84 | 3.16 | 1.15 | not reached |
+| | Evenly spaced after R0 10% | 8.24 | 7.78 | 7.51 | 7.27 | 7.00 | 6.55 | not reached |
+
+- **Within 10% with a few checkpoints: only on CIFAR-100.**
+  - There, 15 diverse checkpoints after the 10% start come within 8% of all 800 in every seed: 16 forward passes per input instead of 800. Evenly spaced picks get there with 30 (over the run) and 50 (after the 10% start).
+  - On the other four datasets, no selection of 50 or fewer gets within 10%, in every seed or on average. Only one seed does: GTSRB seed 44, from k = 15.
+  - With 50 checkpoints, the best selection stays 23%, 26%, 16% and 13% above all checkpoints on CIFAR-10, SVHN, FashionMNIST and GTSRB.
+- **Elsewhere, getting within 10% takes 200–400 checkpoints, or doesn't happen by 400.** The first budget where any selection gets there is 200 on CIFAR-10 and FashionMNIST, and 400 on SVHN. On GTSRB, none does.
+- **Diversity is the best of the four ways to spend a small budget.**
+  - At every k ≤ 50, the selection with the lowest mean ratio on each dataset is a diverse one.
+  - On the four datasets other than GTSRB, diverse selection after R0 10% is better in every seed than evenly spaced picks after the same start at every k ≤ 50: 28 of 28 cases, 27 beyond noise, by 6–44%. It is better than evenly spaced picks over the run in 27 of 28 cases (23 beyond noise).
+  - Its advantage over evenly spaced picks over the run shrinks as k grows. On CIFAR-10 and SVHN they catch up: they are better in every seed at k = 100 and 400 on CIFAR-10, and from k = 100 on SVHN (section 8.3).
+- **On GTSRB, the start decides almost everything.**
+  - After the 10% start, both selections stay at 6.3 times all checkpoints or more, in every seed and at every budget.
+  - From R4 ≥ 70%, which starts at checkpoint 2, 20 diverse checkpoints give 1.17, and from 30 to 400 the curve stays at 1.11–1.13.
+  - Evenly spaced picks over the run, which reach the first epochs, fall from 7.92 at k = 10 to 1.15 at 400.
+- **We expected the start to matter less as k grows (B5).** It does on the CIFARs. On SVHN and FashionMNIST it matters more: R4 ≥ 70%, which starts in epoch 0 there, ends 12% and 16% better than the 10% start at k = 400, beyond noise. Section 8.1 explains why.
+
+### 7.2 Against SR, the one-pass alternative
+
+SR needs only the final model, so it is what a few checkpoints have to beat to be worth their cost. Table 7 compares it with SPTD with all checkpoints; Table 6 gives its ratio to them.
+
+**Table 7.** SPTD with all checkpoints against SR: test AURC × 1000 (mean over seeds), and the difference per seed with its 95% paired bootstrap interval.
+
+| Dataset | SPTD | SR | SPTD − SR, per seed [95% interval] | Verdict |
+|---|---|---|---|---|
+| CIFAR-10 | 18.2 | 18.4 | −0.70 [−1.52, 0.18]; +0.20 [−1.14, 1.62]; −0.26 [−1.55, 1.22] | tie |
+| CIFAR-100 | 146.7 | 147.7 | −1.63 [−3.77, 0.48]; −0.44 [−2.48, 1.74]; −0.92 [−2.71, 1.03] | SPTD lower in every seed, within noise |
+| SVHN | 5.1 | 7.6 | −2.48 [−3.42, −1.55]; −2.38 [−3.42, −1.42]; −2.85 [−4.02, −1.70] | SPTD better beyond noise |
+| FashionMNIST | 13.1 | 14.4 | −0.95 [−1.97, −0.02]; −1.81 [−3.22, −0.38]; −1.23 [−2.34, −0.10] | SPTD better beyond noise |
+| GTSRB | 4.1 | 2.5 | +1.67 [0.39, 2.78]; +1.35 [0.12, 2.50]; +1.74 [0.71, 2.79] | SR better beyond noise |
+
+- **With all its checkpoints,** SPTD is better than SR beyond noise on two datasets, ties on two, and is worse on GTSRB. In these runs it is competitive with SR, as the paper reports, but not uniformly better.
+- **With 50 checkpoints or fewer, no selection beats SR in every seed on CIFAR-10, CIFAR-100, FashionMNIST or GTSRB.**
+  - The closest are two ties at k = 50: diverse selection after R0 10% on CIFAR-100 (1.00 times SR's AURC, on average) and after R4 ≥ 70% on FashionMNIST (1.05).
+  - On GTSRB, every selection is worse beyond noise at every budget. The closest is diverse selection after R4 ≥ 70% at k = 400, with 1.8 times SR's AURC on average.
+- **On SVHN, where SR is weakest, diverse selection beats it in every seed:** from k = 30 after R4 ≥ 70%, and from k = 50 after R0 10%. It is beyond noise from k = 100 and 200.
+- **With more than 50,** diverse selection also beats SR in every seed on CIFAR-100 (after R0 10%, at k = 200 and 400, within noise) and on FashionMNIST (after R4 ≥ 70%, at 200 and 400, beyond noise). On CIFAR-10, no selection does at any budget.
+
+### 7.3 At small budgets, where selection starts matters most
+
+Figure 2 shows diverse selection's test AURC at k = 3 against the epoch it starts from, with each rule's start marked.
 
 ![Test AURC of diverse selection against its start epoch, five datasets](../../experiments/analysis/output/figures/start_curve.png)
 
-**Figure 1.** Test AURC of diverse selection (k = 3) against the epoch it starts from. Line: mean of 3 seeds; band: minimum to maximum. Each dot is a rule at its mean start: blue if better than R0 10% in every seed, red if worse in every seed, grey otherwise.
+**Figure 2.** Test AURC of diverse selection (k = 3) against the epoch it starts from. Line: mean of 3 seeds; band: minimum to maximum. Each dot is a rule at its mean start: blue if better than R0 10% in every seed, red if worse in every seed, grey otherwise.
 
-**Table 5.** The same curve at some start epochs (k = 3, test AURC × 1000, mean over seeds).
+**Table 8.** The same curve at some start epochs (k = 3, test AURC × 1000, mean over seeds).
 
 | Start epoch | 0 | 1 | 2 | 5 | 10 | 20 | 24 | 25 | 30 | 50 | 60 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -244,9 +344,411 @@ Figure 1 is the central result: diverse selection's test AURC against the epoch 
 - **On FashionMNIST and GTSRB, more checkpoints help an early start much more than a late one.** On GTSRB, going from k = 3 to k = 10 lowers the AURC from 20.8 to 6.2 from start 0, but only from 35.5 to 33.4 from start 30. Over starts 0–30, the gap between the best and the worst start shrinks as k grows on the Phase 4 datasets, as we expected (S1), but grows on these two (Q3, refuted).
 - **R0 10% is close to the best start on four datasets:** within 1–12% at k = 3. On GTSRB it is 90% above it.
 
-### 7.2 Where the rules start, and how they do
+### 7.4 Where the rules start, and how they do
 
-**Table 6.** Each rule's start epoch (whole epochs, mean over seeds) → diverse selection's test AURC at k = 3 (× 1000), with the verdict against R0 10%:
+Table 20 (Appendix C) gives each rule's start epoch and diverse selection's test AURC after it at k = 3, with the verdict against R0 10%. Table 9 counts the verdicts at each k.
+
+**Table 9.** Rules better or worse than R0 10% in every seed, at k = 3 / 5 / 10, out of the rules that start in every seed. In brackets: how many of them beyond noise.
+
+| Dataset (rules compared) | Better | Worse |
+|---|---|---|
+| CIFAR-10 (22) | 0 / 0 / 0 (0 / 0 / 0) | 11 / 10 / 16 (8 / 8 / 9) |
+| CIFAR-100 (20) | 0 / 0 / 0 (0 / 0 / 0) | 19 / 19 / 17 (17 / 17 / 16) |
+| SVHN (22) | 6 / 4 / 0 (0 / 0 / 0) | 4 / 4 / 8 (4 / 3 / 3) |
+| FashionMNIST (22) | 16 / 16 / 15 (0 / 8 / 3) | 6 / 4 / 5 (4 / 4 / 4) |
+| GTSRB (22) | 17 / 19 / 19 (17 / 19 / 18) | 3 / 3 / 3 (1 / 0 / 2) |
+
+- **On the Phase 4 datasets, no rule beats R0 10% beyond noise.**
+  - On CIFAR-10 and SVHN, every rule that starts between epochs 1 and 17 ties with it, or differs only within noise. At k = 3, the rules worse beyond noise are those that start at the first checkpoint or at the first drop or later, plus R0 20% on SVHN.
+  - On CIFAR-100, every label-free rule starts at epoch 25 or later, and every one is worse beyond noise, at every k.
+- **On the Phase 5 datasets, most rules beat it.**
+  - On GTSRB, 17–19 of 22 rules do, beyond noise, at each k.
+  - On FashionMNIST, every rule that starts in epochs 0–5 except R0 0% (16 rules) is better in every seed at k = 3, by 3–11%. They are better beyond noise only at k = 5 (8 rules) and k = 10 (3).
+- **The best fixed fraction depends on the dataset:** 5–20% on the Phase 4 datasets, depending on k, 5% on FashionMNIST, and 0% on GTSRB.
+- **Choosing a rule's setting on validation works, except where validation leaks.**
+  - For each rule, the setting with the lowest validation AURC lands within 10% of that rule's best setting on test in all 45 Phase 4 cases, 15 of 15 on FashionMNIST, and 13 of 15 on GTSRB.
+  - Validation ranks the start epochs as test does: Spearman 0.90–0.98 on the Phase 4 datasets, 0.97–0.99 on FashionMNIST.
+  - On GTSRB, where validation leaks, the correlation is −0.14 to 0.61.
+
+### 7.5 Diversity, against picks from the same part of training
+
+**Table 10.** Number of rules for which diverse selection is better than a control with the same start in every seed, at k = 3 / 5 / 10. Last column: the share of its advantage over the window control that comes from staying before the next drop (section 8.3).
+
+| Dataset (rules) | vs random in 25 epochs | vs random after the start | vs evenly spaced after the start | Share from staying before the drop |
+|---|---|---|---|---|
+| CIFAR-10 (23) | 21 / 20 / 15 | 22 / 22 / 22 | 21 / 21 / 20 | 50 / 46 / 62% |
+| CIFAR-100 (21) | 20 / 20 / 20 | 21 / 21 / 21 | 17 / 18 / 19 | 47 / 45 / 47% |
+| SVHN (23) | 22 / 20 / 15 | 22 / 22 / 23 | 16 / 19 / 19 | 29 / 32 / 38% |
+| FashionMNIST (23) | 22 / 22 / 21 | 23 / 23 / 23 | 23 / 23 / 23 | 26 / 28 / 31% |
+| GTSRB (23) | 22 / 21 / 22 | 22 / 20 / 21 | 19 / 20 / 20 | 3 / 3 / 2% |
+
+- **Diverse selection beats random picks from the same 25-epoch window** for 15–22 of the 23 rules (20 of 21 on CIFAR-100). We expected a tie (H3), from our first run, whose validation images were augmented.
+- **Where it loses to the window control in every seed,** the start is at epoch 5 or earlier: 0–4 rules per dataset and k. Most are R0 0%, whose picks include checkpoint 0. On GTSRB it never loses.
+- **Against picks over the whole run, at k = 3, 5 and 10:**
+  - Diverse selection after R0 10% beats evenly spaced picks over the run in every seed, on every dataset, at every k (S6, Q1). That baseline includes checkpoint 0, though, so it uses one checkpoint fewer in effect.
+  - Against random picks over the whole run, which almost never include checkpoint 0, diverse selection still wins in every seed on the four other datasets at every k.
+  - On GTSRB, against random picks, it ties at k = 3 and loses at k = 5 and 10. There, epoch 10 is already past the useful checkpoints (section 8.2), and random picks sometimes land in the first epochs.
+
+  Section 7.1 follows the comparison with evenly spaced picks over the run up to k = 400.
+
+## 8. Analysis: what worked, what didn't, and why
+
+### 8.1 Why a few checkpoints fall short: the start's floor and the cost of keeping k
+
+The checks of this section were chosen after seeing the sweep's results. They explain them; they don't test anything.
+
+**The start sets a floor.** We call the *floor* of a start $s$ the test AURC of SPTD with all checkpoints from $s$ on, as a ratio to all checkpoints (Table 11). A selection after $s$ can't use what $s$ cuts. The floor isn't a strict bound, since a subset can beat the whole set, but in these runs no selection got more than 2.7% below the floor of its start.
+
+**Table 11.** The floor of some starts: SPTD with all checkpoints from the start on, over SPTD with all checkpoints (mean of 3 seeds). Starting at checkpoint 1 changes nothing, since checkpoint 0 has weight 0.
+
+| Start | CIFAR-10 | CIFAR-100 | SVHN | FashionMNIST | GTSRB |
+|---|---|---|---|---|---|
+| checkpoint 2 | 1.00 | 1.00 | 1.01 | 1.02 | 1.11 |
+| epoch 1 | 1.00 | 1.00 | 1.07 | 1.05 | 1.57 |
+| epoch 2 | 1.01 | 1.00 | 1.11 | 1.08 | 2.51 |
+| epoch 5 | 1.01 | 1.00 | 1.13 | 1.10 | 5.92 |
+| epoch 10 (R0 10%) | 1.03 | 1.01 | 1.19 | 1.18 | 6.52 |
+| epoch 25 | 1.21 | 1.07 | 1.41 | 3.13 | 6.85 |
+| R4 ≥ 70%'s start | 1.01 (epoch 2.4–2.6) | 1.07 (epoch 25) | 1.04 (checkpoint 6) | 1.00 (checkpoint 1) | 1.11 (checkpoint 2) |
+
+- **The floors fall into three groups.**
+  - On the CIFARs, the first 10 epochs add almost nothing to the ranking of all checkpoints.
+  - On SVHN and FashionMNIST, every epoch cut costs a little, from the first checkpoints on.
+  - On GTSRB, cutting the first epoch alone makes SPTD's AURC 57% worse, and cutting the first five makes it 5.9 times worse.
+- **Each diverse curve flattens at its floor.** At k = 400, both diverse selections are within 2% of their floor on every dataset; after the 10% start on FashionMNIST, already at k = 100 (1.18). Three of the four refuted cells of B2 are curves that stop there, above 1.10: we had extrapolated the pace between k = 5 and 10, which assumed that every curve heads to 1.00.
+- **This is why the start matters more at large k on SVHN and FashionMNIST.** R4 ≥ 70% starts in epoch 0 there, with a floor of 1.04 and 1.00, against 1.19 and 1.18 for the 10% start.
+
+**At small budgets, the gap has two parts.** The ratio at k is the start's floor times the selection's ratio to that floor. The second factor is what keeping only k checkpoints after the start costs (Table 12).
+
+**Table 12.** Ratio to all checkpoints = floor × ratio to the floor, for both diverse selections at k = 20 and 50 (means over seeds, so the products are approximate).
+
+| Dataset | After R0 10%: k = 20 | k = 50 | After R4 ≥ 70%: k = 20 | k = 50 |
+|---|---|---|---|---|
+| CIFAR-10 | 1.42 = 1.03 × 1.37 | 1.23 = 1.03 × 1.19 | 1.72 = 1.01 × 1.70 | 1.39 = 1.01 × 1.38 |
+| CIFAR-100 | 1.05 = 1.01 × 1.04 | 1.01 = 1.01 × 1.00 | 1.20 = 1.07 × 1.12 | 1.12 = 1.07 × 1.04 |
+| SVHN | 1.59 = 1.19 × 1.34 | 1.38 = 1.19 × 1.16 | 1.54 = 1.04 × 1.49 | 1.26 = 1.04 × 1.21 |
+| FashionMNIST | 1.59 = 1.18 × 1.34 | 1.30 = 1.18 × 1.10 | 1.42 = 1.00 × 1.42 | 1.16 = 1.00 × 1.16 |
+| GTSRB | 7.44 = 6.52 × 1.14 | 7.21 = 6.52 × 1.11 | 1.17 = 1.11 × 1.06 | 1.13 = 1.11 × 1.02 |
+
+- **Even with no floor, 20 checkpoints aren't enough on most datasets.** The second factor alone is 1.34–1.70 at k = 20 on CIFAR-10, SVHN and FashionMNIST, with either start. Only on CIFAR-100 and GTSRB is it under 1.15.
+- **An earlier start trades one factor for the other.** On CIFAR-10, SVHN and FashionMNIST, R4 ≥ 70% starts earlier than the 10% start, so its floor is lower, but its second factor is higher: at k = 20, 1.70 against 1.37, 1.49 against 1.34, and 1.42 against 1.34. Farthest-first spends many of its first picks right after the start: on CIFAR-10 at k = 20, R4 ≥ 70%'s median pick is at epoch 3.8, against 13.2 after the 10% start.
+- **Which start wins the trade depends on the dataset:** the 10% start on CIFAR-10, up to k = 50; R4 ≥ 70% on FashionMNIST, at every k; on SVHN the two are within 5% up to k = 30, and R4 ≥ 70% is better from k = 50.
+- **On GTSRB and CIFAR-100 there is no trade.** On GTSRB, R4 ≥ 70% is lower in both factors. On CIFAR-100 it starts later, at epoch 25, and is higher in both.
+
+### 8.2 What makes a checkpoint useful
+
+A checkpoint helps SPTD when it disagrees with the final model on the model's errors (high TPR) but not on its correct predictions (low FPR), that is, when its separation $J$ is high. Figure 3 shows both rates through training, and Table 13 gives $J$ and SPTD on one epoch's checkpoints.
+
+![TPR and FPR of each checkpoint through training, five datasets](../../experiments/analysis/output/figures/separation.png)
+
+**Figure 3.** For each checkpoint, the share of the final model's errors (TPR, coloured) and of its correct predictions (FPR, grey) on which it disagrees with the final model. Test, mean of 3 seeds.
+
+**Table 13.** Separation $J$ (%) and test AURC × 1000 of SPTD using one epoch's checkpoints only. Test, mean over the epoch's checkpoints and over seeds. A random ranking would score 105, 375, 41, 81 and 40.
+
+| Epoch | 0 | 1 | 2 | 3 | 5 | 10 | 24 | 26 | 49 | 99 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| CIFAR-10: J | 19.4 | 30.8 | 35.0 | 36.7 | 38.5 | 39.3 | 36.9 | 33.4 | 29.8 | 12.2 |
+| CIFAR-10: AURC | 56.9 | 46.7 | 42.7 | 40.0 | 38.0 | 37.0 | 35.2 | 45.5 | 43.1 | 79.0 |
+| CIFAR-100: J | 2.7 | 12.5 | 20.6 | 27.9 | 33.5 | 39.9 | 39.1 | 35.3 | 27.2 | 8.4 |
+| CIFAR-100: AURC | 327.1 | 270.4 | 238.8 | 215.0 | 199.3 | 181.9 | 173.3 | 208.4 | 221.7 | 328.1 |
+| SVHN: J | 31.2 | 51.5 | 52.7 | 52.0 | 52.0 | 50.9 | 46.6 | 44.6 | 37.6 | 16.7 |
+| SVHN: AURC | 10.7 | 9.9 | 9.6 | 10.0 | 10.0 | 10.6 | 11.3 | 14.3 | 13.8 | 26.5 |
+| FashionMNIST: J | 32.9 | 36.0 | 35.9 | 34.4 | 33.7 | 30.8 | 23.2 | 14.1 | 5.3 | 3.0 |
+| FashionMNIST: AURC | 27.6 | 30.3 | 29.8 | 29.9 | 28.6 | 29.4 | 34.6 | 57.9 | 71.9 | 75.4 |
+| GTSRB: J | 32.9 | 37.7 | 31.2 | 24.3 | 14.3 | 9.5 | 7.0 | 6.7 | 6.3 | 6.3 |
+| GTSRB: AURC | 8.5 | 9.7 | 13.3 | 19.0 | 31.1 | 33.8 | 34.7 | 35.1 | 34.6 | 34.5 |
+
+**How J evolves.**
+- **J rises fast at first.** The first checkpoints disagree with the final model almost everywhere, on its correct predictions too, so FPR is high. FPR then falls fast. $J$ reaches its onset (90% of its first-phase maximum) at epochs 0–1 on FashionMNIST and GTSRB, 1 on SVHN, 2–4 on CIFAR-10 and 7–8 on CIFAR-100.
+- **How long it stays high depends on the dataset.**
+  - On CIFAR-10, CIFAR-100 and SVHN, $J$ stays near its peak until the first drop. TPR then falls at every drop: fewer of the final model's errors are still predicted differently.
+  - On FashionMNIST, $J$ falls slowly through the first phase (36.0% at epoch 1, 23.2% at 24), then sharply at the drop (14.1%).
+  - On GTSRB it collapses within a few epochs: 37.7% at epoch 1, 9.5% at epoch 10. From epoch 10 on, the checkpoints disagree with the final model on only 6–10% of its errors: they make the same mistakes.
+- **SPTD on one epoch follows J** (Figure 4).
+  - Over the last 15 epochs of the second phase it is 1.24–1.29 times worse than over those of the first on the Phase 4 datasets, and 2.23 times worse on FashionMNIST.
+  - On GTSRB the ratio is 1.01. There is no step because the signal is gone before the drop: from about epoch 8 on, SPTD on one epoch's checkpoints scores 33–35, closer to a random ranking (40) than to its level in epoch 0 (8.5).
+
+![SPTD on one epoch's checkpoints, relative to its first-phase level](../../experiments/analysis/output/figures/one_epoch_staircase.png)
+
+**Figure 4.** Test AURC of SPTD on one epoch's checkpoints, divided by its mean over epochs 10–24 (mean of 3 seeds). It steps up at the learning-rate drops, except on GTSRB.
+
+**Why the learning-rate drops matter (suspected, not tested).** With a smaller learning rate, each SGD step moves the model less, so it stops oscillating on contested points and commits to its final answers, wrong ones included. On CIFAR-10, the share of the final model's errors whose prediction changes within an epoch falls from 78% to 61% at the first drop. In the training code, nothing but the learning-rate schedule is tied to epochs 25, 50 and 75, and on the four datasets with steps, the steps line up with those epochs. Only a run with another schedule would show that the drops cause them, and we didn't do one.
+
+**Why FashionMNIST and GTSRB settle early (likely, not isolated).** Both were trained without data augmentation, unlike CIFAR and SVHN. On GTSRB, validation, whose images have near-duplicates in training, is 99% accurate from epoch 1.5–2.5, so the model fits its training images within two or three epochs. We didn't train either dataset with augmentation, so these runs can't separate the effect of the dataset from that of augmentation.
+
+**The AURC-vs-start curve follows what diverse selection picks.** Diverse selection takes checkpoint $T-2$ plus checkpoints soon after its start: in Phase 4, its first pick was within 2 epochs of the start in 84–98% of cases. So its AURC should follow the separation of those picks. Across starts 0–60, the AURC is rank-correlated with the mean $J$ of the picks ($T-2$ left out):
+- −0.88 to −1.00 in all 27 combinations of dataset, k and seed of Phase 4;
+- −0.97 to −0.99 on FashionMNIST;
+- −0.85 to −0.93 on GTSRB, except in seed 43 (−0.37 to −0.69).
+
+The GTSRB exception is not a failure of the explanation. Over starts 0–10, the correlation is −0.88 to −0.99 in every seed and at every k. Beyond epoch 10, neither quantity moves much: within a seed, the AURC varies by 1.3–3.6 and $J$ by 1.6–5.3 points. Their ranking there is noise, and in seed 43 it drags down the correlation over 0–60.
+
+So the curve is lowest where the picks' $J$ is highest: between the onset and the first drop on CIFAR and SVHN, and in the first epochs on FashionMNIST and GTSRB.
+
+### 8.3 What diversity adds, and where it stops
+
+![Where diverse selection picks, for some rules](../../experiments/analysis/output/figures/picks.png)
+
+**Figure 5.** Where diverse selection's picks fall after some rules' starts (k = 5, seed 42; checkpoint $T-2$, picked every time, not drawn).
+
+**Diverse selection stays before the next drop by itself.** Farthest-first starts from $T-2$. After each drop the checkpoints are closer to it, so they are rarely chosen (Figure 5). At k = 3, the share of picks in a later learning-rate phase than the start is:
+- for diverse selection: 0.0% on CIFAR-10, 2.4% on CIFAR-100, 0.0% on SVHN and FashionMNIST, and 2.2% on GTSRB;
+- for the window control: 29.7%, 25.7%, 18.5%, 12.5% and 14.1%.
+
+**That explains part of its advantage over the window control.** We split the gap to the window control in three, with the controls of section 4.4:
+- staying before the drop: 45–62% of it on CIFAR, 29–38% on SVHN, 26–31% on FashionMNIST and 2–3% on GTSRB, where the curve has no step at the drop (Table 10);
+- even spacing instead of random picks within the phase;
+- what farthest-first adds beyond even spacing.
+
+**Evenly spaced picks within the start's phase come close on CIFAR and SVHN.** Diverse selection beats them in every seed for only 7–10 of 23 rules on CIFAR-10, 7–15 of 21 on CIFAR-100 and 7–9 of 23 on SVHN, depending on k. On FashionMNIST and GTSRB it beats them for 17–21 of 23.
+
+**The rest comes from where the picks go within the phase.** Diverse picks are not individually better: on the Phase 4 datasets, their mean $J$ is within one point of that of random picks to the next drop. But together they flag more points, and the points none of them flags have fewer errors (Table 14). This matters because the unflagged points are accepted first, and AURC weighs an error by how early it is accepted: an error at rank $r$ of $n$ adds about $\ln(n/r)/n$.
+
+**Table 14.** Test points that no pick flags (score 0), and their error rate, at k = 3, mean over rules.
+
+| | Diverse | Evenly spaced to the next drop | Random in 25 epochs |
+|---|---|---|---|
+| CIFAR-10: unflagged points (their error rate) | 75.1% (4.6%) | 81.3% (4.9%) | 83.7% (5.2%) |
+| CIFAR-100 | 66.5% (23.1%) | 68.5% (23.8%) | 71.2% (25.0%) |
+| SVHN | 86.1% (1.4%) | 91.1% (1.5%) | 93.6% (1.6%) |
+
+**The same holds against the usual subsampling, at small budgets.** With few checkpoints, ties decide much of the ranking. Exact AURC counts a tied group as ordered at random, so the errors in it cost at every coverage it spans. At k = 10, diverse selection after R0 10% leaves fewer test points at score 0 than evenly spaced picks over the run, with fewer errors among them, and gives a nonzero score to more of the final model's errors (Table 15). Farthest-first picks checkpoints far from $T-2$ and from each other on validation, 90% of them in the first learning-rate phase at k = 10. On test, they flag more points, and more of the errors.
+
+**Table 15.** At k = 10: test points at score 0 (their error rate), and the final model's test errors with a nonzero score (mean over seeds).
+
+| At k = 10 | CIFAR-10 | CIFAR-100 | SVHN | FashionMNIST |
+|---|---|---|---|---|
+| Points at score 0 (their error rate): diverse after R0 10% | 56.9% (1.7%) | 26.9% (6.0%) | 87.6% (0.8%) | 80.2% (2.2%) |
+| Same, evenly spaced over the run | 73.8% (3.0%) | 42.9% (11.7%) | 91.9% (1.1%) | 90.5% (4.3%) |
+| Errors with a nonzero score: diverse / evenly spaced | 90.6% / 79.2% | 95.7% / 86.6% | 82.9% / 75.2% | 78.1% / 51.5% |
+
+**On FashionMNIST and GTSRB its preference for early checkpoints helps directly.** There the earliest checkpoints after the first few are the most useful.
+- At k = 3, diverse picks have $J$ = 30.4% on FashionMNIST and 25.5% on GTSRB, against 24.1% and 9.6% for the window control.
+- On GTSRB, the window control's picks give a score of 0 to 98.2% of the test points.
+
+The same preference costs when the first checkpoints after the start are poor, as from start 0, where most of its losses to the window control are (section 7.5).
+
+**Where diversity stops adding (post hoc).** As k grows, what matters is the part of training the picks cover, not how they spread within it.
+- **After the 10% start, farthest-first keeps picking from the rest of the first learning-rate phase,** epochs 10–24, up to k = 100. At k = 50 and 100, 98–99% of its picks are there on CIFAR-10 and FashionMNIST, 96% on CIFAR-100 and 87–91% on SVHN. On validation, the remaining checkpoints of those epochs stay farther from the ones already picked than any later checkpoint does.
+- **At k = 100, it is about as good as all checkpoints of that span.** SPTD with all checkpoints of epochs 10–24 (and $T-2$) scores 1.16, 1.00 and 1.26 times all checkpoints on CIFAR-10, CIFAR-100 and SVHN; diverse selection with 100 scores 1.17, 1.00 and 1.28. It improves further only as its picks leave the span: at k = 200, 26–47% of them are after epoch 24 on the four datasets other than GTSRB, and on CIFAR-10 it drops from 1.17 to 1.04.
+- **On CIFAR-10, the later epochs hold what is missing.** Epochs 25–99 alone score 1.21, worse than epochs 10–24, but all checkpoints from epoch 10 on give 1.03. Evenly spaced picks over the run cover all four learning-rate phases, and they overtake diverse selection at k = 100.
+- **On SVHN, the rest is in epochs 0–9.** All checkpoints from epoch 10 on still give 1.19. Of the four selections, only evenly spaced picks over the run and the R4 ≥ 70% start reach those epochs.
+- **On CIFAR-100, epochs 10–24 hold the whole ranking** (1.00), so staying there costs nothing.
+
+**What this changes from our first look.** Phase 1 concluded that diversity adds nothing beyond the training phase. That came from one run whose validation images were augmented, and it doesn't hold here.
+
+### 8.4 The first checkpoints: wasted picks, but not wasted information
+
+**At small budgets, starting too early costs only at the very first checkpoints.** From Phase 4 we expected an early start to hurt everywhere (P2): diverse selection would pick near-random checkpoints. On FashionMNIST and GTSRB, R4 ≥ 70% starts one or two checkpoints into training and is among the best rules. What costs is the very first checkpoint:
+- **Checkpoint 0 is useless twice over.** It is taken after one SGD step, so it is near random (1–13% test accuracy) and separates nothing ($J$ between −2% and 3%). On top of that, its weight in SPTD's score is 0.
+- **R0 0% wastes a pick on it.** From R0 0%, and from start 0 on the curve, diverse selection picks checkpoint 0 in 93% of cases, because it is the farthest from $T-2$. On GTSRB, R0 0% keeps checkpoints 0, 1–2 and $T-2$ and scores 20.8. R4 ≥ 70% keeps checkpoints 2 and 3 (70–91% accurate on validation) and $T-2$ and scores 13.9. On FashionMNIST the two score 48.7 and 39.6.
+- **Early starts cost more where $J$ rises slowly.** On CIFAR-10, R4 ≥ 70% starts at epoch 2.4–2.6, at or before $J$'s onset (FPR is still 28% at epoch 2). It is worse than R0 10% in every seed at every k up to 50, and beyond noise from k = 10. On SVHN, where $J$ is near its maximum after one epoch, the rules that start half-way through epoch 0 tie with R0 10% at k = 3 and 5, and are worse within noise at k = 10. In the budget sweep, R4 ≥ 70% is better than the 10% start on SVHN in every seed from k = 15 on.
+
+So the part of the initial stage that has to be skipped is short: the first checkpoint or two on FashionMNIST and GTSRB, about one epoch on SVHN, 2–4 epochs on CIFAR-10 and 7–8 on CIFAR-100.
+
+**At full budget, the first checkpoints are not noise (post hoc).** Without the first 10% of training, SPTD with all the remaining checkpoints is 15–23% worse on SVHN and FashionMNIST, and 6.3–6.8 times worse on GTSRB (section 8.1). Their weights are almost 0, but AURC depends only on the order of the scores:
+- SPTD's weights grow with the cube of $t$. On GTSRB, all flags of the first 10 epochs together weigh less than one flag at any checkpoint from epoch 24.5 on.
+- So they can only reorder points whose flags from epoch 24.5 on are the same, above all the points that no later checkpoint flags.
+- After epoch 10, 97% of GTSRB's test points are never flagged, and they hold 65% of the final model's errors.
+- With all checkpoints, those points are ordered by their flags in the first 10 epochs alone. That is where single checkpoints separate errors best: $J$ is 24–38% in epochs 0–3, against 9.5% at epoch 10 and 6–7% from epoch 24 on (Table 13). SPTD with the checkpoints of epochs 0–9 alone (and $T-2$) scores 1.03 times all checkpoints.
+
+**Checkpoint 1 on GTSRB (post hoc).** R4 ≥ 70% starts at checkpoint 2 on GTSRB, so it misses checkpoint 1, recorded after 51 training batches, with weight $v_1 = 5 \cdot 10^{-9}$. Dropping that checkpoint alone costs 3–20%: the floor at checkpoint 2 is 1.03–1.20 per seed. Adding it back to R4 ≥ 70%'s picks removes the stall (Table 16). With 51 checkpoints that include checkpoint 1, GTSRB comes within 3% of all 600 in every seed. This is an observation on three runs, made after seeing them, not a tested method.
+
+**Table 16.** GTSRB: diverse selection after R4 ≥ 70%, without → with checkpoint 1 added (test AURC over that of all checkpoints).
+
+| Seed | k = 10 | k = 20 | k = 50 | k = 400 |
+|---|---|---|---|---|
+| 42 | 1.502 → 1.336 | 1.205 → 1.123 | 1.113 → 1.029 | 1.092 → 1.008 |
+| 43 | 1.608 → 1.341 | 1.230 → 1.031 | 1.214 → 1.015 | 1.205 → 1.006 |
+| 44 | 1.262 → 1.197 | 1.065 → 1.031 | 1.053 → 1.019 | 1.038 → 1.004 |
+
+**What "the initial stage" turned out to be.** The study began by treating it as something to skip, and at small budgets it is: from epoch 0, diverse selection spends a pick on checkpoint 0, and its AURC at k = 3 is 1.2–1.7 times the best start's. But at full budget, the first checkpoints order points that later ones score alike. So diverse selection needs two things that pull apart: a start late enough not to spend its few picks on the first checkpoints, and the first checkpoints themselves. With one start for both, the better of the two we tried depends on the dataset (section 8.1). Table 16 suggests a third option, which we have not tested: keep the first checkpoints whatever the start.
+
+### 8.5 What the rules measure: when the validation predictions settle
+
+![R1's quantity on validation through training, with the thresholds and where R1 starts](../../experiments/analysis/output/figures/rule_quantity.png)
+
+**Figure 6.** R1's quantity (the one-epoch change rate on validation, averaged over the last 2 epochs) through training, log scale. Dots: where R1 starts, for each threshold and seed.
+
+**The rules' quantities are nearly flat within a learning-rate phase, and move in steps at the drops** (Figure 6). So a rule starts in the first phase exactly when the first phase's level of its quantity meets its threshold:
+- this holds in 236 of 240 cases: every run and every setting of R1, R2, R4 and R5 (M4);
+- the 4 exceptions are CIFAR-10 settings whose first-phase level is within about 2 points of the threshold.
+
+The settings that start in the first phase in every seed are:
+- all 16 on SVHN and GTSRB;
+- 14 of 16 on FashionMNIST;
+- 10 of 16 on CIFAR-10;
+- 1 of 16 on CIFAR-100.
+
+The others wait for a drop, and start just after one: 61% of R1–R5's starts on CIFAR-100 fall within 3 epochs after a drop, against 9% by chance.
+
+**Why CIFAR-100's quantities sit so far from the thresholds.** At the end of the first phase (validation, epochs 20–24):
+- 36.1% of CIFAR-100's validation points change prediction from one epoch to the next, against 13.3% on CIFAR-10;
+- 77% of that gap comes from the points the final model gets wrong. CIFAR-100 has four times as many, and each changes more often;
+- half of all its changes are switches from one wrong class to another, against 19% on CIFAR-10.
+
+These switches on the final model's errors are exactly SPTD's signal (high TPR). So the change rate can fall below the thresholds only when SPTD's signal fades, which in these runs happens at the drops.
+
+**Why R5 ≥ 90% is the exception on CIFAR-100.** Accuracy doesn't see switches between wrong classes, and its right-to-wrong and wrong-to-right changes nearly cancel. So it levels off in the first phase at 90–93% of its final value, just past the threshold, and R5 ≥ 90% starts at epoch 17. Even so, it is worse than R0 10% in every seed at k = 3 and 5, within noise.
+
+**FashionMNIST shows the same mechanism in a mild form.**
+- R1 < 5% waits for the drop (epochs 25–26), because R1's quantity levels off at 6.3–6.5% at the end of the first phase.
+- 72–77% of those late changes are on T-shirts, pullovers, coats and shirts, which are 40–41% of the points.
+- Unlike on CIFAR-100, they go mostly between the right class and a wrong one. Only the strictest threshold is affected.
+
+### 8.6 One mechanism, opposite outcomes
+
+The label-free rules start when the validation predictions settle. Whether that is a good start depends on when the useful checkpoints end:
+- **CIFAR-100: settling comes long after them.** The useful checkpoints run from $J$'s onset (epoch 7–8) to epoch 24, and the rules start at epochs 25–75. Every label-free rule loses to R0 10%.
+- **GTSRB: settling comes right at them.** Validation settles within the first epochs, and every label-free rule starts by epoch 5, while the useful checkpoints are in epochs 0–2. Most rules beat R0 10% beyond noise, and each epoch of delay costs a lot (k = 3, against 33.9 for R0 10%):
+  - R4 ≥ 70% starts in epoch 0 and scores 13.9;
+  - R1 with m = 2 starts at epochs 2.3–2.7 and scores 20.4–22.0;
+  - R1 with m = 3 and R2 start at 3.3–3.7 and score 26.8–27.0;
+  - R3 starts at 4.3–5.5 and scores 31.5.
+- **FashionMNIST:** every label-free rule but R1 < 5% starts by epoch 5. The curve is lowest at epoch 2 and rises slowly through the first phase, so the early rules are better than R0 10% in every seed, mostly within noise.
+- **CIFAR-10 and SVHN:** the useful region is wide (onset to epoch 25), and most rules and R0 10% land inside it. They tie.
+
+This also explains when a fixed fraction works. Epoch 10 falls inside the useful region of four datasets, but GTSRB's useful checkpoints are over by then. The rules adapt to the dataset, but to the wrong event: settling, not the end of the useful checkpoints. When the two coincide they help; when settling comes too late, they hurt.
+
+### 8.7 SPTD with all checkpoints against SR
+
+- **On SVHN, SPTD flags errors that SR is confident about.** Take SR's most confident errors (below the median point's uncertainty), 6–7% of its errors. SPTD places them at the 64th–67th percentile of uncertainty, SR at the 26th–29th. The training dynamics flag errors whose final softmax looks confident.
+- **On GTSRB, SR separates errors better.** Its AUROC is 0.97 against 0.94, and at 50% coverage its selective risk is 0.04% against 0.20%.
+- **One explanation, ruled out.** SPTD's weights give epochs 0–4, where GTSRB's useful checkpoints are, under 0.001% of the total weight. But with equal weights, SPTD with all checkpoints gets worse (4.1–5.1 against 3.7–4.4), and with equal weights on epochs 0–4 only, also worse (4.2–5.3). This check was added after seeing the results. Section 8.4 shows why weights that low don't silence the first epochs. We have not found why SR does better on GTSRB, and report it as observed.
+
+### 8.8 Which rules hold up on all five datasets (exploratory)
+
+This analysis was not planned. We did it after seeing the Phase 5 results, and it uses test results, so it describes these 15 runs and can't pick a rule for new ones. It is why R4 ≥ 70% is the second start of the budget sweep (section 4.2). For each rule, Table 17 gives how far diverse selection after it lands above the lowest point of its dataset's AURC-vs-start curve, in % of that point, from means over seeds. A rule that starts part-way through epoch 0 can land below the curve, which only has whole-epoch starts; hence the negative values.
+
+**Table 17.** Distance from the best start (%), at k = 3 per dataset, and the worst over the five datasets at each k.
+
+| Rule | CIFAR-10 | CIFAR-100 | SVHN | FashionMNIST | GTSRB | Worst, k = 3 | k = 5 | k = 10 |
+|---|---|---|---|---|---|---|---|---|
+| R5 ≥ 90% of final | 1.7 | 3.1 | 8.1 | −0.9 | −12.5 | **8.1** | **14.3** | **8.6** |
+| R4 ≥ 70% | 6.1 | 14.7 | 6.6 | −3.2 | −21.9 | 14.7 | 16.9 | 23.7 |
+| R5 ≥ 95% of final | 2.7 | 14.7 | 5.2 | 2.8 | −11.7 | 14.7 | 16.9 | 16.2 |
+| R4 ≥ 80% | 2.6 | 23.5 | 9.6 | −2.1 | −16.1 | 23.5 | 24.7 | 22.0 |
+| R1 m = 2, < 20% | 0.1 | 34.0 | 5.8 | 0.0 | 14.7 | 34.0 | 40.2 | 122.1 |
+| R2 < 50% of peak | 5.9 | 15.9 | 7.3 | 5.6 | 50.4 | 50.4 | 94.6 | 231.3 |
+| R3 knee | 3.8 | 20.1 | 10.5 | 5.4 | 76.8 | 76.8 | 155.2 | 359.9 |
+| R0 0% | 50.2 | 18.5 | 71.6 | 19.1 | 16.5 | 71.6 | 51.7 | 45.1 |
+| R0 10% | 2.0 | 0.9 | 12.1 | 9.3 | 90.5 | 90.5 | 182.4 | 408.4 |
+| R6 first drop | 18.3 | 11.9 | 34.2 | 44.2 | 97.3 | 97.3 | 195.0 | 440.2 |
+
+- **R5 ≥ 90% of the final validation accuracy** stays within 15% of the best start on every dataset at every k. It uses labels.
+- **Of the label-free rules, R4 ≥ 70% and ≥ 80% hold up best.** Both stay within 25% of the best start on every dataset at every k. Every other label-free rule lands at least 34% above it on some dataset at k = 3.
+- **No fixed fraction works on all five.** R0 10% is within 12% on four datasets at k = 3, but 90–408% above on GTSRB. R0 0%, the best fraction on GTSRB, is 50–72% above on CIFAR-10 and SVHN.
+- **Why these rules hold up.** Their thresholds are low enough to be met in the first learning-rate phase on four datasets, before the useful checkpoints end. On CIFAR-100 only R5 ≥ 90%'s is (epoch 17), because accuracy doesn't see switches between wrong classes (section 8.5). R4 ≥ 70% and ≥ 80% start at epochs 25 and 39 there, which gives their worst cases, except R4 ≥ 70%'s at k = 10: CIFAR-10, where it starts at or before $J$'s onset (section 8.4).
+- **What this doesn't show.** These two rules were picked out after seeing all five datasets, and the five share one architecture and one schedule. Whether they hold up elsewhere is a prediction to test on new datasets, not a result.
+
+## 9. Discussion
+
+### 9.1 Answer to the research question
+
+In these 15 runs:
+1. **A few diverse checkpoints get SPTD close to all of them only on CIFAR-100,** where 15 of 800 come within 8% in every seed. On the other four datasets, no selection of 50 or fewer gets within 10%: the best stays 13–26% above all checkpoints. Getting within 10% takes 200–400 checkpoints on CIFAR-10, SVHN and FashionMNIST, and doesn't happen by 400 on GTSRB. At these budgets, SR, with one forward pass, does as well as or better than every selection on four of the five datasets. Only on SVHN does diverse selection beat it in every seed, from 30 or 50 checkpoints.
+2. **Two costs separate a few checkpoints from all of them (post hoc).**
+   - The start sets a floor, SPTD with all checkpoints after it. For the 10% start it is 1.15–1.23 times all checkpoints on SVHN and FashionMNIST, and 6.3–6.8 times on GTSRB.
+   - Keeping only k checkpoints after the start costs the rest. At k = 20 that is a factor of 1.34–1.70 on CIFAR-10, SVHN and FashionMNIST, with either start.
+3. **Diversity is the best way we found to spend a small budget.**
+   - At every k ≤ 50, the best of the four selections is a diverse one. Its picks leave fewer test points tied at score 0, with fewer errors among them.
+   - It beats random picks from the same part of training on all five datasets. About half of that advantage on CIFAR, a third on SVHN and a quarter to a third on FashionMNIST comes from staying before the next drop.
+   - Evenly spaced picks within the same phase come close on CIFAR and SVHN. Evenly spaced picks over the run catch up from about 100 checkpoints on CIFAR-10 and SVHN, once diverse picks have covered their phase.
+4. **Diverse selection needs a start after the first checkpoints, and the first checkpoints.**
+   - At small budgets, it works best after a short initial stage, which ends at about $J$'s onset, once checkpoints have mostly stopped disagreeing with the final model on its correct predictions: the first checkpoint or two on FashionMNIST and GTSRB, about one epoch on SVHN, 2–4 epochs on CIFAR-10 and 7–8 on CIFAR-100.
+   - At large budgets, the checkpoints it skips set its floor. On GTSRB they carry most of the ranking.
+5. **Detecting the start from how stable the validation predictions are (R1–R4) measures settling, not the onset.** It works when settling comes before the useful checkpoints end: GTSRB, FashionMNIST, SVHN, and CIFAR-10 for most settings. It fails when settling comes later (CIFAR-100). A fixed fraction fails in the opposite case (GTSRB). Over all five datasets (exploratory), low thresholds on agreement with the final model (R4 ≥ 70% or 80%) come closest to the best start without labels: within 25% everywhere, at k ≤ 10.
+
+The practical value is limited. Choosing checkpoints well narrows SPTD's gap to all of them at small budgets, but closes it only on CIFAR-100, and at those budgets SR is as good or better on four datasets. Selection also doesn't make training cheaper: it needs every checkpoint's validation predictions.
+
+### 9.2 Limits of this study
+
+- **One setup.** One architecture (ResNet-18), one optimiser and step schedule, 100 epochs instead of the paper's 200, and 3 seeds per dataset. The end of the useful region is tied to the step schedule in four datasets, and we ran no other schedule. The floors depend on what the first checkpoints look like, so they may differ with another schedule, warmup or learning rate.
+- **Augmentation is confounded with the dataset.** FashionMNIST and GTSRB were trained without augmentation, so the differences between the two phases may come from that, not from the datasets. It may also make their first epochs more informative, and with them the floors of section 8.1.
+- **GTSRB's validation set leaks,** and its images come from a third-party copy.
+  - Its validation predictions settle within the first epochs, so every rule starts by epoch 5, and validation no longer ranks the start epochs as test does. The early starts didn't hurt here, because the useful checkpoints happen to be early too, but they would have if those had come later.
+  - After epoch 10, its 539 candidates have only 10, 90 and 20 distinct validation disagreement vectors (seeds 42, 43 and 44). So farthest-first soon runs out of distinct candidates and takes the rest in order, which affects both diverse selections on GTSRB at large k.
+- **The diagnostics use labels or test results.** They explain results; they can't select checkpoints.
+- **$J$ summarises single checkpoints.** SPTD combines several, with weights. $J$ explains how the start curve is ordered, but it is not a model of the AURC. Some cases it doesn't explain: diverse selection against evenly spaced picks for some early starts.
+- **Some analyses were added after seeing the results:** section 8.8, the floors, spans and checkpoint-1 check of sections 8.1, 8.3 and 8.4, and the checks marked as such in section 8. They describe these runs; only new runs can test them.
+- **The verdict criteria are strict, with 3 seeds.** "Better in every seed" and "beyond noise in every seed" make ties likely. The bootstrap covers test sampling only.
+- **Two of our expectations couldn't have failed.** Half of H1, and S4, were true by construction: two rules with the same start give the same picks. We should have seen this when writing them.
+- **The evenly spaced whole-run baseline includes checkpoint 0.** That checkpoint has weight 0, so the baseline uses one checkpoint fewer than its budget, which matters only at the smallest budgets. We noticed this while writing the first draft. Against random whole-run picks, the conclusion of section 7.5 holds except on GTSRB.
+- **What selection still costs.** Diverse selection, R4 and R5 need the final model, and R2 and R3 the whole run's change-rate curve. So every checkpoint's validation predictions must be recorded during training, and the candidate checkpoints kept until training ends. The saving is at inference ($k + 1$ forward passes instead of $T$) and in long-term storage.
+- **The metric is AURC.** The paper reports selective accuracy at fixed coverages. We didn't check whether the budget picture differs at a particular coverage.
+
+## 10. Side findings
+
+- **Softmax Response in float32 ties many points.** The released code computes SR's score as $1 - \max_y p$ in float32. On our first run, the top probability was exactly 1.0 for 57.1% of the test points, so they tie at 0 and no coverage below 57% can be chosen. Summing the other probabilities gives the same quantity without ties: an exact AURC of 0.0175 instead of 0.0198. The paper's Table 1 shows a plateau that fits this, with SR's accuracy on CIFAR-10 flat at 98.5–98.7% from 70% coverage down to 10%. We haven't confirmed how the paper computed SR.
+- **The released code's AURC is an approximation.** It uses 100,000 thresholds spaced evenly between 0 and the highest score, so scores closer together than 1/100,000 of the maximum can fall into the same step and count as tied. For SPTD's scores this doesn't matter (within 0.0002), but for the stable SR score it does: 0.0213 instead of the exact 0.0175. We use the exact AURC throughout.
+- **The weighting exponent barely matters.** On our first run, κ = 1, 2 and 3 gave the same AURC to within 0.0003, for every subset we studied.
+- **The entropy term** that the code adds to every method's loss (section 2.3) is not in the paper's description of SPTD.
+
+## 11. Conclusion and future work
+
+We asked whether a few checkpoints chosen for diversity can replace all of them in SPTD. In these 15 runs, mostly not. On CIFAR-100, 15 of 800 come within 8% of all of them. On the other four datasets, even the best of four selections with 50 checkpoints stays 13–26% above all of them, and SR, with one forward pass, does as well or better on four of the five datasets at those budgets. Diverse selection is still the best of the four ways we tried to spend a small budget, and why it falls short shows where SPTD's information is. It sits in checkpoints that already agree with the final model on its correct predictions but not on its errors. Those come early: from a dataset-dependent onset until the first learning-rate drop on CIFAR and SVHN, fading through the first phase on FashionMNIST, and in the first epochs on GTSRB. The very first checkpoints, with almost no weight in the score, still order the points that no later checkpoint flags. So a start late enough to keep diverse selection off them at small budgets sets a floor at large ones. The rules we built to detect that start measure something related but different, when the predictions settle. That made them fail on CIFAR-100 and succeed on GTSRB, through the same mechanism.
+
+Next steps:
+- **Keep the first checkpoints whatever the start.** On GTSRB, adding checkpoint 1 to 50 diverse picks brought SPTD within 3% of all checkpoints in every seed (section 8.4). That was observed after seeing the results, so it is a prediction to commit before new runs test it.
+- **Test the findings on new data.** Two more datasets, Stanford Cars and Food-101, are planned. Before analysing them, we will commit predictions for the budget sweep and for section 8.8's finding. For the sweep: the floor of the 10% start, whether diverse selection from epoch 0 does better at k ≤ 50, and whether keeping the first checkpoints closes the gap. For section 8.8: whether R4 ≥ 70% and R5 ≥ 90% land within 25% of the best start on both.
+- **A label-free proxy for the onset.** For example, the change rate among points the model is already confident about, which would track the fall in FPR rather than the end of all change.
+- **Another learning-rate schedule** (cosine or constant), to test whether the drops cause the steps.
+- **FashionMNIST and GTSRB with augmentation,** to separate the dataset from the training recipe.
+
+## References
+
+- Geifman, Y., & El-Yaniv, R. (2017). Selective classification for deep neural networks. *NeurIPS*.
+- Geifman, Y., Uziel, G., & El-Yaniv, R. (2019). Bias-reduced uncertainty estimation for deep neural classifiers. *ICLR*.
+- Gonzalez, T. F. (1985). Clustering to minimize the maximum intercluster distance. *Theoretical Computer Science*, 38, 293–306.
+- He, K., Zhang, X., Ren, S., & Sun, J. (2016). Deep residual learning for image recognition. *CVPR*.
+- Krizhevsky, A. (2009). *Learning multiple layers of features from tiny images.* Technical report, University of Toronto.
+- Netzer, Y., Wang, T., Coates, A., Bissacco, A., Wu, B., & Ng, A. Y. (2011). Reading digits in natural images with unsupervised feature learning. *NIPS Workshop on Deep Learning and Unsupervised Feature Learning*.
+- Rabanser, S., et al. (2025). Selective prediction via training dynamics. *Transactions on Machine Learning Research*. arXiv:2205.13532.
+- Satopää, V., Albrecht, J., Irwin, D., & Raghavan, B. (2011). Finding a "Kneedle" in a haystack: detecting knee points in system behavior. *ICDCS Workshops*.
+- Stallkamp, J., Schlipsing, M., Salmen, J., & Igel, C. (2012). Man vs. computer: benchmarking machine learning algorithms for traffic sign recognition. *Neural Networks*, 32, 323–332.
+- Xiao, H., Rasul, K., & Vollgraf, R. (2017). Fashion-MNIST: a novel image dataset for benchmarking machine learning algorithms. arXiv:1708.07747.
+
+## Appendix A. Reproducibility audit of the released code
+
+The full notes, in Portuguese, are in `docs/reproducibility_notes.md`. Every change to the authors' code is listed there.
+
+**Table 18.** Problems found in the released code, and what we did.
+
+| # | Symptom | Cause | Fix |
+|---|---|---|---|
+| 1 | Training is stable at first (62% accuracy after 3 epochs), then diverges: the loss becomes NaN and accuracy falls to chance | The code's defaults (learning rate 0.1, weight decay $5 \cdot 10^{-4}$) differ from the paper's ($10^{-2}$ and $10^{-4}$, Sec. 4.1) | Pass the paper's values |
+| 2 | NaN loss even with the entropy term's weight set to 0 | $\log 0$ when a softmax probability underflows to 0, and $0 \cdot (-\infty)$ = NaN | $\log(p + 10^{-12})$ |
+| 3 | A crash when the validation predictions are concatenated | Validation was recorded once per epoch, as 1-D tensors, while test was recorded every 50 mini-batches | First `stack` instead of `cat`; later, validation is recorded at the same checkpoints as test, so both have $T$ checkpoints |
+| 4 | A new 100-epoch run "finishes" in seconds, at 10% accuracy | The results folder ignored the training settings, so an earlier, failed run's model was silently reloaded | Folder names include every training setting and a results version; each run saves its `config.json` |
+| 5 | Settings chosen on validation don't carry over to test | Validation images were augmented like training images (random crops and flips) | Validation uses the test transform |
+| 6 | `import wandb` fails in a fresh environment | Unpinned dependencies (`sentry-sdk` 2.x, new `setuptools`) | Pin `sentry-sdk<2` and `setuptools<70`. On the cluster's H100 GPUs, use the CUDA 11.8 build of the same PyTorch |
+
+We also save the true labels and the final model's softmax outputs, used for SR.
+
+## Appendix B. Where the numbers come from
+
+All scripts are in `experiments/analysis/` and are run from the repository root, in this order: `run_pipeline.py`, `deep_analysis.py`, `check_expectations.py`, `phase5_posthoc.py`, `budget_sweep.py`, `budget_posthoc.py`, `report_tables.py`, `deep_figures.py`. Their outputs are in `experiments/analysis/output/`.
+
+**Table 19.** Sources of the numbers in this report.
+
+| In this report | Script | Output file | Working document with the details |
+|---|---|---|---|
+| Tables 1, 3, 7–10, 13 and 20; section 8.4 (checkpoint 0) | `report_tables.py` | `report_tables.txt` | — |
+| Section 6 and Table 4; sections 7.1–7.2 and Table 6; Table 15, and the sweep's diagnostics in sections 8.1, 8.3 and 8.4 (where the picks fall, points at score 0, errors flagged) | `budget_sweep.py` | `budget_sweep.txt`, `budget_sweep.csv`, `budget_bootstrap.csv` | `expectations_budget.md`, `results_vs_expectations_budget.md` |
+| Tables 11, 12 and 16; the floors and spans of training in sections 8.1, 8.3 and 8.4 | `budget_posthoc.py` | `budget_posthoc.txt`, `budget_floor.csv` | `results_vs_expectations_budget.md`, section 9 |
+| Section 6 and Table 5, Phase 4 | `check_expectations.py` | `check_expectations.txt` | `expectations.md`, `results_vs_expectations.md` |
+| Section 6 and Table 5, Phase 5 | `check_expectations.py` | `check_expectations_phase5.txt` | `expectations_phase5.md`, `results_vs_expectations_phase5.md` |
+| The other diagnostics of section 8 | `deep_analysis.py` | `deep_analysis.txt`, `deep_analysis_phase5.txt`, `deep/*.csv` | `deep_analysis.md`; section 7 of `results_vs_expectations_phase5.md` |
+| Post hoc checks in sections 8.6 and 8.7 | `phase5_posthoc.py` | `phase5_posthoc.txt` | `results_vs_expectations_phase5.md`, section 7 |
+| Table 17 | `check_expectations.py` (`rule_regret`) | end of `check_expectations_phase5.txt` | `results_vs_expectations_phase5.md`, section 8 |
+| Figures 1–6 | `deep_figures.py` (Figure 1 also by `budget_sweep.py`) | `figures/` | — |
+| Sections 2.2, 3 (our first run) and 10 | `sanity_checks.py` | printed | `notebooks/diverse_checkpoint_selection.ipynb`; `docs/next_steps.md`, section 1 |
+
+The weight shares in sections 2.2 and 8.4 follow from SPTD's formula alone. `notebooks/results.ipynb` shows most of these tables, read from the same outputs, the budget sweep included (its section 10). The tables of ties and of checkpoint 0 are only in `report_tables.txt`.
+
+## Appendix C. Every rule's start and result
+
+**Table 20.** Each rule's start epoch (whole epochs, mean over seeds) → diverse selection's test AURC at k = 3 (× 1000), with the verdict against R0 10%:
 - ++ (−−) better (worse) beyond test noise in every seed;
 - \+ (−) better (worse) in every seed by sign only;
 - = otherwise.
@@ -278,325 +780,3 @@ The verdicts at k = 5 and 10 are in `report_tables.txt` (Appendix B).
 | R5 ≥ 95% of final | 16.7 → 47.2 = | 25.0 → 238.6 −− | 2.0 → 13.9 = | 0.3 → 42.0 + | 0.0 → 15.7 ++ |
 | R5 ≥ 98% of final | 25.0 → 56.5 −− | 32.0 → 254.0 −− | 5.7 → 14.8 = | 2.7 → 42.1 + | 1.0 → 17.3 ++ |
 | R6 first drop | 25 → 54.4 −− | 25 → 232.9 −− | 25 → 17.8 −− | 25 → 59.0 −− | 25 → 35.2 − |
-
-**Table 7.** Rules better or worse than R0 10% in every seed, at k = 3 / 5 / 10, out of the rules that start in every seed. In brackets: how many of them beyond noise.
-
-| Dataset (rules compared) | Better | Worse |
-|---|---|---|
-| CIFAR-10 (22) | 0 / 0 / 0 (0 / 0 / 0) | 11 / 10 / 16 (8 / 8 / 9) |
-| CIFAR-100 (20) | 0 / 0 / 0 (0 / 0 / 0) | 19 / 19 / 17 (17 / 17 / 16) |
-| SVHN (22) | 6 / 4 / 0 (0 / 0 / 0) | 4 / 4 / 8 (4 / 3 / 3) |
-| FashionMNIST (22) | 16 / 16 / 15 (0 / 8 / 3) | 6 / 4 / 5 (4 / 4 / 4) |
-| GTSRB (22) | 17 / 19 / 19 (17 / 19 / 18) | 3 / 3 / 3 (1 / 0 / 2) |
-
-- **On the Phase 4 datasets, no rule beats R0 10% beyond noise.**
-  - On CIFAR-10 and SVHN, every rule that starts between epochs 1 and 17 ties with it, or differs only within noise. At k = 3, the rules worse beyond noise are those that start at the first checkpoint or at the first drop or later, plus R0 20% on SVHN.
-  - On CIFAR-100, every label-free rule starts at epoch 25 or later, and every one is worse beyond noise, at every k.
-- **On the Phase 5 datasets, most rules beat it.**
-  - On GTSRB, 17–19 of 22 rules do, beyond noise, at each k.
-  - On FashionMNIST, every rule that starts in epochs 0–5 except R0 0% (16 rules) is better in every seed at k = 3, by 3–11%. They are better beyond noise only at k = 5 (8 rules) and k = 10 (3).
-- **The best fixed fraction depends on the dataset:** 5–20% on the Phase 4 datasets, depending on k, 5% on FashionMNIST, and 0% on GTSRB.
-- **Choosing a rule's setting on validation works, except where validation leaks.**
-  - For each rule, the setting with the lowest validation AURC lands within 10% of that rule's best setting on test in all 45 Phase 4 cases, 15 of 15 on FashionMNIST, and 13 of 15 on GTSRB.
-  - Validation ranks the start epochs as test does: Spearman 0.90–0.98 on the Phase 4 datasets, 0.97–0.99 on FashionMNIST.
-  - On GTSRB, where validation leaks, the correlation is −0.14 to 0.61.
-
-### 7.3 Diversity, against picks from the same part of training
-
-**Table 8.** Number of rules for which diverse selection is better than a control with the same start in every seed, at k = 3 / 5 / 10. Last column: the share of its advantage over the window control that comes from staying before the next drop (section 8.6).
-
-| Dataset (rules) | vs random in 25 epochs | vs random after the start | vs evenly spaced after the start | Share from staying before the drop |
-|---|---|---|---|---|
-| CIFAR-10 (23) | 21 / 20 / 15 | 22 / 22 / 22 | 21 / 21 / 20 | 50 / 46 / 62% |
-| CIFAR-100 (21) | 20 / 20 / 20 | 21 / 21 / 21 | 17 / 18 / 19 | 47 / 45 / 47% |
-| SVHN (23) | 22 / 20 / 15 | 22 / 22 / 23 | 16 / 19 / 19 | 29 / 32 / 38% |
-| FashionMNIST (23) | 22 / 22 / 21 | 23 / 23 / 23 | 23 / 23 / 23 | 26 / 28 / 31% |
-| GTSRB (23) | 22 / 21 / 22 | 22 / 20 / 21 | 19 / 20 / 20 | 3 / 3 / 2% |
-
-- **Diverse selection beats random picks from the same 25-epoch window** for 15–22 of the 23 rules (20 of 21 on CIFAR-100). We expected a tie (H3), from our first run, whose validation images were augmented.
-- **Where it loses to the window control in every seed,** the start is at epoch 5 or earlier: 0–4 rules per dataset and k. Most are R0 0%, whose picks include checkpoint 0. On GTSRB it never loses.
-- **Against picks over the whole run:**
-  - Diverse selection after R0 10% beats evenly spaced picks over the run in every seed, on every dataset, at every k (S6, Q1). That baseline includes checkpoint 0, though, so it uses one checkpoint fewer in effect.
-  - Against random picks over the whole run, which almost never include checkpoint 0, diverse selection still wins in every seed on the four other datasets at every k.
-  - On GTSRB, against random picks, it ties at k = 3 and loses at k = 5 and 10. There, epoch 10 is already past the useful checkpoints (section 8.1), and random picks sometimes land in the first epochs.
-
-### 7.4 SPTD with all checkpoints, against SR
-
-**Table 9.** SPTD with all checkpoints against SR: test AURC × 1000 (mean over seeds), and the difference per seed with its 95% paired bootstrap interval.
-
-| Dataset | SPTD | SR | SPTD − SR, per seed [95% interval] | Verdict |
-|---|---|---|---|---|
-| CIFAR-10 | 18.2 | 18.4 | −0.70 [−1.52, 0.18]; +0.20 [−1.14, 1.62]; −0.26 [−1.55, 1.22] | tie |
-| CIFAR-100 | 146.7 | 147.7 | −1.63 [−3.77, 0.48]; −0.44 [−2.48, 1.74]; −0.92 [−2.71, 1.03] | SPTD lower in every seed, within noise |
-| SVHN | 5.1 | 7.6 | −2.48 [−3.42, −1.55]; −2.38 [−3.42, −1.42]; −2.85 [−4.02, −1.70] | SPTD better beyond noise |
-| FashionMNIST | 13.1 | 14.4 | −0.95 [−1.97, −0.02]; −1.81 [−3.22, −0.38]; −1.23 [−2.34, −0.10] | SPTD better beyond noise |
-| GTSRB | 4.1 | 2.5 | +1.67 [0.39, 2.78]; +1.35 [0.12, 2.50]; +1.74 [0.71, 2.79] | SR better beyond noise |
-
-With all its checkpoints, SPTD is better than SR beyond noise on two datasets, ties on two, and is worse on GTSRB. In these runs it is competitive with SR, as the paper reports, but not uniformly better.
-
-## 8. Analysis: what worked, what didn't, and why
-
-### 8.1 What makes a checkpoint useful
-
-A checkpoint helps SPTD when it disagrees with the final model on the model's errors (high TPR) but not on its correct predictions (low FPR), that is, when its separation $J$ is high. Figure 2 shows both rates through training, and Table 10 gives $J$ and SPTD on one epoch's checkpoints.
-
-![TPR and FPR of each checkpoint through training, five datasets](../../experiments/analysis/output/figures/separation.png)
-
-**Figure 2.** For each checkpoint, the share of the final model's errors (TPR, coloured) and of its correct predictions (FPR, grey) on which it disagrees with the final model. Test, mean of 3 seeds.
-
-**Table 10.** Separation $J$ (%) and test AURC × 1000 of SPTD using one epoch's checkpoints only. Test, mean over the epoch's checkpoints and over seeds. A random ranking would score 105, 375, 41, 81 and 40.
-
-| Epoch | 0 | 1 | 2 | 3 | 5 | 10 | 24 | 26 | 49 | 99 |
-|---|---|---|---|---|---|---|---|---|---|---|
-| CIFAR-10: J | 19.4 | 30.8 | 35.0 | 36.7 | 38.5 | 39.3 | 36.9 | 33.4 | 29.8 | 12.2 |
-| CIFAR-10: AURC | 56.9 | 46.7 | 42.7 | 40.0 | 38.0 | 37.0 | 35.2 | 45.5 | 43.1 | 79.0 |
-| CIFAR-100: J | 2.7 | 12.5 | 20.6 | 27.9 | 33.5 | 39.9 | 39.1 | 35.3 | 27.2 | 8.4 |
-| CIFAR-100: AURC | 327.1 | 270.4 | 238.8 | 215.0 | 199.3 | 181.9 | 173.3 | 208.4 | 221.7 | 328.1 |
-| SVHN: J | 31.2 | 51.5 | 52.7 | 52.0 | 52.0 | 50.9 | 46.6 | 44.6 | 37.6 | 16.7 |
-| SVHN: AURC | 10.7 | 9.9 | 9.6 | 10.0 | 10.0 | 10.6 | 11.3 | 14.3 | 13.8 | 26.5 |
-| FashionMNIST: J | 32.9 | 36.0 | 35.9 | 34.4 | 33.7 | 30.8 | 23.2 | 14.1 | 5.3 | 3.0 |
-| FashionMNIST: AURC | 27.6 | 30.3 | 29.8 | 29.9 | 28.6 | 29.4 | 34.6 | 57.9 | 71.9 | 75.4 |
-| GTSRB: J | 32.9 | 37.7 | 31.2 | 24.3 | 14.3 | 9.5 | 7.0 | 6.7 | 6.3 | 6.3 |
-| GTSRB: AURC | 8.5 | 9.7 | 13.3 | 19.0 | 31.1 | 33.8 | 34.7 | 35.1 | 34.6 | 34.5 |
-
-**How J evolves.**
-- **J rises fast at first.** The first checkpoints disagree with the final model almost everywhere, on its correct predictions too, so FPR is high. FPR then falls fast. $J$ reaches its onset (90% of its first-phase maximum) at epochs 0–1 on FashionMNIST and GTSRB, 1 on SVHN, 2–4 on CIFAR-10 and 7–8 on CIFAR-100.
-- **How long it stays high depends on the dataset.**
-  - On CIFAR-10, CIFAR-100 and SVHN, $J$ stays near its peak until the first drop. TPR then falls at every drop: fewer of the final model's errors are still predicted differently.
-  - On FashionMNIST, $J$ falls slowly through the first phase (36.0% at epoch 1, 23.2% at 24), then sharply at the drop (14.1%).
-  - On GTSRB it collapses within a few epochs: 37.7% at epoch 1, 9.5% at epoch 10. From epoch 10 on, the checkpoints disagree with the final model on only 6–10% of its errors: they make the same mistakes.
-- **SPTD on one epoch follows J** (Figure 3).
-  - Over the last 15 epochs of the second phase it is 1.24–1.29 times worse than over those of the first on the Phase 4 datasets, and 2.23 times worse on FashionMNIST.
-  - On GTSRB the ratio is 1.01. There is no step because the signal is gone before the drop: from about epoch 8 on, SPTD on one epoch's checkpoints scores 33–35, closer to a random ranking (40) than to its level in epoch 0 (8.5).
-
-![SPTD on one epoch's checkpoints, relative to its first-phase level](../../experiments/analysis/output/figures/one_epoch_staircase.png)
-
-**Figure 3.** Test AURC of SPTD on one epoch's checkpoints, divided by its mean over epochs 10–24 (mean of 3 seeds). It steps up at the learning-rate drops, except on GTSRB.
-
-**Why the learning-rate drops matter (suspected, not tested).** With a smaller learning rate, each SGD step moves the model less, so it stops oscillating on contested points and commits to its final answers, wrong ones included. On CIFAR-10, the share of the final model's errors whose prediction changes within an epoch falls from 78% to 61% at the first drop. In the training code, nothing but the learning-rate schedule is tied to epochs 25, 50 and 75, and on the four datasets with steps, the steps line up with those epochs. Only a run with another schedule would show that the drops cause them, and we didn't do one.
-
-**Why FashionMNIST and GTSRB settle early (likely, not isolated).** Both were trained without data augmentation, unlike CIFAR and SVHN. On GTSRB, validation, whose images have near-duplicates in training, is 99% accurate from epoch 1.5–2.5, so the model fits its training images within two or three epochs. We didn't train either dataset with augmentation, so these runs can't separate the effect of the dataset from that of augmentation.
-
-### 8.2 The AURC-vs-start curve follows what diverse selection picks
-
-Diverse selection takes checkpoint $T-2$ plus checkpoints soon after its start: in Phase 4, its first pick was within 2 epochs of the start in 84–98% of cases. So its AURC should follow the separation of those picks. Across starts 0–60, the AURC is rank-correlated with the mean $J$ of the picks ($T-2$ left out):
-- −0.88 to −1.00 in all 27 combinations of dataset, k and seed of Phase 4;
-- −0.97 to −0.99 on FashionMNIST;
-- −0.85 to −0.93 on GTSRB, except in seed 43 (−0.37 to −0.69).
-
-The GTSRB exception is not a failure of the explanation. Over starts 0–10, the correlation is −0.88 to −0.99 in every seed and at every k. Beyond epoch 10, neither quantity moves much: within a seed, the AURC varies by 1.3–3.6 and $J$ by 1.6–5.3 points. Their ranking there is noise, and in seed 43 it drags down the correlation over 0–60.
-
-So the curve is lowest where the picks' $J$ is highest: between the onset and the first drop on CIFAR and SVHN, and in the first epochs on FashionMNIST and GTSRB.
-
-### 8.3 What the rules measure: when the validation predictions settle
-
-![R1's quantity on validation through training, with the thresholds and where R1 starts](../../experiments/analysis/output/figures/rule_quantity.png)
-
-**Figure 4.** R1's quantity (the one-epoch change rate on validation, averaged over the last 2 epochs) through training, log scale. Dots: where R1 starts, for each threshold and seed.
-
-**The rules' quantities are nearly flat within a learning-rate phase, and move in steps at the drops** (Figure 4). So a rule starts in the first phase exactly when the first phase's level of its quantity meets its threshold:
-- this holds in 236 of 240 cases: every run and every setting of R1, R2, R4 and R5 (M4);
-- the 4 exceptions are CIFAR-10 settings whose first-phase level is within about 2 points of the threshold.
-
-The settings that start in the first phase in every seed are:
-- all 16 on SVHN and GTSRB;
-- 14 of 16 on FashionMNIST;
-- 10 of 16 on CIFAR-10;
-- 1 of 16 on CIFAR-100.
-
-The others wait for a drop, and start just after one: 61% of R1–R5's starts on CIFAR-100 fall within 3 epochs after a drop, against 9% by chance.
-
-**Why CIFAR-100's quantities sit so far from the thresholds.** At the end of the first phase (validation, epochs 20–24):
-- 36.1% of CIFAR-100's validation points change prediction from one epoch to the next, against 13.3% on CIFAR-10;
-- 77% of that gap comes from the points the final model gets wrong. CIFAR-100 has four times as many, and each changes more often;
-- half of all its changes are switches from one wrong class to another, against 19% on CIFAR-10.
-
-These switches on the final model's errors are exactly SPTD's signal (high TPR). So the change rate can fall below the thresholds only when SPTD's signal fades, which in these runs happens at the drops.
-
-**Why R5 ≥ 90% is the exception on CIFAR-100.** Accuracy doesn't see switches between wrong classes, and its right-to-wrong and wrong-to-right changes nearly cancel. So it levels off in the first phase at 90–93% of its final value, just past the threshold, and R5 ≥ 90% starts at epoch 17. Even so, it is worse than R0 10% in every seed at k = 3 and 5, within noise.
-
-**FashionMNIST shows the same mechanism in a mild form.**
-- R1 < 5% waits for the drop (epochs 25–26), because R1's quantity levels off at 6.3–6.5% at the end of the first phase.
-- 72–77% of those late changes are on T-shirts, pullovers, coats and shirts, which are 40–41% of the points.
-- Unlike on CIFAR-100, they go mostly between the right class and a wrong one. Only the strictest threshold is affected.
-
-### 8.4 One mechanism, opposite outcomes
-
-The label-free rules start when the validation predictions settle. Whether that is a good start depends on when the useful checkpoints end:
-- **CIFAR-100: settling comes long after them.** The useful checkpoints run from $J$'s onset (epoch 7–8) to epoch 24, and the rules start at epochs 25–75. Every label-free rule loses to R0 10%.
-- **GTSRB: settling comes right at them.** Validation settles within the first epochs, and every label-free rule starts by epoch 5, while the useful checkpoints are in epochs 0–2. Most rules beat R0 10% beyond noise, and each epoch of delay costs a lot (k = 3, against 33.9 for R0 10%):
-  - R4 ≥ 70% starts in epoch 0 and scores 13.9;
-  - R1 with m = 2 starts at epochs 2.3–2.7 and scores 20.4–22.0;
-  - R1 with m = 3 and R2 start at 3.3–3.7 and score 26.8–27.0;
-  - R3 starts at 4.3–5.5 and scores 31.5.
-- **FashionMNIST:** every label-free rule but R1 < 5% starts by epoch 5. The curve is lowest at epoch 2 and rises slowly through the first phase, so the early rules are better than R0 10% in every seed, mostly within noise.
-- **CIFAR-10 and SVHN:** the useful region is wide (onset to epoch 25), and most rules and R0 10% land inside it. They tie.
-
-This also explains when a fixed fraction works. Epoch 10 falls inside the useful region of four datasets, but GTSRB's useful checkpoints are over by then. The rules adapt to the dataset, but to the wrong event: settling, not the end of the useful checkpoints. When the two coincide they help; when settling comes too late, they hurt.
-
-### 8.5 Starting too early costs only at the very first checkpoints
-
-From Phase 4 we expected an early start to hurt everywhere (P2): diverse selection would pick near-random checkpoints. On FashionMNIST and GTSRB, R4 ≥ 70% starts one or two checkpoints into training and is among the best rules. What costs is the very first checkpoint:
-- **Checkpoint 0 is useless twice over.** It is taken after one SGD step, so it is near random (1–13% test accuracy) and separates nothing ($J$ between −2% and 3%). On top of that, its weight in SPTD's score is 0.
-- **R0 0% wastes a pick on it.** From R0 0%, and from start 0 on the curve, diverse selection picks checkpoint 0 in 93% of cases, because it is the farthest from $T-2$. On GTSRB, R0 0% keeps checkpoints 0, 1–2 and $T-2$ and scores 20.8. R4 ≥ 70% keeps checkpoints 2 and 3 (70–91% accurate on validation) and $T-2$ and scores 13.9. On FashionMNIST the two score 48.7 and 39.6.
-- **Early starts cost more where $J$ rises slowly.** On CIFAR-10, R4 ≥ 70% starts at epoch 2.4–2.6, at or before $J$'s onset (FPR is still 28% at epoch 2). It is worse than R0 10% in every seed at every k, and beyond noise at k = 10. On SVHN, where $J$ is near its maximum after one epoch, the rules that start half-way through epoch 0 tie with R0 10% at k = 3 and 5, and are worse within noise at k = 10.
-
-So the part of the initial stage that has to be skipped is short: the first checkpoint or two on FashionMNIST and GTSRB, about one epoch on SVHN, 2–4 epochs on CIFAR-10 and 7–8 on CIFAR-100.
-
-### 8.6 What diversity adds
-
-![Where diverse selection picks, for some rules](../../experiments/analysis/output/figures/picks.png)
-
-**Figure 5.** Where diverse selection's picks fall after some rules' starts (k = 5, seed 42; checkpoint $T-2$, picked every time, not drawn).
-
-**Diverse selection stays before the next drop by itself.** Farthest-first starts from $T-2$. After each drop the checkpoints are closer to it, so they are rarely chosen (Figure 5). At k = 3, the share of picks in a later learning-rate phase than the start is:
-- for diverse selection: 0.0% on CIFAR-10, 2.4% on CIFAR-100, 0.0% on SVHN and FashionMNIST, and 2.2% on GTSRB;
-- for the window control: 29.7%, 25.7%, 18.5%, 12.5% and 14.1%.
-
-**That explains part of its advantage.** We split the gap to the window control in three, with the controls of section 4.3:
-- staying before the drop: 45–62% of it on CIFAR, 29–38% on SVHN, 26–31% on FashionMNIST and 2–3% on GTSRB, where the curve has no step at the drop (Table 8);
-- even spacing instead of random picks within the phase;
-- what farthest-first adds beyond even spacing.
-
-**Evenly spaced picks within the start's phase come close on CIFAR and SVHN.** Diverse selection beats them in every seed for only 7–10 of 23 rules on CIFAR-10, 7–15 of 21 on CIFAR-100 and 7–9 of 23 on SVHN, depending on k. On FashionMNIST and GTSRB it beats them for 17–21 of 23.
-
-**The rest comes from where the picks go within the phase.** Diverse picks are not individually better: on the Phase 4 datasets, their mean $J$ is within one point of that of random picks to the next drop. But together they flag more points, and the points none of them flags have fewer errors. This matters because the unflagged points are accepted first, and AURC weighs an error by how early it is accepted: an error at rank $r$ of $n$ adds about $\ln(n/r)/n$. At k = 3, mean over rules:
-
-| | Diverse | Evenly spaced to the next drop | Random in 25 epochs |
-|---|---|---|---|
-| CIFAR-10: unflagged points (their error rate) | 75.1% (4.6%) | 81.3% (4.9%) | 83.7% (5.2%) |
-| CIFAR-100 | 66.5% (23.1%) | 68.5% (23.8%) | 71.2% (25.0%) |
-| SVHN | 86.1% (1.4%) | 91.1% (1.5%) | 93.6% (1.6%) |
-
-**On FashionMNIST and GTSRB its preference for early checkpoints helps directly.** There the earliest checkpoints after the first few are the most useful.
-- At k = 3, diverse picks have $J$ = 30.4% on FashionMNIST and 25.5% on GTSRB, against 24.1% and 9.6% for the window control.
-- On GTSRB, the window control's picks give a score of 0 to 98.2% of the test points.
-
-The same preference costs when the first checkpoints after the start are poor, as from start 0, where most of its losses to the window control are (section 7.3).
-
-**What this changes from our first look.** Phase 1 concluded that diversity adds nothing beyond the training phase. That came from one run whose validation images were augmented, and it doesn't hold here.
-
-### 8.7 SPTD with all checkpoints against SR
-
-- **On SVHN, SPTD flags errors that SR is confident about.** Take SR's most confident errors (below the median point's uncertainty), 6–7% of its errors. SPTD places them at the 64th–67th percentile of uncertainty, SR at the 26th–29th. The training dynamics flag errors whose final softmax looks confident.
-- **On GTSRB, SR separates errors better.** Its AUROC is 0.97 against 0.94, and at 50% coverage its selective risk is 0.04% against 0.20%.
-- **One explanation, ruled out.** SPTD's weights give epochs 0–4, where GTSRB's useful checkpoints are, under 0.001% of the total weight. But with equal weights, SPTD with all checkpoints gets worse (4.1–5.1 against 3.7–4.4), and with equal weights on epochs 0–4 only, also worse (4.2–5.3). This check was added after seeing the results. We have not found why SR does better on GTSRB, and report it as observed.
-
-### 8.8 Which rules hold up on all five datasets (exploratory)
-
-This analysis was not planned. We did it after seeing the Phase 5 results, and it uses test results, so it describes these 15 runs and can't pick a rule for new ones. For each rule, Table 11 gives how far diverse selection after it lands above the lowest point of its dataset's AURC-vs-start curve, in % of that point, from means over seeds. A rule that starts part-way through epoch 0 can land below the curve, which only has whole-epoch starts; hence the negative values.
-
-**Table 11.** Distance from the best start (%), at k = 3 per dataset, and the worst over the five datasets at each k.
-
-| Rule | CIFAR-10 | CIFAR-100 | SVHN | FashionMNIST | GTSRB | Worst, k = 3 | k = 5 | k = 10 |
-|---|---|---|---|---|---|---|---|---|
-| R5 ≥ 90% of final | 1.7 | 3.1 | 8.1 | −0.9 | −12.5 | **8.1** | **14.3** | **8.6** |
-| R4 ≥ 70% | 6.1 | 14.7 | 6.6 | −3.2 | −21.9 | 14.7 | 16.9 | 23.7 |
-| R5 ≥ 95% of final | 2.7 | 14.7 | 5.2 | 2.8 | −11.7 | 14.7 | 16.9 | 16.2 |
-| R4 ≥ 80% | 2.6 | 23.5 | 9.6 | −2.1 | −16.1 | 23.5 | 24.7 | 22.0 |
-| R1 m = 2, < 20% | 0.1 | 34.0 | 5.8 | 0.0 | 14.7 | 34.0 | 40.2 | 122.1 |
-| R2 < 50% of peak | 5.9 | 15.9 | 7.3 | 5.6 | 50.4 | 50.4 | 94.6 | 231.3 |
-| R3 knee | 3.8 | 20.1 | 10.5 | 5.4 | 76.8 | 76.8 | 155.2 | 359.9 |
-| R0 0% | 50.2 | 18.5 | 71.6 | 19.1 | 16.5 | 71.6 | 51.7 | 45.1 |
-| R0 10% | 2.0 | 0.9 | 12.1 | 9.3 | 90.5 | 90.5 | 182.4 | 408.4 |
-| R6 first drop | 18.3 | 11.9 | 34.2 | 44.2 | 97.3 | 97.3 | 195.0 | 440.2 |
-
-- **R5 ≥ 90% of the final validation accuracy** stays within 15% of the best start on every dataset at every k. It uses labels.
-- **Of the label-free rules, R4 ≥ 70% and ≥ 80% hold up best.** Both stay within 25% of the best start on every dataset at every k. Every other label-free rule lands at least 34% above it on some dataset at k = 3.
-- **No fixed fraction works on all five.** R0 10% is within 12% on four datasets at k = 3, but 90–408% above on GTSRB. R0 0%, the best fraction on GTSRB, is 50–72% above on CIFAR-10 and SVHN.
-- **Why these rules hold up.** Their thresholds are low enough to be met in the first learning-rate phase on four datasets, before the useful checkpoints end. On CIFAR-100 only R5 ≥ 90%'s is (epoch 17), because accuracy doesn't see switches between wrong classes (section 8.3). R4 ≥ 70% and ≥ 80% start at epochs 25 and 39 there, which gives their worst cases, except R4 ≥ 70%'s at k = 10: CIFAR-10, where it starts at or before $J$'s onset (section 8.5).
-- **What this doesn't show.** These two rules were picked out after seeing all five datasets, and the five share one architecture and one schedule. Whether they hold up elsewhere is a prediction to test on new datasets, not a result.
-
-## 9. Discussion
-
-### 9.1 Answer to the research question
-
-In these 15 runs:
-1. **The initial stage that matters for SPTD ends at about $J$'s onset,** once checkpoints have mostly stopped disagreeing with the final model on its correct predictions. It is short and depends on the dataset: the first checkpoint or two on FashionMNIST and GTSRB, about one epoch on SVHN, 2–4 epochs on CIFAR-10 and 7–8 on CIFAR-100.
-2. **Only the first checkpoints are too early, but every start after the useful checkpoints is too late.** The useful checkpoints end by the first learning-rate drop on four datasets, and around epoch 8 on GTSRB. Starting at epoch 60 costs 1.4–2.0 times the best start's AURC at k = 3 and 1.6–5.4 times at k = 10; starting at epoch 0 costs 1.2–1.7 times at k = 3 and at most 1.5 times at k = 10.
-3. **Detecting the start from how stable the validation predictions are (R1–R4) measures settling, not the onset.** It works when settling comes before the useful checkpoints end: GTSRB, FashionMNIST, SVHN, and CIFAR-10 for most settings. It fails when settling comes later (CIFAR-100). A fixed fraction fails in the opposite case (GTSRB).
-4. **Over all five datasets (exploratory),** low thresholds on agreement with the final model (R4 ≥ 70% or 80%) come closest to the best start without labels: within 25% everywhere. They are a candidate, to be tested on new datasets.
-5. **Diversity adds something beyond the training phase:**
-   - about half of its advantage over random picks from the same window on CIFAR, a third on SVHN and a quarter to a third on FashionMNIST comes from staying before the next drop;
-   - the rest comes from picks that, together, leave fewer errors unflagged. Evenly spaced picks within the same phase come close on CIFAR and SVHN, but not on FashionMNIST and GTSRB, where the earliest checkpoints are the most useful.
-
-The practical value is limited. At k ≤ 10, even the best rule's diverse selection stays 1.1–2.4 times above SR's AURC on every dataset. Choosing checkpoints well narrows SPTD's gap at small budgets, but doesn't close it.
-
-### 9.2 Limits of this study
-
-- **One setup.** One architecture (ResNet-18), one optimiser and step schedule, 100 epochs instead of the paper's 200, and 3 seeds per dataset. The end of the useful region is tied to the step schedule in four datasets, and we ran no other schedule.
-- **Augmentation is confounded with the dataset.** FashionMNIST and GTSRB were trained without augmentation, so the differences between the two phases may come from that, not from the datasets.
-- **GTSRB's validation set leaks,** and its images come from a third-party copy. Its validation predictions settle within the first epochs, so every rule starts by epoch 5, and validation no longer ranks the start epochs as test does. The early starts didn't hurt here, because the useful checkpoints happen to be early too, but they would have if those had come later.
-- **The diagnostics use labels.** They explain results; they can't select checkpoints.
-- **$J$ summarises single checkpoints.** SPTD combines several, with weights. $J$ explains how the start curve is ordered, but it is not a model of the AURC. Some cases it doesn't explain: diverse selection against evenly spaced picks for some early starts.
-- **Some analyses were added after seeing the results:** section 8.8, and the checks marked as such in section 8. They describe these runs.
-- **The verdict criteria are strict, with 3 seeds.** "Better in every seed" and "beyond noise in every seed" make ties likely. The bootstrap covers test sampling only.
-- **Two of our expectations couldn't have failed.** Half of H1, and S4, were true by construction: two rules with the same start give the same picks. We should have seen this when writing them.
-- **The evenly spaced whole-run baseline includes checkpoint 0.** That checkpoint has weight 0, so the baseline uses one checkpoint fewer than its budget. We noticed this while writing this report. Against random whole-run picks, the conclusion holds except on GTSRB (section 7.3).
-- **Selection happens after training.** Diverse selection, R4 and R5 need the final model, and R2 and R3 the whole run's change-rate curve, so the candidate checkpoints must be kept until training ends. The saving is at inference ($k + 1$ forward passes instead of $T$) and in long-term storage.
-
-## 10. Side findings
-
-- **Softmax Response in float32 ties many points.** The released code computes SR's score as $1 - \max_y p$ in float32. On our first run, the top probability was exactly 1.0 for 57.1% of the test points, so they tie at 0 and no coverage below 57% can be chosen. Summing the other probabilities gives the same quantity without ties: an exact AURC of 0.0175 instead of 0.0198. The paper's Table 1 shows a plateau that fits this, with SR's accuracy on CIFAR-10 flat at 98.5–98.7% from 70% coverage down to 10%. We haven't confirmed how the paper computed SR.
-- **The released code's AURC is an approximation.** It uses 100,000 thresholds spaced evenly between 0 and the highest score, so scores closer together than 1/100,000 of the maximum can fall into the same step and count as tied. For SPTD's scores this doesn't matter (within 0.0002), but for the stable SR score it does: 0.0213 instead of the exact 0.0175. We use the exact AURC throughout.
-- **The weighting exponent barely matters.** On our first run, κ = 1, 2 and 3 gave the same AURC to within 0.0003, for every subset we studied.
-- **The entropy term** that the code adds to every method's loss (section 2.3) is not in the paper's description of SPTD.
-
-## 11. Conclusion and future work
-
-SPTD's information is not spread evenly over training. In our runs, it sits in checkpoints that already agree with the final model on its correct predictions but not on its errors. Those come early: from a dataset-dependent onset until the first learning-rate drop on CIFAR and SVHN, fading through the first phase on FashionMNIST, and only in the first epochs on GTSRB. The rules we built to detect the end of the initial stage measure something related but different: when the predictions settle. That made them fail on CIFAR-100 and succeed on GTSRB, through the same mechanism. A fixed warmup fraction works only while the useful region is wide enough to contain it. Diverse selection does more than find the right phase, contrary to our first conclusion, though evenly spaced picks within that phase come close on CIFAR and SVHN.
-
-Next steps:
-- **Test the exploratory finding on new data.** Two more datasets, Stanford Cars and Food-101, are planned. Before analysing them, we will commit the prediction that R4 ≥ 70% and R5 ≥ 90% land within 25% of the best start on both.
-- **A label-free proxy for the onset.** For example, the change rate among points the model is already confident about, which would track the fall in FPR rather than the end of all change.
-- **Another learning-rate schedule** (cosine or constant), to test whether the drops cause the steps.
-- **FashionMNIST and GTSRB with augmentation,** to separate the dataset from the training recipe.
-
-## References
-
-- Geifman, Y., & El-Yaniv, R. (2017). Selective classification for deep neural networks. *NeurIPS*.
-- Geifman, Y., Uziel, G., & El-Yaniv, R. (2019). Bias-reduced uncertainty estimation for deep neural classifiers. *ICLR*.
-- Gonzalez, T. F. (1985). Clustering to minimize the maximum intercluster distance. *Theoretical Computer Science*, 38, 293–306.
-- He, K., Zhang, X., Ren, S., & Sun, J. (2016). Deep residual learning for image recognition. *CVPR*.
-- Krizhevsky, A. (2009). *Learning multiple layers of features from tiny images.* Technical report, University of Toronto.
-- Netzer, Y., Wang, T., Coates, A., Bissacco, A., Wu, B., & Ng, A. Y. (2011). Reading digits in natural images with unsupervised feature learning. *NIPS Workshop on Deep Learning and Unsupervised Feature Learning*.
-- Rabanser, S., et al. (2025). Selective prediction via training dynamics. *Transactions on Machine Learning Research*. arXiv:2205.13532.
-- Satopää, V., Albrecht, J., Irwin, D., & Raghavan, B. (2011). Finding a "Kneedle" in a haystack: detecting knee points in system behavior. *ICDCS Workshops*.
-- Stallkamp, J., Schlipsing, M., Salmen, J., & Igel, C. (2012). Man vs. computer: benchmarking machine learning algorithms for traffic sign recognition. *Neural Networks*, 32, 323–332.
-- Xiao, H., Rasul, K., & Vollgraf, R. (2017). Fashion-MNIST: a novel image dataset for benchmarking machine learning algorithms. arXiv:1708.07747.
-
-## Appendix A. Reproducibility audit of the released code
-
-The full notes, in Portuguese, are in `docs/reproducibility_notes.md`. Every change to the authors' code is listed there.
-
-**Table 12.** Problems found in the released code, and what we did.
-
-| # | Symptom | Cause | Fix |
-|---|---|---|---|
-| 1 | Training is stable at first (62% accuracy after 3 epochs), then diverges: the loss becomes NaN and accuracy falls to chance | The code's defaults (learning rate 0.1, weight decay $5 \cdot 10^{-4}$) differ from the paper's ($10^{-2}$ and $10^{-4}$, Sec. 4.1) | Pass the paper's values |
-| 2 | NaN loss even with the entropy term's weight set to 0 | $\log 0$ when a softmax probability underflows to 0, and $0 \cdot (-\infty)$ = NaN | $\log(p + 10^{-12})$ |
-| 3 | A crash when the validation predictions are concatenated | Validation was recorded once per epoch, as 1-D tensors, while test was recorded every 50 mini-batches | First `stack` instead of `cat`; later, validation is recorded at the same checkpoints as test, so both have $T$ checkpoints |
-| 4 | A new 100-epoch run "finishes" in seconds, at 10% accuracy | The results folder ignored the training settings, so an earlier, failed run's model was silently reloaded | Folder names include every training setting and a results version; each run saves its `config.json` |
-| 5 | Settings chosen on validation don't carry over to test | Validation images were augmented like training images (random crops and flips) | Validation uses the test transform |
-| 6 | `import wandb` fails in a fresh environment | Unpinned dependencies (`sentry-sdk` 2.x, new `setuptools`) | Pin `sentry-sdk<2` and `setuptools<70`. On the cluster's H100 GPUs, use the CUDA 11.8 build of the same PyTorch |
-
-We also save the true labels and the final model's softmax outputs, used for SR.
-
-## Appendix B. Where the numbers come from
-
-All scripts are in `experiments/analysis/` and are run from the repository root, in this order: `run_pipeline.py`, `deep_analysis.py`, `check_expectations.py`, `phase5_posthoc.py`, `report_tables.py`, `deep_figures.py`. Their outputs are in `experiments/analysis/output/`.
-
-**Table 13.** Sources of the numbers in this report.
-
-| In this report | Script | Output file | Working document with the details |
-|---|---|---|---|
-| Tables 1, 3, 5–10; section 8.5 (checkpoint 0) | `report_tables.py` | `report_tables.txt` | — |
-| Section 6 and Table 4, Phase 4 | `check_expectations.py` | `check_expectations.txt` | `expectations.md`, `results_vs_expectations.md` |
-| Section 6 and Table 4, Phase 5 | `check_expectations.py` | `check_expectations_phase5.txt` | `expectations_phase5.md`, `results_vs_expectations_phase5.md` |
-| Section 8 diagnostics | `deep_analysis.py` | `deep_analysis.txt`, `deep_analysis_phase5.txt`, `deep/*.csv` | `deep_analysis.md`; section 7 of `results_vs_expectations_phase5.md` |
-| Post hoc checks in sections 8.4 and 8.7 | `phase5_posthoc.py` | `phase5_posthoc.txt` | `results_vs_expectations_phase5.md`, section 7 |
-| Table 11 | `check_expectations.py` (`rule_regret`) | end of `check_expectations_phase5.txt` | `results_vs_expectations_phase5.md`, section 8 |
-| Figures 1–5 | `deep_figures.py` | `figures/` | — |
-| Sections 2.2, 3 (our first run) and 10 | `sanity_checks.py` | printed | `notebooks/diverse_checkpoint_selection.ipynb`; `docs/next_steps.md`, section 1 |
-
-`notebooks/results.ipynb` shows most of these tables, read from the same outputs; the tables of ties and of checkpoint 0 are only in `report_tables.txt`.

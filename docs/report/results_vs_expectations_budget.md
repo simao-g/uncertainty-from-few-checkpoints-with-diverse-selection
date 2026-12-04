@@ -321,7 +321,7 @@ So with 51 checkpoints that include checkpoint 1, GTSRB comes within 3% of all 6
 
 ### 9.6 What "the initial stage" turned out to be (post hoc)
 
-- **The study began by treating the initial stage as something to skip.** From epoch 0, diverse selection spends a pick on checkpoint 0, the farthest from T − 2 (report sections 3 and 8.5). At small k, skipping still pays on the CIFARs (section 9.2).
+- **The study began by treating the initial stage as something to skip.** From epoch 0, diverse selection spends a pick on checkpoint 0, the farthest from T − 2 (report sections 3 and 8.4). At small k, skipping still pays on the CIFARs (section 9.2).
 - **At full budget, the first checkpoints are not noise.**
   - Their flags order points that later checkpoints score alike, above all those that no later checkpoint flags.
   - Cutting the first 10 epochs makes SPTD 15–23% worse on SVHN and FashionMNIST, and 6.3–6.8 times worse on GTSRB (section 7).

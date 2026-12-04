@@ -1,6 +1,6 @@
 # Next Steps: Diverse Checkpoint Selection with a Detected Initial Stage
 
-*Last updated: 2026-12-04. Phases 1–5 are done, the report is drafted ([`docs/report/report.md`](report/report.md), Phase 6), and Phase 7 answered the starting question on the 15 runs: see "What Phase 7 found". Next: re-center the report on that answer (task 6.5); then Stanford Cars and Food-101 (task 5.3).*
+*Last updated: 2026-12-04. Phases 1–5 are done, Phase 7 answered the starting question on the 15 runs (see "What Phase 7 found"), and the report ([`docs/report/report.md`](report/report.md), Phase 6) is re-centered on that answer (task 6.5). Next: Stanford Cars and Food-101 (task 5.3), then the group's review of the report (task 6.4).*
 
 **Assignment:** pick a paper, find a limitation, and try to correct it (MSc AI, Advanced Topics in ML).
 **Paper:** Rabanser et al., *Selective Prediction via Training Dynamics* (SPTD), TMLR 2025 ([arXiv:2205.13532](https://arxiv.org/html/2205.13532v4)).
@@ -20,10 +20,9 @@
   - Phase 3: the 9 training runs;
   - Phase 4: expectations committed first, then the comparison with the results and the deep analysis. Main findings in the next section; every table and figure in `notebooks/results.ipynb`.
   - Phase 5: FashionMNIST and GTSRB, checked against predictions committed before their results. They changed the story: see "What Phase 5 found".
-  - Phase 6: the report, drafted in `docs/report/report.md` from the documents of Phases 4 and 5; every table cell checked against the analysis output.
+  - Phase 6: the report, drafted in `docs/report/report.md` from the documents of Phases 4 and 5; every table cell checked against the analysis output. After Phase 7, re-centered on the starting question, with the budget sweep as its main result (task 6.5).
   - Phase 7: the budget sweep on the 15 runs, checked against expectations committed before its script was written. In these runs, a few diverse checkpoints get SPTD within 10% of all of them only on CIFAR-100: see "What Phase 7 found".
 - **Next:**
-  - Re-center the report on the starting question, with the sweep as its main result (task 6.5).
   - Stanford Cars and Food-101 (task 5.3). Commit their expectations before any result is copied back. They include the test of the report's exploratory finding (section 8.8: R4 ≥ 70% or ≥ 80%, and R5 ≥ 90%, within 25% of the best start) and the budget sweep, with the predictions of `results_vs_expectations_budget.md`, section 10. Then rerun the analysis scripts and add both datasets to the report.
   - The group's review of the report (task 6.4).
 
@@ -257,12 +256,13 @@ Drafted in [`docs/report/report.md`](report/report.md). Every numeric table cell
 - [x] **6.2** Update `docs/report/limitation.md` and `setup.md` for the new focus and the new runs. Done as report sections 3 and 5; `limitation.md`, `setup.md` and `metrics.md` stay as earlier drafts, with a pointer to the report at the top.
 - [x] **6.3** Expectations, results per dataset, expectations vs results, the deep analysis, limitations of our study, and the reproducibility appendix. Material: `docs/report/expectations.md`, `expectations_phase5.md`, `results_vs_expectations.md`, `deep_analysis.md` and `results_vs_expectations_phase5.md`; the figures in `experiments/analysis/output/figures/`; every table in `notebooks/results.ipynb`. Done as report sections 6–9, with the reproducibility audit and the sources of every number as Appendices A and B.
 - [ ] **6.4** Group review: authors, the course's format and length limits, and the paper's quotes, section and table numbers checked against the PDF (they come from the arXiv v4 HTML). After 5.3, add the two datasets.
-- [ ] **6.5** Re-center the report on the starting question, after Phase 7:
-  - the research question: how close can very few diverse checkpoints (20 or fewer, 50 at most) get to SPTD with all T, and how many does it take;
-  - the main figure: test AURC relative to all checkpoints against k, with SR as a reference;
-  - the start rules become what diverse selection needs to work, not the question itself;
-  - state what selection still costs: every checkpoint's validation predictions, recorded during training. The saving is at test time: k + 1 forward passes per input and k + 1 stored models instead of T;
-  - the answer and its explanation from `results_vs_expectations_budget.md`: within 10% only on CIFAR-100 with k ≤ 50, the floor each start sets, and the first checkpoints' role (sections 9–10).
+- [x] **6.5** Re-center the report on the starting question, after Phase 7. Done on 2026-12-04; the first draft is in commit 38471de.
+  - **The research question** (section 1): how close can a few diverse checkpoints (20 or fewer, 50 at most) get to SPTD with all T, and how many does it take? Its second part is what diverse selection needs to work: the start rules, and whether diversity adds anything beyond the training phase.
+  - **The main result** (section 7.1): Figure 1 is `budget_curve.png`, and Table 6 gives the ratio to all checkpoints at k = 3–400 with k\*. Section 7.2 compares the budgets with SR. Section 4.2 describes the sweep, and Table 4 gives the verdicts on B1–B7, next to those of Phases 4–5 (Table 5).
+  - **What selection still costs,** in sections 1 and 9.2: every checkpoint's validation predictions, recorded during training. The saving is at test time: k + 1 forward passes per input and k + 1 stored models instead of T.
+  - **The explanation:** the floor each start sets and the cost of keeping k (section 8.1), and the first checkpoints' role (section 8.4). Where diversity stops adding at large k is in section 8.3. Sections 9.1 and 11 give the answer.
+  - **The start rules** stay, as sections 7.3–7.5 and 8.5–8.8. The per-rule table moved to Appendix C.
+  - **Checks:** every data row of the first draft is kept unchanged. A script checked every cell of the new tables (6, 11, 12, 15 and 16) against `budget_sweep.csv`, `budget_floor.csv` and `budget_posthoc.txt`, and every cross-reference was checked.
 
 ### Phase 7: how many diverse checkpoints does SPTD need? (budget sweep)
 
@@ -278,7 +278,14 @@ The starting question, which Phases 4 and 5 answered only up to k = 10. At k = 1
 
 ## 5. Report outline
 
-The report is [`docs/report/report.md`](report/report.md): 1 Introduction; 2 Background (selective classification, SPTD, our reproduction); 3 The limitation; 4 Method (diverse selection, rules R0–R6, controls, diagnostics); 5 Setup; 6 Expectations, written before the results; 7 Results; 8 Analysis: what worked, what didn't, and why; 9 Discussion and limits of this study; 10 Side findings; 11 Conclusion and future work; Appendix A, the reproducibility audit; Appendix B, where every number comes from. After Phase 7 it is re-centered on the starting question (task 6.5).
+The report is [`docs/report/report.md`](report/report.md), re-centered on the starting question after Phase 7 (task 6.5):
+- 1 Introduction; 2 Background (selective classification, SPTD, our reproduction); 3 The limitation;
+- 4 Method: diverse selection, the budget sweep, rules R0–R6, controls, diagnostics;
+- 5 Setup; 6 Expectations, written before the results (Phase 7, then Phases 4–5);
+- 7 Results: how close a few diverse checkpoints get (the main result), against SR, where selection starts at small budgets, the rules, diversity against controls;
+- 8 Analysis: the start's floor and the cost of keeping k, what makes a checkpoint useful, what diversity adds, the first checkpoints, what the rules measure, SPTD against SR, which rules hold up;
+- 9 Discussion and limits of this study; 10 Side findings; 11 Conclusion and future work;
+- Appendix A, the reproducibility audit; Appendix B, where every number comes from; Appendix C, every rule's start and result.
 
 ## 6. Open decisions
 

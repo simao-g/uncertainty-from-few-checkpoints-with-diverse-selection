@@ -1,4 +1,4 @@
-"""Loading a run folder written by sptd_code/main.py."""
+"""Loading a run: a folder written by sptd_code/main.py, or the compact file save_npz makes of it."""
 import collections
 import json
 import pickle
@@ -130,9 +130,11 @@ def _from_folder_name(path):
 
 
 def load_run(path, epochs=None, schedule_interval=25):
-    """Load a run folder. config.json gives the settings; without it (old runs) they come from the
-    folder name and the arguments."""
+    """Load a run folder, or a .npz file written by save_npz. In a folder, config.json gives the
+    settings; without it (old runs) they come from the folder name and the arguments."""
     path = Path(path)
+    if path.suffix == ".npz":
+        return load_npz(path)
     config = {}
     if (path / "config.json").exists():
         config = json.loads((path / "config.json").read_text())
@@ -163,9 +165,13 @@ def load_run(path, epochs=None, schedule_interval=25):
 
 
 def find_runs(results_dir, include_legacy=False):
-    """Run folders in results_dir: finished runs (with config.json) and, if asked, old runs without it."""
+    """Runs in results_dir: .npz files written by save_npz, run folders of finished runs (with
+    config.json) and, if asked, old run folders without it."""
     runs = []
     for folder in sorted(Path(results_dir).iterdir()):
+        if folder.is_file() and folder.suffix == ".npz":
+            runs.append(folder)
+            continue
         if not folder.is_dir() or "_nntd_" not in folder.name:
             continue
         finished = (folder / "config.json").exists()
@@ -173,3 +179,62 @@ def find_runs(results_dir, include_legacy=False):
         if finished or legacy:
             runs.append(folder)
     return runs
+
+
+# --------------------------------------------------------------------------- compact files (task 8.3)
+NPZ_FORMAT = 1
+ARRAYS = ("preds_val", "preds_te", "true_val", "true_te", "softmax_te")
+
+
+def save_npz(run, path):
+    """Write a run to one compressed NumPy file: the arrays the analysis reads, and the settings.
+
+    Class indices are stored in the smallest unsigned type that holds them (uint8 for every dataset
+    here, which all have fewer than 256 classes), and load_npz casts them back to their original
+    type: nothing is lost. The softmax outputs keep their type.
+    """
+    arrays, dtypes = {}, {}
+    for name in ARRAYS:
+        a = getattr(run, name)
+        if a is None:
+            continue
+        dtypes[name] = a.dtype.str
+        if np.issubdtype(a.dtype, np.integer):
+            if a.size and a.min() < 0:
+                raise ValueError(f"{run.name}: {name} has negative values")
+            a = a.astype(np.min_scalar_type(int(a.max()) if a.size else 0))
+        arrays[name] = a
+    meta = {"format": NPZ_FORMAT, "dataset": run.dataset, "seed": run.seed, "epochs": run.epochs,
+            "schedule_interval": run.schedule_interval, "config": run.config,
+            "source": Path(run.path).name, "dtypes": dtypes}
+    np.savez_compressed(path, meta=np.array(json.dumps(meta)), **arrays)
+
+
+def load_npz(path):
+    """Load a file written by save_npz: the same settings and arrays as load_run gives for the folder."""
+    path = Path(path)
+    with np.load(path, allow_pickle=False) as z:
+        meta = json.loads(z["meta"].item())
+        if meta.get("format") != NPZ_FORMAT:
+            raise ValueError(f"{path}: format {meta.get('format')}, expected {NPZ_FORMAT}")
+        arrays = {name: np.ascontiguousarray(z[name].astype(meta["dtypes"][name]))
+                  for name in ARRAYS if name in z.files}
+    run = Run(path=path, dataset=meta["dataset"], seed=int(meta["seed"]), epochs=int(meta["epochs"]),
+              schedule_interval=int(meta["schedule_interval"]), config=meta["config"],
+              softmax_te=arrays.pop("softmax_te", None), **arrays)
+    if run.T_val % run.epochs:
+        raise ValueError(f"{path}: {run.T_val} validation checkpoints isn't a multiple of {run.epochs} epochs")
+    return run
+
+
+def run_differences(a, b):
+    """What differs between two runs: settings, or arrays not identical bit for bit (empty if none)."""
+    diffs = [f for f in ("dataset", "seed", "epochs", "schedule_interval", "config") if getattr(a, f) != getattr(b, f)]
+    for name in ARRAYS:
+        x, y = getattr(a, name), getattr(b, name)
+        if x is None or y is None:
+            if (x is None) != (y is None):
+                diffs.append(name)
+        elif x.dtype != y.dtype or x.shape != y.shape or x.tobytes() != y.tobytes():
+            diffs.append(name)
+    return diffs

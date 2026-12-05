@@ -1,4 +1,4 @@
-"""The tables of docs/report/report.md that cover all five datasets at once.
+"""The tables of docs/report/report.md that cover every dataset at once.
 
 Most numbers in the report are quoted from the outputs it cites (check_expectations*.txt,
 deep_analysis*.txt, phase5_posthoc.txt). This script gathers the cross-dataset tables from the
@@ -23,7 +23,8 @@ from sptd_analysis.data import find_runs, load_run
 from sptd_analysis.selection import Scorer, last_epochs, uniform_in
 
 REPO = Path(__file__).resolve().parents[2]
-NAME = {"cifar10": "CIFAR-10", "cifar100": "CIFAR-100", "svhn": "SVHN", "fashionmnist": "FashionMNIST", "gtsrb": "GTSRB"}
+NAME = {"cifar10": "CIFAR-10", "cifar100": "CIFAR-100", "svhn": "SVHN", "fashionmnist": "FashionMNIST", "gtsrb": "GTSRB",
+        "food": "Food-101", "cars": "Stanford Cars"}
 KS = (3, 5, 10)
 WINDOW = "random in 25 epochs after start"
 EPOCHS = [0, 1, 2, 3, 5, 10, 24, 26, 49, 51, 99]

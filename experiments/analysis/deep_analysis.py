@@ -3,8 +3,10 @@
 Runs the diagnostics in sptd_analysis/mechanisms.py on every finished run, writes their tables to
 <out>/deep/ and prints one report per phase of the study:
     <out>/deep_analysis.txt         Phase 4 (CIFAR-10, CIFAR-100, SVHN): the numbers docs/report/deep_analysis.md is based on
-    <out>/deep_analysis_phase5.txt  Phase 5 (every other dataset: FashionMNIST, GTSRB), the same diagnostics, for
+    <out>/deep_analysis_phase5.txt  Phase 5 (FashionMNIST, GTSRB), the same diagnostics, for
                                     docs/report/results_vs_expectations_phase5.md
+    <out>/deep_analysis_cars_food.txt  Task 5.3 (Food-101, Stanford Cars), the same diagnostics, for
+                                    docs/report/results_vs_expectations_cars_food.md
 The diagnostics use labels to explain results; they select nothing.
 
 Usage, from the repository root:
@@ -38,12 +40,13 @@ from sptd_analysis.mechanisms import (epoch_table, phase_plateaus, picks_table, 
 from sptd_analysis.pipeline import rule_starts
 
 REPO = Path(__file__).resolve().parents[2]
-ORDER = ["cifar10", "cifar100", "svhn", "fashionmnist", "gtsrb"]
+ORDER = ["cifar10", "cifar100", "svhn", "fashionmnist", "gtsrb", "food", "cars"]
 SHOW_EPOCHS = [1, 2, 3, 5, 8, 10, 15, 20, 24, 25, 26, 30, 49, 50, 51, 74, 75, 76, 99]
 CONTROLS = ["random in 25 epochs", "random to next drop", "evenly spaced to next drop"]
-# One report per phase: (file in <out>, its datasets, the document it is for). None = every dataset not in an earlier report.
+# One report per phase: (file in <out>, its datasets, the document it is for).
 REPORTS = [("deep_analysis.txt", ["cifar10", "cifar100", "svhn"], "docs/report/deep_analysis.md"),
-           ("deep_analysis_phase5.txt", None, "docs/report/results_vs_expectations_phase5.md")]
+           ("deep_analysis_phase5.txt", ["fashionmnist", "gtsrb"], "docs/report/results_vs_expectations_phase5.md"),
+           ("deep_analysis_cars_food.txt", ["food", "cars"], "docs/report/results_vs_expectations_cars_food.md")]
 
 
 def analyze(args):
@@ -325,10 +328,8 @@ def main():
 
     pd.set_option("display.width", 250)
     pd.set_option("display.max_columns", 40)
-    done = set()
     for name, keep, doc in REPORTS:
-        keep = set(keep) if keep is not None else set(tables["starts"]["dataset"]) - done
-        done |= keep
+        keep = set(keep)
         t = {k: v[v["dataset"].isin(keep)] for k, v in tables.items()}
         if t["sptd_vs_sr"].empty:
             continue

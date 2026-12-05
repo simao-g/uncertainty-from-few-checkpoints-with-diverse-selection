@@ -21,6 +21,10 @@ to explain what it found; docs/report/results_vs_expectations_budget.md marks th
     7. Whether the anchors make the start matter less: diverse selection with and without them, from
        every whole-epoch start 0-60 (the AURC-vs-start curve of task 4.4), at k = 10 and 20.
 
+Stanford Cars and Food-101 (task 5.3) were trained after these checks were chosen. On them, checks 1 and 6
+give the floors and the errors flagged after each start that expectations N2 and N5 predict, and check 7
+tests N7 (c) (docs/report/expectations_cars_food.md, committed in 5c8db01 before their runs were trained).
+
 Usage, from the repository root, after budget_sweep.py:
     python experiments/analysis/budget_posthoc.py [--results sptd_code/results] [--out experiments/analysis/output]
 
@@ -36,7 +40,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from budget_sweep import ALL, BUDGETS, CLOSE, DIV0, DIV4, NAMES, Report, add_ratio, datasets
+from budget_sweep import ALL, ANCHORED, BUDGETS, CLOSE, DIV0, DIV4, NAMES, Report, add_ratio, budgets_of, datasets
 from sptd_analysis.data import find_runs, load_run
 from sptd_analysis.metrics import exact_aurc
 from sptd_analysis.rules import agreement_with_final, default_settings
@@ -46,7 +50,6 @@ from sptd_analysis.selection import (ANCHOR_LEVELS, Scorer, anchors, get_a_t, ha
 
 REPO = Path(__file__).resolve().parents[2]
 FLOOR_EPOCHS = (1, 2, 3, 5, 10, 15, 20, 25)  # starts at these epochs, after every checkpoint of epoch 0
-ANCHORED = {DIV0: "diverse after R0 10% + anchors", DIV4: "diverse after R4 >=70% + anchors"}
 CURVE_KS = (10, 20)  # check 7; at k = 3 and 5 the anchors would leave too few picks after the start
 
 
@@ -80,7 +83,7 @@ def posthoc_run(path):
     anchor_rows = []
     for sel, rule in ((DIV0, "R0 10%"), (DIV4, "R4 >=70%")):
         start = int(rules[rule].start(run))
-        for k in BUDGETS:
+        for k in budgets_of(T):
             idx = select_anchored(a_val, agreement, k, start, dist)
             if idx is not None:
                 anchor_rows.append(dict(dataset=run.dataset, seed=run.seed, selection=ANCHORED[sel], k=k, ratio=aurc(idx) / base,
@@ -148,7 +151,7 @@ def main():
             x["floor"] = [fl[(d, s, rule)] for s in x["seed"]]
             x["left"] = x["ratio"] / x["floor"]
             g = x.groupby("k")[["ratio", "floor", "left"]].mean()
-            cells = "  ".join(f"k={k}: {r['ratio']:.2f} = {r['floor']:.2f} x {r['left']:.2f}" for k, r in g.loc[[10, 20, 50, 100, 400]].iterrows())
+            cells = "  ".join(f"k={k}: {r['ratio']:.2f} = {r['floor']:.2f} x {r['left']:.2f}" for k, r in g.loc[[k for k in (10, 20, 50, 100, 400) if k in g.index]].iterrows())
             rep(f"  {sel:24s} {cells}")
 
     rep.section("3. Spans of training: SPTD with all checkpoints of one span (ratio to all checkpoints)")
@@ -222,6 +225,9 @@ def main():
             at = "  ".join(f"{e}: {a[e]:.2f} -> {b[e]:.2f}" for e in (0, 10, 25, 60))
             rep(f"  k={k:2d}  best {a.min():.3f} (epoch {a.idxmin()}) -> {b.min():.3f} (epoch {b.idxmin()})   "
                 f"worst {a.max():.3f} (epoch {a.idxmax()}) -> {b.max():.3f} (epoch {b.idxmax()})   at epochs {at}")
+            worst, best = b.max() / a.max() - 1, b.min() / a.min() - 1
+            rep(f"        N7 (c): worst {worst:+.1%} (expected -10% or lower: {'yes' if worst <= -0.10 else 'NO'}), "
+                f"best {best:+.1%} (expected +2% or lower: {'yes' if best <= 0.02 else 'NO'})")
     (out / "budget_posthoc.txt").write_text("\n".join(rep.lines) + "\n")
     print(f"\nWrote budget_floor.csv and budget_posthoc.txt in {out}")
 

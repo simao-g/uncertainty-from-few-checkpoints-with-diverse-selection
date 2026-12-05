@@ -31,8 +31,10 @@ import pandas as pd
 
 REPO = Path(__file__).resolve().parents[2]
 INK, INK2, GRID, AXIS, SURFACE = "#191919", "#666666", "#e7e7e7", "#c2c2c2", "#ffffff"
-SLOTS = {"cifar10": "#257de0", "cifar100": "#f47230", "svhn": "#00b894", "fashionmnist": "#f2a600", "gtsrb": "#ee7fac"}
-NAMES = {"cifar10": "CIFAR-10", "cifar100": "CIFAR-100", "svhn": "SVHN", "fashionmnist": "FashionMNIST", "gtsrb": "GTSRB"}
+SLOTS = {"cifar10": "#257de0", "cifar100": "#f47230", "svhn": "#00b894", "fashionmnist": "#f2a600", "gtsrb": "#ee7fac",
+         "food": "#008a17", "cars": "#6a4ce2"}  # the palette's slots 1-7, in order (task 5.3 adds green and violet)
+NAMES = {"cifar10": "CIFAR-10", "cifar100": "CIFAR-100", "svhn": "SVHN", "fashionmnist": "FashionMNIST", "gtsrb": "GTSRB",
+         "food": "Food-101", "cars": "Stanford Cars"}
 VERDICT = {"better": ("#257de0", "better than R0 10% in every seed"), "tie": ("#9c9c9c", "tie"),
            "worse": ("#ec4647", "worse than R0 10% in every seed")}
 DROPS = (25, 50, 75)

@@ -5,6 +5,7 @@
 > **For the group, not part of the report text.** Second draft (task 6.5), re-centered on the starting question: how close a few diverse checkpoints get SPTD to all of them. The budget sweep of Phase 7 is now the main result. The rules for the initial stage, the question of the first draft (commit 38471de), are now its second part: what diverse selection needs to work. Every number comes from a file in `experiments/analysis/output/`, listed in Appendix B. Before submitting:
 > - add the authors, and check the course's format and length limits. If it must be shorter, the easiest cuts are Appendix C, section 8.8 and section 10, then Tables 14 and 15;
 > - check the quotes, section numbers and table numbers of the paper against the PDF. They come from the arXiv v4 HTML version;
+> - section 2.4, the literature review, is new (2026-12-05). Check what it says of each paper against the paper's full text; it was written from their abstracts, and from the full text for VoG, forgetting events and data maps. How the papers were found and chosen is in `literature_search.md`;
 > - when the Stanford Cars and Food-101 runs are done, write and commit their expectations *before* running the analysis, as for every round so far. The obvious things for them to test are the budget predictions in section 10 of `results_vs_expectations_budget.md` and section 8.8's finding. Then rerun the scripts of Appendix B and add the two datasets to the tables.
 >
 > This document replaces the drafts `limitation.md`, `setup.md` and `metrics.md`, which stay as earlier versions.
@@ -40,7 +41,7 @@ In these runs:
 - **At small budgets, the start matters most.** At k = 3, moving it changes the test AURC by a factor of 1.4–2.0. A checkpoint helps SPTD when it disagrees with the final model on the model's errors but not on its correct predictions. Such checkpoints fill the first learning-rate phase on CIFAR-10, CIFAR-100 and SVHN, roughly its first 10 epochs on FashionMNIST, and only the first one or two epochs on GTSRB.
 - **The label-free rules measure something else:** when the validation predictions settle, in 236 of 240 cases. On CIFAR-100 that is too late, and every one of them loses to the fixed 10% start beyond test noise. On GTSRB it is the right time: 17–19 of 22 rules beat the fixed start beyond test noise, and the fixed start lands 90–408% above the best start.
 
-Section 2 introduces SPTD and our reproduction, section 3 the limitation, section 4 the method, section 5 the setup and section 6 our expectations. Section 7 gives the results and section 8 explains them. Section 9 answers the research question and states the limits of this study.
+Section 2 introduces SPTD and our reproduction and reviews related work, section 3 the limitation, section 4 the method, section 5 the setup and section 6 our expectations. Section 7 gives the results and section 8 explains them. Section 9 answers the research question and states the limits of this study.
 
 ## 2. Background
 
@@ -80,6 +81,34 @@ The released code didn't run as published. We found and fixed six problems (Appe
 With these fixes, our first CIFAR-10 run (seed 42, 100 epochs instead of the paper's 200) reached 89.6% test accuracy, against 92.9% in the paper's Table 1.
 
 The code also adds an entropy-minimisation term to the loss of every method, SPTD's included: 0.01 times the summed entropy of the mini-batch's predictions. The paper mentions entropy regularisation only for one of its baselines. We kept the code's default.
+
+### 2.4 Related work: a short systematic review
+
+We reviewed the literature on four questions, each tied to a part of this study:
+- **L1.** How do selective classifiers for deep networks score confidence, and what does each method cost at test time?
+- **L2.** Which methods use the checkpoints of one training run, and how do they choose which ones?
+- **L3.** Can a subset of an ensemble match the whole, and how are subsets chosen?
+- **L4.** What is known about the early phase of training, the stage our start rules try to detect?
+
+**How we searched.** On 2026-12-05 we ran seven phrase queries over titles and abstracts in OpenAlex, such as `"selective classification"` and `"ensemble pruning" OR "ensemble selection" OR "selective ensemble"`, and screened the 25 most-cited results of each (175 records). Sorting by citations favours older work, so we added every paper that Semantic Scholar lists as citing SPTD (31), every work SPTD reviews or compares with (31), and five works we knew of: 242 records, 226 distinct works. We kept peer-reviewed work, or work SPTD cites, that proposes or evaluates a confidence or abstention method for deep classifiers (21 works), uses the checkpoints of one training run (10), selects a subset of trained models (8), or characterizes the early phase of training (4). Of the 183 works we excluded, 117 came from other fields, applied a method to one domain, or addressed another task, such as regression or language models. The queries, the criteria and the decision on every record are in `docs/report/literature_search.md`.
+
+**The reviewed work, by question.**
+
+| | Approach | Works | What it means for SPTD with a few checkpoints |
+|---|---|---|---|
+| L1 | Score from the classifier's own outputs | Softmax Response (Hendrycks & Gimpel, 2017; Geifman & El-Yaniv, 2017); a model-agnostic selection function for binary classifiers, built by cross-fitting (Pugnana & Ruggieri, 2023) | SR needs one forward pass. It is the cheapest alternative, and the one a budget of checkpoints has to beat |
+| L1 | Train for abstention or for better confidence | SelectiveNet (Geifman & El-Yaniv, 2019), Deep Gamblers (Liu et al., 2019), Self-Adaptive Training (Huang et al., 2020), one-sided prediction (Gangrade et al., 2021), adversarial learning (GALVE; Gao et al., 2019), variance-minimizing instance weights (Jain et al., 2024), contrastive learning (Wu et al., 2024) | Feng et al. (2023) find that such methods gain mostly by training a better classifier, and that selecting with that classifier's own scores beats their selection mechanisms |
+| L1 | Many forward passes, or a costlier one | MC dropout (Gal & Ghahramani, 2016), deep ensembles (Lakshminarayanan et al., 2017), earlier snapshots for confident points (Geifman et al., 2019), SPTD (Rabanser et al., 2025), SPTD under differential privacy (Rabanser et al., 2023), snapshot ensembles for active selective prediction (Chen et al., 2024), input uncertainty propagated through the network (Petersen et al., 2024) | The cost grows with the number of passes. SPTD's models come from one training run, so only test time and storage grow, and that is what a subset reduces |
+| L1 | Evaluation and comparisons | Ding et al. (2020), Galil et al. (2023), Traub et al. (2024), and a survey (Hasan et al., 2025) | Traub et al. argue that AURC, our metric, fails some requirements for such metrics, and propose AUGRC (section 9.2) |
+| L2 | Ensembles from one run | Snapshot ensembles (Huang et al., 2017), Fast Geometric Ensembling (Garipov et al., 2018), checkpoint ensembles (Chen et al., 2017), snapshot boosting (Zhang et al., 2020), weight averaging (Izmailov et al., 2018) | Members are taken at the low points of a cyclic learning rate, kept if best on validation, or averaged in weight space; snapshot boosting changes training to make the snapshots more diverse. None picks checkpoints by the diversity of their predictions. Along one trajectory, functions stay in one mode, less diverse than models from different runs (Fort et al., 2019) |
+| L2 | Scoring examples from training dynamics | Forgetting events (Toneva et al., 2019), data maps (Swayamdipta et al., 2020), variance of gradients, VoG (Agarwal et al., 2022), metadata archaeology (Siddiqui et al., 2023) | The family SPTD belongs to. Two ask how much of the run they need: VoG's ranking is stable from the last three checkpoints, and the forgetting order after 25 of 200 epochs correlates well with the final one. None chooses checkpoints by diversity |
+| L3 | Choosing a subset of trained models | Margineantu & Dietterich (1997), Zhou et al. (2002), Caruana et al. (2004, 2006), Zhang et al. (2006), Martínez-Muñoz & Suárez (2006), Martínez-Muñoz et al. (2009); diversity measures (Kuncheva & Whitaker, 2003) | A subset can match or beat the whole ensemble, but diversity measures alone are an unreliable guide |
+| L4 | The early phase of training | Achille et al. (2019), Frankle et al. (2020), Jastrzębski et al. (2020), Atanasov et al. (2022) | Much is decided in the first epochs; none of these works gives a rule, computed from predictions, for where that phase ends |
+
+**What the review means for our question.**
+- **The bar is one forward pass.** Selective classifiers that score with one forward pass, SR among them, set the cost that any subset of checkpoints competes with. Feng et al. (2023) find that selecting with a classifier's own scores beats trained selection mechanisms. In our runs, no selection of 50 checkpoints or fewer beats SR in every seed on four of the five datasets (section 7.2). A method that needs many forward passes, SPTD included, has to be better than one pass to be worth its cost.
+- **Few checkpoints have been tried before; choosing them by diversity has not, as far as our search found.** Two other scores from training dynamics need only part of the run. VoG's ranking is "very stable computed with as few as 3 checkpoints", the last three (Agarwal et al., 2022). The order of examples by forgetting events is "very stable after 75 epochs" of 200, and already well correlated after 25 (Toneva et al., 2019). SPTD's own answer is to keep evenly spaced checkpoints (section 1). The methods that ensemble a run's checkpoints take them at the low points of a cyclic learning rate, keep the best on validation, or average their weights. Choosing members by diversity is established for ensembles of separately trained models, where a subset can match the whole (Margineantu & Dietterich, 1997) or beat it (Zhou et al., 2002; Martínez-Muñoz et al., 2009). Two things may stop this from carrying over to SPTD. Its checkpoints come from one trajectory, where functions are less diverse than across runs (Fort et al., 2019). And its score is not a vote: it is a weighted count of the checkpoints that disagree with the final model. Diversity is also a weak guide on its own: Kuncheva & Whitaker (2003) found that their results "raise some doubts about the usefulness of diversity measures in building classifier ensembles". Our budget sweep tests whether choosing by diversity carries over to SPTD (sections 7.1 and 7.5).
+- **The early phase is well studied, but not where it ends.** Frankle et al. (2020) open by noting that "many important aspects of neural network learning take place within the very earliest iterations or epochs of training". A deficit then, such as blurred images, does lasting damage (Achille et al., 2019), and a large learning rate then lowers the variance of the gradient later in training (Jastrzębski et al., 2020). Scores from training dynamics depend on it too. With VoG from the first three epochs, examples with higher scores have lower test error on average; with VoG from the last three, the highest scores go with the highest error (Agarwal et al., 2022). Data maps computed over steps rather than epochs should "ignore the first few steps till optimization stabilizes" (Swayamdipta et al., 2020). None of these works gives a rule, computed from a run's predictions, for where the early phase ends. Our start rules (section 4.3) are such rules, and section 8.5 shows what they measure.
 
 ## 3. The limitation: every checkpoint at test time, and no rule for which to keep
 
@@ -175,15 +204,15 @@ The analysis in section 8 uses diagnostics that look at labels or at test result
 
 ## 5. Experimental setup
 
-**Table 3.** Datasets and runs. Every run is a ResNet-18 trained with SGD (learning rate 0.01, momentum 0.9, weight decay $10^{-4}$, batch size 128) for 100 epochs, with the learning rate halved after epochs 25, 50 and 75; seeds 42, 43 and 44.
+**Table 3.** Datasets and runs. Every run is a ResNet-18 (He et al., 2016) trained with SGD (learning rate 0.01, momentum 0.9, weight decay $10^{-4}$, batch size 128) for 100 epochs, with the learning rate halved after epochs 25, 50 and 75; seeds 42, 43 and 44.
 
 | Dataset | Images (classes) | Train / validation / test | Augmentation | Checkpoints per epoch (T) | Test accuracy, 3 seeds |
 |---|---|---|---|---|---|
-| CIFAR-10 | 32×32 colour (10) | 45,000 / 5,000 / 10,000 | crop, flip | 8 (800) | 89.3–89.6% |
-| CIFAR-100 | 32×32 colour (100) | 45,000 / 5,000 / 10,000 | crop, flip | 8 (800) | 62.4–62.6% |
-| SVHN | 32×32 colour digits (10) | 65,931 / 7,326 / 26,032 | crop, rotation | 11 (1,100) | 95.8–96.0% |
-| FashionMNIST | 28×28 greyscale (10) | 54,000 / 6,000 / 10,000 | none | 9 (900) | 91.7–92.2% |
-| GTSRB | traffic signs at 32×32 (43) | 35,288 / 3,921 / 12,630 | none | 6 (600) | 95.7–96.3% |
+| CIFAR-10 (Krizhevsky, 2009) | 32×32 colour (10) | 45,000 / 5,000 / 10,000 | crop, flip | 8 (800) | 89.3–89.6% |
+| CIFAR-100 (Krizhevsky, 2009) | 32×32 colour (100) | 45,000 / 5,000 / 10,000 | crop, flip | 8 (800) | 62.4–62.6% |
+| SVHN (Netzer et al., 2011) | 32×32 colour digits (10) | 65,931 / 7,326 / 26,032 | crop, rotation | 11 (1,100) | 95.8–96.0% |
+| FashionMNIST (Xiao et al., 2017) | 28×28 greyscale (10) | 54,000 / 6,000 / 10,000 | none | 9 (900) | 91.7–92.2% |
+| GTSRB (Stallkamp et al., 2012) | traffic signs at 32×32 (43) | 35,288 / 3,921 / 12,630 | none | 6 (600) | 95.7–96.3% |
 
 - **Splits and checkpoints.** The validation set is a random 10% of each training set. Predictions on validation and test are recorded every 50 mini-batches. We changed the code to record validation at the same checkpoints as test (originally once per epoch) and without augmentation (Appendix A).
 - **The two datasets of the second phase differ in more than the images.**
@@ -675,7 +704,7 @@ The practical value is limited. Choosing checkpoints well narrows SPTD's gap to 
 - **Two of our expectations couldn't have failed.** Half of H1, and S4, were true by construction: two rules with the same start give the same picks. We should have seen this when writing them.
 - **The evenly spaced whole-run baseline includes checkpoint 0.** That checkpoint has weight 0, so the baseline uses one checkpoint fewer than its budget, which matters only at the smallest budgets. We noticed this while writing the first draft. Against random whole-run picks, the conclusion of section 7.5 holds except on GTSRB.
 - **What selection still costs.** Diverse selection, R4 and R5 need the final model, and R2 and R3 the whole run's change-rate curve. So every checkpoint's validation predictions must be recorded during training, and the candidate checkpoints kept until training ends. The saving is at inference ($k + 1$ forward passes instead of $T$) and in long-term storage.
-- **The metric is AURC.** The paper reports selective accuracy at fixed coverages. We didn't check whether the budget picture differs at a particular coverage.
+- **The metric is AURC.** The paper reports selective accuracy at fixed coverages. We didn't check whether the budget picture differs at a particular coverage. Traub et al. (2024) also argue that AURC fails some requirements for a selective classification metric, and propose AUGRC (section 2.4); we didn't check our conclusions under it either.
 
 ## 10. Side findings
 
@@ -697,16 +726,57 @@ Next steps:
 
 ## References
 
+- Achille, A., Rovere, M., & Soatto, S. (2019). Critical learning periods in deep networks. *ICLR*.
+- Agarwal, C., D'souza, D., & Hooker, S. (2022). Estimating example difficulty using variance of gradients. *CVPR*.
+- Atanasov, A., Bordelon, B., & Pehlevan, C. (2022). Neural networks as kernel learners: the silent alignment effect. *ICLR*.
+- Caruana, R., Niculescu-Mizil, A., Crew, G., & Ksikes, A. (2004). Ensemble selection from libraries of models. *ICML*.
+- Caruana, R., Munson, A., & Niculescu-Mizil, A. (2006). Getting the most out of ensemble selection. *ICDM*.
+- Chen, H., Lundberg, S., & Lee, S.-I. (2017). Checkpoint ensembles: ensemble methods from a single training process. *arXiv:1710.03282*.
+- Chen, J., Yoon, J., Ebrahimi, S., Arık, S. Ö., Jha, S., & Pfister, T. (2024). ASPEST: bridging the gap between active learning and selective prediction. *Transactions on Machine Learning Research*.
+- Ding, Y., Liu, J., Xiong, J., & Shi, Y. (2020). Revisiting the evaluation of uncertainty estimation and its application to explore model complexity-uncertainty trade-off. *CVPR Workshops*.
+- Feng, L., Ahmed, M. O., Hajimirsadeghi, H., & Abdi, A. H. (2023). Towards better selective classification. *ICLR*.
+- Fort, S., Hu, H., & Lakshminarayanan, B. (2019). Deep ensembles: a loss landscape perspective. *arXiv:1912.02757* (NeurIPS 2019 Bayesian Deep Learning workshop).
+- Frankle, J., Schwab, D. J., & Morcos, A. S. (2020). The early phase of neural network training. *ICLR*.
+- Gal, Y., & Ghahramani, Z. (2016). Dropout as a Bayesian approximation: representing model uncertainty in deep learning. *ICML*.
+- Galil, I., Dabbah, M., & El-Yaniv, R. (2023). What can we learn from the selective prediction and uncertainty estimation performance of 523 ImageNet classifiers? *ICLR*.
+- Gangrade, A., Kag, A., & Saligrama, V. (2021). Selective classification via one-sided prediction. *AISTATS*.
+- Gao, J., Yao, J., & Shao, Y. (2019). Towards reliable learning for high stakes applications. *AAAI*.
+- Garipov, T., Izmailov, P., Podoprikhin, D., Vetrov, D., & Wilson, A. G. (2018). Loss surfaces, mode connectivity, and fast ensembling of DNNs. *NeurIPS*.
 - Geifman, Y., & El-Yaniv, R. (2017). Selective classification for deep neural networks. *NeurIPS*.
+- Geifman, Y., & El-Yaniv, R. (2019). SelectiveNet: a deep neural network with an integrated reject option. *ICML*.
 - Geifman, Y., Uziel, G., & El-Yaniv, R. (2019). Bias-reduced uncertainty estimation for deep neural classifiers. *ICLR*.
 - Gonzalez, T. F. (1985). Clustering to minimize the maximum intercluster distance. *Theoretical Computer Science*, 38, 293–306.
+- Hasan, T. M., Abdar, M., Khosravi, A., Aickelin, U., Liò, P., Hossain, I., Rahman, A., & Nahavandi, S. (2025). Survey on leveraging uncertainty estimation towards trustworthy deep neural networks: the case of reject option and post-training processing. *ACM Computing Surveys*, 57(9).
 - He, K., Zhang, X., Ren, S., & Sun, J. (2016). Deep residual learning for image recognition. *CVPR*.
+- Hendrycks, D., & Gimpel, K. (2017). A baseline for detecting misclassified and out-of-distribution examples in neural networks. *ICLR*.
+- Huang, G., Li, Y., Pleiss, G., Liu, Z., Hopcroft, J. E., & Weinberger, K. Q. (2017). Snapshot ensembles: train 1, get M for free. *ICLR*.
+- Huang, L., Zhang, C., & Zhang, H. (2020). Self-adaptive training: beyond empirical risk minimization. *NeurIPS*.
+- Izmailov, P., Podoprikhin, D., Garipov, T., Vetrov, D., & Wilson, A. G. (2018). Averaging weights leads to wider optima and better generalization. *UAI*.
+- Jain, N., Shanmugam, K., & Shenoy, P. (2024). Learning model uncertainty as variance-minimizing instance weights. *ICLR*.
+- Jastrzębski, S., Szymczak, M., Fort, S., Arpit, D., Tabor, J., Cho, K., & Geras, K. (2020). The break-even point on optimization trajectories of deep neural networks. *ICLR*.
 - Krizhevsky, A. (2009). *Learning multiple layers of features from tiny images.* Technical report, University of Toronto.
+- Kuncheva, L. I., & Whitaker, C. J. (2003). Measures of diversity in classifier ensembles and their relationship with the ensemble accuracy. *Machine Learning*, 51(2), 181–207.
+- Lakshminarayanan, B., Pritzel, A., & Blundell, C. (2017). Simple and scalable predictive uncertainty estimation using deep ensembles. *NeurIPS*.
+- Liu, Z., Wang, Z., Liang, P. P., Salakhutdinov, R., Morency, L.-P., & Ueda, M. (2019). Deep gamblers: learning to abstain with portfolio theory. *NeurIPS*.
+- Margineantu, D. D., & Dietterich, T. G. (1997). Pruning adaptive boosting. *ICML*.
+- Martínez-Muñoz, G., & Suárez, A. (2006). Pruning in ordered bagging ensembles. *ICML*.
+- Martínez-Muñoz, G., Hernández-Lobato, D., & Suárez, A. (2009). An analysis of ensemble pruning techniques based on ordered aggregation. *IEEE Transactions on Pattern Analysis and Machine Intelligence*, 31(2), 245–259.
 - Netzer, Y., Wang, T., Coates, A., Bissacco, A., Wu, B., & Ng, A. Y. (2011). Reading digits in natural images with unsupervised feature learning. *NIPS Workshop on Deep Learning and Unsupervised Feature Learning*.
+- Petersen, F., Mishra, A., Kuehne, H., Borgelt, C., Deussen, O., & Yurochkin, M. (2024). Uncertainty quantification via stable distribution propagation. *ICLR*.
+- Pugnana, A., & Ruggieri, S. (2023). A model-agnostic heuristics for selective classification. *AAAI*.
+- Rabanser, S., Thudi, A., Thakurta, A. G., Dvijotham, K., & Papernot, N. (2023). Training private models that know what they don't know. *NeurIPS*.
 - Rabanser, S., et al. (2025). Selective prediction via training dynamics. *Transactions on Machine Learning Research*. arXiv:2205.13532.
 - Satopää, V., Albrecht, J., Irwin, D., & Raghavan, B. (2011). Finding a "Kneedle" in a haystack: detecting knee points in system behavior. *ICDCS Workshops*.
+- Siddiqui, S. A., Rajkumar, N., Maharaj, T., Krueger, D., & Hooker, S. (2023). Metadata archaeology: unearthing data subsets by leveraging training dynamics. *ICLR*.
 - Stallkamp, J., Schlipsing, M., Salmen, J., & Igel, C. (2012). Man vs. computer: benchmarking machine learning algorithms for traffic sign recognition. *Neural Networks*, 32, 323–332.
+- Swayamdipta, S., Schwartz, R., Lourie, N., Wang, Y., Hajishirzi, H., Smith, N. A., & Choi, Y. (2020). Dataset cartography: mapping and diagnosing datasets with training dynamics. *EMNLP*.
+- Toneva, M., Sordoni, A., Tachet des Combes, R., Trischler, A., Bengio, Y., & Gordon, G. J. (2019). An empirical study of example forgetting during deep neural network learning. *ICLR*.
+- Traub, J., Bungert, T. J., Lüth, C. T., Baumgartner, M., Maier-Hein, K. H., Maier-Hein, L., & Jäger, P. F. (2024). Overcoming common flaws in the evaluation of selective classification systems. *NeurIPS*.
+- Wu, Y.-C., Lyu, S.-H., Shang, H., Wang, X., & Qian, C. (2024). Confidence-aware contrastive learning for selective classification. *ICML*.
 - Xiao, H., Rasul, K., & Vollgraf, R. (2017). Fashion-MNIST: a novel image dataset for benchmarking machine learning algorithms. arXiv:1708.07747.
+- Zhang, W., Jiang, J., Shao, Y., & Cui, B. (2020). Snapshot boosting: a fast ensemble framework for deep neural networks. *Science China Information Sciences*, 63(1), 112102.
+- Zhang, Y., Burer, S., & Street, W. N. (2006). Ensemble pruning via semi-definite programming. *Journal of Machine Learning Research*, 7, 1315–1338.
+- Zhou, Z.-H., Wu, J., & Tang, W. (2002). Ensembling neural networks: many could be better than all. *Artificial Intelligence*, 137(1–2), 239–263.
 
 ## Appendix A. Reproducibility audit of the released code
 

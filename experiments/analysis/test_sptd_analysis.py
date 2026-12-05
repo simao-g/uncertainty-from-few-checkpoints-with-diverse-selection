@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 
 from sptd_analysis import mechanisms, rules
-from sptd_analysis.data import Run, find_runs, load_run, map_indices
+from sptd_analysis.data import Run, find_runs, load_run, map_indices, run_differences, save_npz
 from sptd_analysis.metrics import (bootstrap_aurcs, exact_aurc, expected_errors, paired_bootstrap,
                                    paired_interval, selective_accuracy)
 from sptd_analysis.pipeline import (analyze_run, chosen_on_validation, curves, rule_starts, start_curve,
@@ -261,6 +261,29 @@ def test_legacy_run():
         again = load_run(folder)
         assert again.seed == 7 and again.softmax_te is None
         np.testing.assert_array_equal(again.preds_te, run.preds_te)
+
+
+def test_npz_round_trip():
+    """A run saved with save_npz loads back identical, bit for bit, and find_runs lists the file."""
+    run = synthetic_run(n=500)
+    rng = np.random.RandomState(1)
+    run.softmax_te = rng.dirichlet(np.ones(10), size=500).astype(np.float32)
+    run.config = {"dataset": "synthetic", "seed": 0, "epochs": 20, "schedule_interval": 5, "lr": 0.01}
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "synthetic_seed0.npz"
+        save_npz(run, path)
+        again = load_run(path)
+        assert run_differences(run, again) == [] and again.preds_te.dtype == np.int64
+        assert find_runs(tmp) == [path]
+        with np.load(path) as z:
+            assert z["preds_te"].dtype == np.uint8  # 10 classes fit in one byte
+        # 300 classes need two bytes; still lossless
+        run.preds_te = run.preds_te + 290
+        save_npz(run, path)
+        assert run_differences(run, load_run(path)) == []
+        changed = load_run(path)
+        changed.preds_te[0, 0] += 1  # the check notices a single changed prediction
+        assert run_differences(run, changed) == ["preds_te"]
 
 
 if __name__ == "__main__":

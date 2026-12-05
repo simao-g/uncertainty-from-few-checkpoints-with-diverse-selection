@@ -1,12 +1,16 @@
-"""The numbers behind the verdicts on the expectations (tasks 4.10 and 5.2).
+"""The numbers behind the verdicts on the expectations (tasks 4.10, 5.2 and 5.3).
 
 Reads the output of run_pipeline.py and deep_analysis.py (run them first) and prints, for each
 expectation, the quantities its verdict is based on. One file per phase of the study:
     <out>/check_expectations.txt         Phase 4 (CIFAR-10, CIFAR-100, SVHN): expectations.md,
                                          verdicts in docs/report/results_vs_expectations.md
-    <out>/check_expectations_phase5.txt  Phase 5 (every other dataset: FashionMNIST, GTSRB): expectations_phase5.md and
+    <out>/check_expectations_phase5.txt  Phase 5 (FashionMNIST, GTSRB): expectations_phase5.md and
                                          predictions M1-M6 of deep_analysis.md section 8, verdicts in
                                          docs/report/results_vs_expectations_phase5.md
+    <out>/check_expectations_cars_food.txt  Task 5.3 (Food-101, Stanford Cars): N1, N5 and N6 of
+                                         expectations_cars_food.md, verdicts in
+                                         docs/report/results_vs_expectations_cars_food.md (N2-N4, N7 and N8
+                                         are in budget_sweep.txt and budget_posthoc.txt)
 The verdict criteria are the ones fixed in expectations.md:
   - a start is in range if it is for all 3 seeds;
   - A is better (worse) than B if its test AURC is lower (higher) in every seed, otherwise a tie.
@@ -27,15 +31,20 @@ from sptd_analysis.mechanisms import plateau_check
 
 REPO = Path(__file__).resolve().parents[2]
 # Checkpoints per epoch (every 50 batches of 128 over the 90% training split); T = 100 epochs x this.
-PER_EPOCH = {"cifar10": 8, "cifar100": 8, "svhn": 11, "fashionmnist": 9, "gtsrb": 6}
+PER_EPOCH = {"cifar10": 8, "cifar100": 8, "svhn": 11, "fashionmnist": 9, "gtsrb": 6, "food": 11, "cars": 2}
 DATASETS = list(PER_EPOCH)  # narrowed to the datasets of the phase being checked, in main()
 KS = (3, 5, 10)
 WINDOW = "random in 25 epochs after start"
-# One file per phase: (file in <out>, its datasets, header). None = every dataset not in an earlier phase.
+# One file per phase: (file in <out>, its datasets, header).
 PHASES = [("check_expectations.txt", ["cifar10", "cifar100", "svhn"], None),
-          ("check_expectations_phase5.txt", None,
+          ("check_expectations_phase5.txt", ["fashionmnist", "gtsrb"],
            "Phase 5: numbers for docs/report/results_vs_expectations_phase5.md (expectations in "
-           "docs/report/expectations_phase5.md and deep_analysis.md section 8)\n\n")]
+           "docs/report/expectations_phase5.md and deep_analysis.md section 8)\n\n"),
+          ("check_expectations_cars_food.txt", ["food", "cars"],
+           "Task 5.3: numbers for docs/report/results_vs_expectations_cars_food.md (expectations N1, N5 and N6 in "
+           "docs/report/expectations_cars_food.md, committed in 5c8db01 before the runs were trained)\n\n")]
+FIVE = ["cifar10", "cifar100", "svhn", "fashionmnist", "gtsrb"]  # Phases 4 and 5
+R4, R5 = "R4 >=70%", "R5 >=90% of final"  # the two rules of the report's section 8.8 (N5, N6)
 
 
 def load(out):
@@ -279,16 +288,36 @@ def print_rule_regret(r, sc):
         print(f"k={k}\n{t.round(1).to_string()}")
 
 
+def cars_food(r, s, sc):
+    """N5 and N6 in docs/report/expectations_cars_food.md: where R4 >=70% and R5 >=90% of final start, and how far diverse
+    selection after them lands above the lowest point of the AURC-vs-start curve, as in the report's Table 17."""
+    print("\n== N5, N6: where R4 >=70% and R5 >=90% of final start (epoch, per seed) ==")
+    for d in DATASETS:
+        for lab in (R4, R5):
+            e = s[(s["dataset"] == d) & (s["lab"] == lab)].sort_values("seed")["start"] / PER_EPOCH[d]  # in epochs, as in the report
+            print(f"{d:5s} {lab:18s} {' / '.join('never' if pd.isna(v) else f'{v:.2f}' for v in e)};  "
+                  f"epoch 25 or later in every seed: {bool((e >= 25).all())};  epoch 50 or later in every seed: {bool((e >= 50).all())}")
+    print("\n== N6: diverse selection after each rule, % above the lowest point of the AURC-vs-start curve (whole-epoch starts "
+          "0-60, means over seeds; Table 17's distances) ==")
+    x = rule_regret(r, sc)
+    for d in DATASETS:
+        for lab in (R5, R4):
+            cells = []
+            for k in KS:
+                v = x[d].get((k, lab), np.nan) if d in x.columns else np.nan
+                cells.append(f"k={k}: " + ("doesn't start in every seed" if pd.isna(v) else
+                                           f"{v:.1f}% ({'within' if v <= 25 else 'more than'} 25%)"))
+            print(f"{d:5s} {lab:18s} " + ";  ".join(cells))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", default=str(REPO / "experiments" / "analysis" / "output"))
     out = Path(parser.parse_args().out)
     pd.set_option("display.width", 250)
     r_all, s_all, sc_all = load(out)
-    done = set()
     for name, keep, header in PHASES:
-        keep = set(keep) if keep is not None else set(r_all["dataset"]) - done
-        done |= keep
+        keep = set(keep)
         r, s, sc = (df[df["dataset"].isin(keep)] for df in (r_all, s_all, sc_all))  # mean ranks included
         if r.empty:
             continue
@@ -302,11 +331,15 @@ def main():
             rules_vs_r0(r)
             diversity_controls(r, s)
             references(r)
-            if header:  # the checks Phase 5 adds
+            if name == "check_expectations_phase5.txt":  # the checks Phase 5 adds
                 accuracy_and_curves(out)
                 window_by_start(r, s)
                 rank_and_starts(r, s)
                 deep_predictions(out)
+                print_rule_regret(*(df[df["dataset"].isin(FIVE)] for df in (r_all, sc_all)))
+            elif name == "check_expectations_cars_food.txt":  # N1 (accuracy), N5 and N6
+                accuracy_and_curves(out)
+                cars_food(r, s, sc)
                 print_rule_regret(r_all, sc_all)
         print(text.getvalue(), end="")
         (out / name).write_text(text.getvalue())

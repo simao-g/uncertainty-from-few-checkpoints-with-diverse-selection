@@ -18,8 +18,8 @@ from sptd_analysis.metrics import (bootstrap_aurcs, exact_aurc, expected_errors,
                                    paired_interval, selective_accuracy)
 from sptd_analysis.pipeline import (analyze_run, chosen_on_validation, curves, rule_starts, start_curve,
                                     summarize, summarize_start_curve)
-from sptd_analysis.selection import (Scorer, get_a_t, hamming_matrix, last_epochs, random_in,
-                                     select_diverse, sptd_score, uniform_in)
+from sptd_analysis.selection import (Scorer, anchors, get_a_t, hamming_matrix, last_epochs, random_in,
+                                     select_anchored, select_diverse, sptd_score, uniform_in)
 
 REPO = Path(__file__).resolve().parents[2]
 LEGACY = REPO / "sptd_code" / "results" / "cifar10_nntd_seed42_epsiloninf"
@@ -96,6 +96,31 @@ def test_selection():
     assert random_in(rng, 10, 30, 6, end=13) == [10, 11, 12, 28]  # window smaller than k-1: all of it
     assert last_epochs(80, 4, 3) == [67, 71, 75]
     assert map_indices([0, 50, 99], 100, 800) == [0, 404, 799]  # 50 / 99 * 799 = 403.5
+
+
+def test_anchored_selection():
+    rng = np.random.RandomState(2)
+    preds = rng.randint(0, 3, (300, 30))
+    a = get_a_t(preds)
+    agreement = np.r_[0.9, np.linspace(0.1, 1.0, 29)]  # checkpoint 0 is left out even though it agrees most
+    assert anchors(agreement) == [6, 14, 22]  # first t >= 1 reaching 25%, 50% and 75%
+    assert anchors(agreement, (0.05, 0.08)) == [1]  # two levels met by the same checkpoint: one anchor
+    assert anchors(np.full(30, 0.2)) == []  # a level never reached gives no anchor
+    dist = hamming_matrix(a[:, :-1])
+    assert select_anchored(a, agreement, 4, 10) is None  # 3 anchors leave no room for T-2 and one more
+    previous = []
+    for k in (5, 8, 12, 19):
+        idx = select_anchored(a, agreement, k, 10, dist)
+        assert len(idx) == k and len(set(idx)) == k and {6, 14, 22, 28} <= set(idx)
+        assert set(idx) - {6} <= set(range(10, 29))  # besides the anchors, only candidates after the start
+        assert set(previous) <= set(idx)  # nested in k
+        previous = idx
+    # an anchor that diverse selection also picks is not counted twice: k distinct checkpoints all the same
+    picks = select_diverse(a, 3, 10, dist)
+    level = agreement[picks[0]]
+    idx = select_anchored(a, agreement, 4, 10, dist, levels=(level,))
+    assert len(idx) == 4 and picks[0] in idx
+    assert select_anchored(a, agreement, 30, 25, dist) == [6, 14, 22, 25, 26, 27, 28]  # all candidates, plus anchors
 
 
 def test_metrics():

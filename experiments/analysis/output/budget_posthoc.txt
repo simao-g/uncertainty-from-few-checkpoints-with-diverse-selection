@@ -83,3 +83,82 @@ GTSRB
   seed 42: k=10: 1.502 -> 1.336   k=20: 1.205 -> 1.123   k=50: 1.113 -> 1.029   k=400: 1.092 -> 1.008
   seed 43: k=10: 1.608 -> 1.341   k=20: 1.230 -> 1.031   k=50: 1.214 -> 1.015   k=400: 1.205 -> 1.006
   seed 44: k=10: 1.262 -> 1.197   k=20: 1.065 -> 1.031   k=50: 1.053 -> 1.019   k=400: 1.038 -> 1.004
+
+==============================================================================================================
+5. Keeping the first checkpoints whatever the start: three anchors (ratio to all checkpoints)
+==============================================================================================================
+anchors = the first checkpoints (from 1 on) whose validation predictions agree with the final model's on 25%, 50%, 75% of points;
++ anchors = the anchors, then diverse picks after the start until there are k checkpoints (the same budget).
+Cells: mean over seeds [worst seed]. k* = smallest budget within 10% of all checkpoints in every seed.
+
+CIFAR-10: anchors at epochs 0.12 0.62 3.62 / 0.12 0.50 4.12 / 0.12 0.50 3.62 (per seed)
+  diverse after R0 10%             k=5: 2.08 [2.21]  k=10: 1.66 [1.75]  k=20: 1.42 [1.49]  k=50: 1.23 [1.25]  k=100: 1.17 [1.19]  k=400: 1.03 [1.05]   k* 200
+  diverse after R0 10% + anchors   k=5: 2.25 [2.36]  k=10: 1.63 [1.73]  k=20: 1.38 [1.44]  k=50: 1.20 [1.22]  k=100: 1.15 [1.15]  k=400: 1.01 [1.03]   k* 200
+  diverse after R4 >=70%           k=5: 2.28 [2.41]  k=10: 1.94 [1.98]  k=20: 1.72 [1.76]  k=50: 1.39 [1.44]  k=100: 1.18 [1.19]  k=400: 1.01 [1.02]   k* 200
+  diverse after R4 >=70% + anchors k=5: 2.38 [2.41]  k=10: 2.02 [2.06]  k=20: 1.73 [1.77]  k=50: 1.39 [1.46]  k=100: 1.18 [1.19]  k=400: 1.01 [1.02]   k* 200
+
+CIFAR-100: anchors at epochs 2.75 7.88 26.00 / 2.75 7.50 26.38 / 2.88 7.62 25.50 (per seed)
+  diverse after R0 10%             k=5: 1.25 [1.26]  k=10: 1.12 [1.13]  k=20: 1.05 [1.06]  k=50: 1.01 [1.01]  k=100: 1.00 [1.00]  k=400: 1.00 [1.00]   k* 15
+  diverse after R0 10% + anchors   k=5: 1.29 [1.30]  k=10: 1.13 [1.14]  k=20: 1.05 [1.05]  k=50: 1.01 [1.01]  k=100: 0.99 [1.00]  k=400: 0.99 [1.00]   k* 15
+  diverse after R4 >=70%           k=5: 1.45 [1.46]  k=10: 1.29 [1.30]  k=20: 1.20 [1.20]  k=50: 1.12 [1.13]  k=100: 1.08 [1.09]  k=400: 1.07 [1.08]   k* 100
+  diverse after R4 >=70% + anchors k=5: 1.29 [1.32]  k=10: 1.16 [1.17]  k=20: 1.10 [1.10]  k=50: 1.05 [1.06]  k=100: 1.03 [1.04]  k=400: 1.03 [1.03]   k* 30
+
+SVHN: anchors at epochs 0.27 0.36 0.55 / 0.36 0.64 / 0.27 0.36 0.55 (per seed)
+  diverse after R0 10%             k=5: 2.29 [2.36]  k=10: 1.82 [1.86]  k=20: 1.59 [1.62]  k=50: 1.38 [1.43]  k=100: 1.28 [1.36]  k=400: 1.17 [1.23]   k* not reached
+  diverse after R0 10% + anchors   k=5: 2.04 [2.23]  k=10: 1.45 [1.53]  k=20: 1.30 [1.38]  k=50: 1.17 [1.22]  k=100: 1.12 [1.16]  k=400: 1.06 [1.12]   k* not reached
+  diverse after R4 >=70%           k=5: 2.34 [2.46]  k=10: 1.87 [1.89]  k=20: 1.54 [1.57]  k=50: 1.26 [1.29]  k=100: 1.12 [1.18]  k=400: 1.03 [1.08]   k* 400
+  diverse after R4 >=70% + anchors k=5: 2.43 [2.51]  k=10: 1.88 [1.94]  k=20: 1.50 [1.51]  k=50: 1.26 [1.28]  k=100: 1.12 [1.15]  k=400: 1.03 [1.09]   k* 400
+
+FashionMNIST: anchors at epochs 0.11 / 0.11 / 0.11 (per seed)
+  diverse after R0 10%             k=5: 2.76 [2.79]  k=10: 2.04 [2.08]  k=20: 1.59 [1.60]  k=50: 1.30 [1.33]  k=100: 1.18 [1.21]  k=400: 1.18 [1.20]   k* not reached
+  diverse after R0 10% + anchors   k=5: 2.20 [2.26]  k=10: 1.70 [1.81]  k=20: 1.39 [1.43]  k=50: 1.17 [1.21]  k=100: 1.09 [1.14]  k=400: 1.10 [1.14]   k* not reached
+  diverse after R4 >=70%           k=5: 2.44 [2.64]  k=10: 1.88 [2.01]  k=20: 1.42 [1.47]  k=50: 1.16 [1.22]  k=100: 1.06 [1.11]  k=400: 1.00 [1.00]   k* 200
+  diverse after R4 >=70% + anchors k=5: 2.44 [2.64]  k=10: 1.88 [2.01]  k=20: 1.42 [1.47]  k=50: 1.16 [1.22]  k=100: 1.06 [1.11]  k=400: 1.00 [1.00]   k* 200
+
+GTSRB: anchors at epochs 0.17 0.33 0.50 / 0.17 0.33 / 0.33 0.50 (per seed)
+  diverse after R0 10%             k=5: 7.98 [8.15]  k=10: 7.67 [7.93]  k=20: 7.44 [7.72]  k=50: 7.21 [7.62]  k=100: 7.11 [7.51]  k=400: 6.64 [6.95]   k* not reached
+  diverse after R0 10% + anchors   k=5: 2.88 [3.11]  k=10: 2.75 [2.91]  k=20: 2.67 [2.84]  k=50: 2.62 [2.75]  k=100: 2.59 [2.71]  k=400: 2.46 [2.65]   k* not reached
+  diverse after R4 >=70%           k=5: 2.31 [2.71]  k=10: 1.46 [1.61]  k=20: 1.17 [1.23]  k=50: 1.13 [1.21]  k=100: 1.12 [1.21]  k=400: 1.11 [1.21]   k* not reached
+  diverse after R4 >=70% + anchors k=5: 2.21 [2.53]  k=10: 1.41 [1.53]  k=20: 1.08 [1.13]  k=50: 1.03 [1.05]  k=100: 1.03 [1.05]  k=400: 1.02 [1.04]   k* 30
+
+==============================================================================================================
+6. What the floor goes with: test errors that the checkpoints after the start flag
+==============================================================================================================
+floor = SPTD with all checkpoints from the start on / all checkpoints; flagged = share of the final model's test
+errors with a nonzero score from those checkpoints; zero = share of test points at score 0. Mean [min-max] over seeds.
+  CIFAR-10      R0 10%    start epoch 10.00   floor 1.034 [1.022-1.051]   flagged 0.981 [0.979-0.983]   zero 0.419 [0.414-0.425]
+  CIFAR-10      R4 >=70%  start epoch  2.46   floor 1.010 [1.001-1.025]   flagged 0.992 [0.990-0.993]   zero 0.240 [0.229-0.251]
+  CIFAR-100     R0 10%    start epoch 10.00   floor 1.006 [1.002-1.010]   flagged 0.995 [0.993-0.996]   zero 0.122 [0.117-0.126]
+  CIFAR-100     R4 >=70%  start epoch 25.12   floor 1.072 [1.064-1.081]   flagged 0.957 [0.952-0.960]   zero 0.324 [0.322-0.327]
+  SVHN          R0 10%    start epoch 10.00   floor 1.187 [1.151-1.227]   flagged 0.918 [0.913-0.922]   zero 0.773 [0.770-0.778]
+  SVHN          R4 >=70%  start epoch  0.55   floor 1.037 [1.015-1.068]   flagged 0.959 [0.955-0.964]   zero 0.519 [0.493-0.541]
+  FashionMNIST  R0 10%    start epoch 10.00   floor 1.184 [1.151-1.203]   flagged 0.930 [0.921-0.935]   zero 0.691 [0.685-0.694]
+  FashionMNIST  R4 >=70%  start epoch  0.11   floor 1.000 [1.000-1.000]   flagged 0.969 [0.965-0.974]   zero 0.551 [0.540-0.557]
+  GTSRB         R0 10%    start epoch 10.00   floor 6.525 [6.276-6.813]   flagged 0.350 [0.328-0.366]   zero 0.972 [0.970-0.973]
+  GTSRB         R4 >=70%  start epoch  0.33   floor 1.106 [1.034-1.199]   flagged 0.966 [0.953-0.976]   zero 0.599 [0.565-0.643]
+
+==============================================================================================================
+7. Do the anchors make the start matter less? Diverse selection from each start, without -> with them
+==============================================================================================================
+Starts at whole epochs 0-60; ratio to all checkpoints, mean over seeds. Best and worst = lowest and
+highest point of that curve, with its start epoch.
+
+CIFAR-10
+  k=10  best 1.568 (epoch 19) -> 1.477 (epoch 20)   worst 2.744 (epoch 60) -> 2.184 (epoch 0)   at epochs 0: 2.28 -> 2.18  10: 1.66 -> 1.63  25: 1.92 -> 1.57  60: 2.74 -> 1.83
+  k=20  best 1.366 (epoch 17) -> 1.285 (epoch 21)   worst 2.403 (epoch 59) -> 1.936 (epoch 0)   at epochs 0: 1.96 -> 1.94  10: 1.42 -> 1.38  25: 1.60 -> 1.34  60: 2.39 -> 1.64
+
+CIFAR-100
+  k=10  best 1.111 (epoch 12) -> 1.107 (epoch 20)   worst 1.766 (epoch 59) -> 1.260 (epoch 58)   at epochs 0: 1.15 -> 1.16  10: 1.12 -> 1.13  25: 1.27 -> 1.15  60: 1.76 -> 1.26
+  k=20  best 1.047 (epoch 2) -> 1.040 (epoch 19)   worst 1.661 (epoch 60) -> 1.224 (epoch 59)   at epochs 0: 1.07 -> 1.07  10: 1.05 -> 1.05  25: 1.18 -> 1.09  60: 1.66 -> 1.22
+
+SVHN
+  k=10  best 1.787 (epoch 5) -> 1.442 (epoch 17)   worst 2.897 (epoch 59) -> 2.057 (epoch 0)   at epochs 0: 2.06 -> 2.06  10: 1.82 -> 1.45  25: 2.29 -> 1.58  60: 2.86 -> 1.72
+  k=20  best 1.521 (epoch 5) -> 1.284 (epoch 9)   worst 2.526 (epoch 59) -> 1.581 (epoch 60)   at epochs 0: 1.55 -> 1.55  10: 1.59 -> 1.30  25: 1.96 -> 1.39  60: 2.51 -> 1.58
+
+FashionMNIST
+  k=10  best 1.816 (epoch 2) -> 1.626 (epoch 6)   worst 5.633 (epoch 57) -> 3.555 (epoch 57)   at epochs 0: 1.96 -> 1.96  10: 2.04 -> 1.70  25: 3.69 -> 2.59  60: 5.60 -> 3.53
+  k=20  best 1.466 (epoch 0) -> 1.368 (epoch 9)   worst 5.549 (epoch 56) -> 3.513 (epoch 56)   at epochs 0: 1.47 -> 1.47  10: 1.59 -> 1.39  25: 3.44 -> 2.44  60: 5.53 -> 3.50
+
+GTSRB
+  k=10  best 1.508 (epoch 0) -> 1.346 (epoch 1)   worst 8.242 (epoch 58) -> 2.918 (epoch 52)   at epochs 0: 1.51 -> 1.51  10: 7.67 -> 2.75  25: 8.15 -> 2.88  60: 8.19 -> 2.92
+  k=20  best 1.067 (epoch 0) -> 1.067 (epoch 0)   worst 7.979 (epoch 30) -> 2.843 (epoch 32)   at epochs 0: 1.07 -> 1.07  10: 7.44 -> 2.67  25: 7.96 -> 2.82  60: 7.80 -> 2.82

@@ -949,9 +949,22 @@ class Cars(datasets.StanfordCars):
             target_transform=target_transform,
             download=download,
         )
+        # Read the images from data/targets, as GTSRB does (docs/reproducibility_notes.md, Problem 7):
+        # train_val_split sets these two, but torchvision's StanfordCars reads _samples, so the split
+        # had no effect and the validation set was the whole training set.
+        self.data = np.array([path for path, _ in self._samples])
+        self.targets = np.array([target for _, target in self._samples])
+
+    def __len__(self):
+        return len(self.data)
 
     def __getitem__(self, index):
-        img, target = super().__getitem__(index)
+        img = Image.open(self.data[index]).convert("RGB")
+        target = int(self.targets[index])
+        if self.transform is not None:
+            img = self.transform(img)
+        if self.target_transform is not None:
+            target = self.target_transform(target)
         return img, target, index
 
 

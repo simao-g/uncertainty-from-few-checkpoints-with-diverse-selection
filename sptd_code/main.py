@@ -629,6 +629,9 @@ def main(args):
                         },
                     )
                 else:
+                    # Tarefa 5.3: escrever num ficheiro temporário e só depois substituir o
+                    # checkpoint, para que um job morto a meio da escrita (limite de 12 h) não
+                    # deixe um checkpoint corrompido.
                     torch.save(
                         {
                             "args": args,
@@ -639,7 +642,10 @@ def main(args):
                             "preds_val": preds_val,
                             "preds_te": preds_te,
                         },
-                        intermediate_checkpoint_path,
+                        intermediate_checkpoint_path + ".tmp",
+                    )
+                    os.replace(
+                        intermediate_checkpoint_path + ".tmp", intermediate_checkpoint_path
                     )
                 pbar.set_postfix(
                     {

@@ -81,6 +81,41 @@ def select_diverse(a_t, k, start, dist=None):
     return sorted(candidates[i] for i in selected)
 
 
+ANCHOR_LEVELS = (0.25, 0.5, 0.75)  # agreement levels of the anchors (task 5.3; budget_posthoc.py, check 5)
+
+
+def anchors(agreement, levels=ANCHOR_LEVELS):
+    """For each level, the first checkpoint from 1 on whose validation predictions agree with the final
+    model's on at least that share of points (agreement_with_final in rules.py); without repeats.
+    Checkpoint 0 is left out: its weight in SPTD's score is 0."""
+    out = []
+    for level in levels:
+        hits = np.flatnonzero(agreement[1:] >= level)
+        if len(hits) and int(hits[0]) + 1 not in out:
+            out.append(int(hits[0]) + 1)
+    return out
+
+
+def select_anchored(a_t, agreement, k, start, dist=None, levels=ANCHOR_LEVELS):
+    """Diverse selection after `start`, keeping the first checkpoints whatever the start (task 5.3).
+
+    The anchors (see anchors) come first; then diverse selection's picks after `start`, in farthest-
+    first order, until there are k distinct checkpoints. So T-2 is always in, and the selection is
+    nested in k. Returns None if k leaves no room for T-2 and one more diverse pick next to the anchors.
+    Chosen after seeing the 15 runs of Phases 4-5 (docs/report/expectations_cars_food.md, section 2).
+    """
+    keep = anchors(agreement, levels)
+    if k < len(keep) + 2:
+        return None
+    n_candidates = a_t.shape[1] - 1 - start
+    m = k - len(keep)
+    while True:
+        idx = sorted(set(keep) | set(select_diverse(a_t, m, start, dist)))
+        if len(idx) >= k or m >= n_candidates:
+            return idx
+        m += 1
+
+
 def uniform_in(start, end, k):
     """k evenly spaced checkpoints from start to end, both included (fewer if the range is short)."""
     return sorted(set(np.round(np.linspace(start, end, k)).astype(int).tolist()))

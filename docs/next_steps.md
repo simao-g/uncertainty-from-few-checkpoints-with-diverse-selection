@@ -1,6 +1,6 @@
 # Next Steps: Diverse Checkpoint Selection with a Detected Initial Stage
 
-*Last updated: 2026-12-04. Phases 1–5 are done, Phase 7 answered the starting question on the 15 runs (see "What Phase 7 found"), and the report ([`docs/report/report.md`](report/report.md), Phase 6) is re-centered on that answer (task 6.5). Next: Stanford Cars and Food-101 (task 5.3), then the group's review of the report (task 6.4).*
+*Last updated: 2026-12-04. Phases 1–5 are done, Phase 7 answered the starting question on the 15 runs (see "What Phase 7 found"), and the report ([`docs/report/report.md`](report/report.md), Phase 6) is re-centered on that answer (task 6.5). Task 5.3, Stanford Cars and Food-101: the cluster side is ready and the expectations are drafted (`docs/report/expectations_cars_food.md`). Next: commit them, train the six runs, then the group's review of the report (task 6.4).*
 
 **Assignment:** pick a paper, find a limitation, and try to correct it (MSc AI, Advanced Topics in ML).
 **Paper:** Rabanser et al., *Selective Prediction via Training Dynamics* (SPTD), TMLR 2025 ([arXiv:2205.13532](https://arxiv.org/html/2205.13532v4)).
@@ -23,7 +23,7 @@
   - Phase 6: the report, drafted in `docs/report/report.md` from the documents of Phases 4 and 5; every table cell checked against the analysis output. After Phase 7, re-centered on the starting question, with the budget sweep as its main result (task 6.5).
   - Phase 7: the budget sweep on the 15 runs, checked against expectations committed before its script was written. In these runs, a few diverse checkpoints get SPTD within 10% of all of them only on CIFAR-100: see "What Phase 7 found".
 - **Next:**
-  - Stanford Cars and Food-101 (task 5.3). Commit their expectations before any result is copied back. They include the test of the report's exploratory finding (section 8.8: R4 ≥ 70% or ≥ 80%, and R5 ≥ 90%, within 25% of the best start) and the budget sweep, with the predictions of `results_vs_expectations_budget.md`, section 10. Then rerun the analysis scripts and add both datasets to the report.
+  - Stanford Cars and Food-101 (task 5.3). Their expectations, N1–N8, are drafted in `docs/report/expectations_cars_food.md`: the budget sweep, the test of the report's section 8.8 (R4 ≥ 70% and R5 ≥ 90% within 25% of the best start), and a fixed definition of "keep the first checkpoints whatever the start" (the anchored selection). Commit them before any result is copied back; then train the six runs, rerun the analysis scripts and add both datasets to the report.
   - The group's review of the report (task 6.4).
 
 ## What Phase 4 found
@@ -241,10 +241,24 @@ The teacher asked to stay with images; more than 3 datasets would be good, but o
   - [x] Figures and notebook: `deep_figures.py` draws all five datasets (two titles reworded to stay true for GTSRB); `notebooks/results.ipynb` re-run, with Phase 5 pointers and a section 9 comparing the rules over all five datasets.
   - [x] Verdicts (as in 4.10), with predictions M1–M6 and an explanation of each miss: `docs/report/results_vs_expectations_phase5.md`. Three explanations were checked after seeing the results; they are marked *post hoc* there, and `phase5_posthoc.py` prints them.
   - **GTSRB's validation set leaks:** the code splits individual images at random, but GTSRB's training images come in tracks of about 30 frames of the same sign. Every validation image has near-duplicates in training, while the test set comes from separate tracks. We keep it, since changing it would mean retraining, and report it. The expectations document says what it should change.
-- [ ] **5.3** Stanford Cars and Food-101, planned after the report draft. Their images are larger (224×224 crops), so runs take much longer. Before training:
-  - **Expectations first,** committed before any result is copied back, as in 5.2. The report's section 8.8 gives the prediction to test, and Phase 7 the budget sweep to repeat, with the predictions of `results_vs_expectations_budget.md`, section 10.
-  - **Time:** Food-101 records about 11 checkpoints per epoch, each a forward pass over its test and validation images (about 33,000), so time it first with `experiments/slurm/timing.sh`. A run that hits the 12 h limit doesn't start over: `main.py` saves a checkpoint after every epoch and continues from it when the job is submitted again. The timing tells how many submissions each run needs.
-  - **Stanford Cars** has about 8,100 training images: about 2 checkpoints per epoch (T ≈ 200) and a validation set of about 800 images, so the rules will be noisier.
+- [ ] **5.3** Stanford Cars and Food-101. Their images are larger (224×224 crops), so runs take much longer.
+  - [x] **Cluster side** (`experiments/slurm/README.md`, section "Stanford Cars and Food-101"):
+    - `setup.sh` downloads both datasets: Food-101 from its official source, with torchvision's checksum, and Stanford Cars with `cars_from_wayback.py`;
+    - `submit.sh timing-large` times both, and `submit.sh large` submits the six runs. `timing.sh` now times the datasets it is given;
+    - each Food-101 run is a chain of `SPTD_FOOD_JOBS` jobs (`config.sh`), set from the timing;
+    - a job whose run has already finished does nothing, and the resume checkpoint is now saved atomically, so a job stopped at the time limit can't leave it half-written.
+  - [x] **Stanford Cars' files:** its server is gone (404), and torchvision 0.15 still tries it. `cars_from_wayback.py` downloads the four original files from the Internet Archive and checks each against torchvision's MD5, so they are the originals, byte for byte. Tested on the laptop: the four MD5s match, and the script builds the dataset (8,144 training and 8,041 test images, 196 classes, all annotated).
+  - [x] **Stanford Cars' split had no effect** (`docs/reproducibility_notes.md`, Problem 7): the released class validated on the whole training set. Fixed in `utils/datasets_utils.py`. Checked on the real data with the cluster's torchvision: the released class gives 8,144 training and 8,144 validation images, the same ones in the same order. The fixed one gives 7,329 and 815, disjoint, with the same split for the same seed.
+  - [x] **A 1-epoch CPU run on Stanford Cars** with the cluster's settings works: 2 checkpoints per epoch, 815 validation and 8,041 test predictions, 196 classes. Its outputs were deleted without being analysed.
+  - [x] **The anchored selection** ("keep the first checkpoints whatever the start", report section 8.4), defined before any new result: `anchors` and `select_anchored` in `sptd_analysis/selection.py`, with a test. `budget_posthoc.py` adds three post hoc checks on the 15 runs: the anchors at the sweep's budgets (check 5), the test errors flagged after each start (check 6), and the start curve with and without the anchors (check 7). Four versions of the idea were tried before choosing this one; all four are listed in the script.
+  - [x] **Expectations N1–N8 drafted:** `docs/report/expectations_cars_food.md`. They assume 100 epochs for both datasets (section 6, open decisions).
+  - [ ] **Commit the expectations,** before any result is copied back, as in 5.2.
+  - [ ] **On the cluster:** copy the code, run `setup.sh`, then `submit.sh timing-large`; set `SPTD_FOOD_JOBS` from the timing; then `submit.sh large`.
+  - [ ] **Copy the predictions back** after the commit (README, section 5).
+  - [ ] **Add the datasets to the analysis scripts:** checkpoints per epoch (Food-101 11, Stanford Cars 2), names and colours, Stanford Cars' budgets (up to 100), and the two anchored selections in the budget sweep (task 7.5). Then run the scripts listed in section 6 of the expectations, and write the verdicts in `docs/report/results_vs_expectations_cars_food.md`.
+  - [ ] **Report:** add both datasets, and Problem 7 to Appendix A.
+  - **Time:** Food-101 records 11 checkpoints per epoch (T = 1,100), each a forward pass over its 32,825 test and validation images. The timing job tells how many 12-hour jobs each run needs.
+  - **Stanford Cars** has 7,329 training images after the split: 2 checkpoints per epoch (T = 200) and a validation set of 815 images, so the rules will be noisier.
 
 MNIST is left out: the model makes so few errors that selective prediction has little to show.
 
@@ -274,7 +288,7 @@ The starting question, which Phases 4 and 5 answered only up to k = 10. At k = 1
   - **New in `sptd_analysis/metrics.py`:** `bootstrap_aurcs` and `paired_interval`, so each method is scored once on the shared resamples, with a test in `test_sptd_analysis.py`.
 - [x] **7.3** Verdicts, as in 4.10: `docs/report/results_vs_expectations_budget.md`, sections 1–8. 17 confirmed, 10 partly, 4 refuted.
 - [x] **7.4** Deep analysis, as in 4.11: same document, section 9. The checks chosen after seeing the results are marked post hoc: the floor each start sets, spans of training, and GTSRB with checkpoint 1 added. `budget_posthoc.py` prints them (`output/budget_posthoc.txt`, `budget_floor.csv`).
-- [ ] **7.5** The same sweep on Stanford Cars and Food-101, once they are trained (task 5.3).
+- [ ] **7.5** The same sweep on Stanford Cars and Food-101, once they are trained (task 5.3), with the two anchored selections of `expectations_cars_food.md` (section 2) and Stanford Cars' budgets up to 100 (its runs have 200 checkpoints).
 
 ## 5. Report outline
 
@@ -296,6 +310,7 @@ The report is [`docs/report/report.md`](report/report.md), re-centered on the st
 - **Seeds:** decided, 3 per dataset. All 15 runs finished: the 9 of Phase 4 (Phase 3) and the 6 of Phase 5.
 - **The Phase 1 notebook:** decided (task 4.12): kept as a record, with only a note added at the top, since the Phase 1 documents cite its sections. The results are in `notebooks/results.ipynb`.
 - **Extra datasets after the report:** decided, Stanford Cars and Food-101 (task 5.3).
+- **Stanford Cars' epochs:** open. The expectations assume 100, like every other run of the study; the paper trains for 400. With 400, T would be 800, and the expectations would need changes before they are committed.
 - **The report's question:** decided on 2026-12-04: the starting question, whether a few diverse checkpoints get SPTD close to all of them, and how many it takes (Phase 7, task 6.5). "A few" means 20 or fewer, 50 at most, not a third or a quarter of the run. The start rules stay, as what diverse selection needs to work.
 
 ## References

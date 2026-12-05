@@ -14,10 +14,11 @@ O código disponibilizado pelos autores (repositório associado ao paper)
 continha três problemas que impediram a reprodução direta do baseline em
 CIFAR-10 com o método NNTD (a implementação do SPTD). Todos foram
 identificados e corrigidos antes de se obter um treino válido.
-Encontrámos mais tarde outros três: o reaproveitamento de resultados de
+Encontrámos mais tarde outros quatro: o reaproveitamento de resultados de
 runs anteriores (Problema 4), a validação avaliada com data augmentation
-(Problema 5) e um ambiente que já não se instala tal como está
-(Problema 6). As runs novas usam os scripts de `experiments/slurm/`.
+(Problema 5), um ambiente que já não se instala tal como está
+(Problema 6) e, no Stanford Cars, uma divisão treino/validação sem efeito
+(Problema 7). As runs novas usam os scripts de `experiments/slurm/`.
 
 Comando final usado, depois de todas as correções:
 
@@ -284,6 +285,46 @@ na GPU antes de treinar, para falhar logo se a GPU não for suportada.
 
 ---
 
+## Problema 7 — A divisão treino/validação do Stanford Cars não tinha efeito (tarefa 5.3)
+
+**Sintoma:** encontrado ao ler o código antes de treinar no Stanford
+Cars, sem nenhuma run feita. Confirmámo-lo com os dados verdadeiros e
+a versão do torchvision do cluster (0.15): depois de `train_val_split`,
+o conjunto de treino e o de validação tinham ambos as 8.144 imagens de
+treino do dataset, pela mesma ordem. A validação era o próprio conjunto
+de treino.
+
+**Causa:** em `utils/datasets_utils.py`, o ramo `cars` de
+`train_val_split` baralha as amostras e guarda os 90% de treino e os 10%
+de validação nos atributos `data` e `targets`:
+```python
+train_set.data = samp[:idx, 0]
+val_set.data = samp[idx:, 0]
+```
+Mas a classe `Cars` herdava o `__len__` e o `__getitem__` do
+`StanfordCars` do torchvision, que leem `_samples`, a lista original e
+completa. Os atributos novos nunca eram lidos. O GTSRB, com o mesmo
+código de divisão, não tem o problema, porque a sua classe já lia `data`
+e `targets`; o Food-101 também não, porque o seu ramo altera
+`_image_files` e `_labels`, os atributos que o torchvision lê.
+
+**O que teria acontecido:** o modelo treinaria também com as imagens de
+validação, e as previsões de validação, que a seleção diversa e as
+regras R1–R5 usam, seriam feitas sobre imagens de treino. Seria uma fuga
+maior do que a do GTSRB, onde as imagens de validação têm
+quase-duplicados no treino mas não são as mesmas.
+
+**Correção:** a classe `Cars` passa a fazer como a `GTSRB`: cria `data`
+e `targets` a partir de `_samples` e lê as imagens daí, com `__len__` e
+`__getitem__` próprios. O treino fica com 7.329 imagens e a validação
+com as outras 815, escolhidas com a semente da run; o teste mantém as
+8.041. Verificado com os mesmos dados: os dois conjuntos não têm
+imagens em comum, juntos dão as 8.144, e a mesma semente dá a mesma
+divisão. Não sabemos se o problema afetou os resultados do paper no
+Stanford Cars.
+
+---
+
 ## Outras alterações ao código (saídas extra, não são bugs)
 
 - `main.py:76–120` e `main.py:681–683` (tarefa 2.1): nome da pasta de
@@ -308,6 +349,13 @@ na GPU antes de treinar, para falhar logo se a GPU não for suportada.
   não treina e só reavalia o modelo (ver Problema 4). Os rótulos guardados
   nessa reavaliação são idênticos aos da run original, por isso a divisão
   treino/validação é a mesma.
+- `main.py`, no fim de cada época (tarefa 5.3): o checkpoint intermédio
+  (`checkpoint_run0.pt`), de onde uma run continua depois de parada, passa
+  a ser escrito num ficheiro temporário e só depois renomeado
+  (`os.replace`). Um job morto a meio da escrita, por exemplo no limite de
+  12 h, deixa assim o checkpoint anterior intacto. Isto conta para o
+  Food-101, cujas runs podem precisar de mais de um job e, nesse caso, são
+  paradas no limite. Os resultados não mudam.
 
 ## Observação — empates no score do Softmax Response (precisão float32)
 

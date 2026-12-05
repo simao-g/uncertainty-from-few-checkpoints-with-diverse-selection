@@ -7,13 +7,16 @@
 #SBATCH --time=01:30:00
 #SBATCH --job-name=sptd-timing
 #
-# Timing job (task 2.3 in docs/next_steps.md): times 1-epoch and 3-epoch runs of SVHN (the
-# largest dataset) and CIFAR-10, with the real runs' settings, and estimates how long 100 epochs
-# take against the 12-hour job limit. CIFAR-100 costs the same as CIFAR-10 (same number and size
-# of images). Submit it with
-#   experiments/slurm/submit.sh timing
-# which runs it once on each GPU type. Its results go to $SPTD_ROOT/timing/, not to the results.
+# Timing job: times 1-epoch and 3-epoch runs of each dataset it is given, with the real runs'
+# settings, and estimates how long 100 epochs take against the 12-hour job limit. Submit it with
+#   experiments/slurm/submit.sh timing         SVHN (the largest of the first three) and CIFAR-10 (task 2.3)
+#   experiments/slurm/submit.sh timing-large   Food-101 and Stanford Cars (task 5.3), with 4 hours
+# which runs it once on each GPU type. CIFAR-100 costs the same as CIFAR-10 (same number and size of
+# images). Its results go to $SPTD_ROOT/timing/, not to the results.
 set -euo pipefail
+
+datasets=("$@")
+[[ ${#datasets[@]} -gt 0 ]] || datasets=(svhn cifar10)
 
 source ../experiments/slurm/common.sh
 sptd_setup_job
@@ -21,7 +24,7 @@ sptd_setup_job
 out="$SPTD_TIMING/job${SLURM_JOB_ID:-none}"
 mkdir -p "$out"
 declare -A seconds
-for dataset in svhn cifar10; do
+for dataset in "${datasets[@]}"; do
     for epochs in 1 3; do
         log="$out/${dataset}_${epochs}epochs.log"
         start=$(date +%s)
@@ -37,18 +40,24 @@ rm -rf "$out/results"  # keep only the logs
 
 # The 3-epoch run takes 2 epochs longer than the 1-epoch run; the rest (loading the data, the
 # final evaluation) is the same in both, so 100 epochs take about t1 + 99 * (t3 - t1) / 2.
+# A job can train for about 11 of its 12 hours (the rest: startup, and the epoch a stop cuts short).
 echo
 echo "Estimated time of a 100-epoch run (job limit: 12 h):"
-declare -A hours
-for dataset in svhn cifar10; do
+gpu_hours=0
+for dataset in "${datasets[@]}"; do
     t1=${seconds[$dataset,1]} t3=${seconds[$dataset,3]}
-    hours[$dataset]=$(awk -v t1="$t1" -v t3="$t3" 'BEGIN { printf "%.2f", (t1 + 99 * (t3 - t1) / 2) / 3600 }')
-    awk -v d="$dataset" -v t1="$t1" -v t3="$t3" -v h="${hours[$dataset]}" 'BEGIN {
-        verdict = h <= 10.5 ? "fits" : (h < 12 ? "TIGHT" : "TOO LONG")
-        printf "  %-8s %5.0f s per epoch -> %5.1f h  %s\n", d, (t3 - t1) / 2, h, verdict }'
+    line=$(awk -v d="$dataset" -v t1="$t1" -v t3="$t3" 'BEGIN {
+        h = (t1 + 99 * (t3 - t1) / 2) / 3600
+        verdict = h <= 10.5 ? "fits in one job" : (h < 11 ? "TIGHT for one job" : "needs " int(h / 11) + 1 " jobs per run")
+        printf "%.2f|  %-8s %5.0f s per epoch -> %5.1f h  %s", h, d, (t3 - t1) / 2, h, verdict }')
+    echo "${line#*|}"
+    gpu_hours=$(awk -v a="$gpu_hours" -v h="${line%%|*}" 'BEGIN { print a + 3 * h }')
 done
-echo "  cifar100 costs about the same as cifar10"
-# 3 seeds of SVHN, and 3 each of CIFAR-10 and CIFAR-100 (counted as CIFAR-10); 2 run at a time.
-awk -v s="${hours[svhn]}" -v c="${hours[cifar10]}" 'BEGIN { g = 3 * s + 6 * c
-    printf "All 9 runs: about %.0f GPU-hours, about %.0f hours with 2 running at a time\n", g, g / 2 }'
+for dataset in "${datasets[@]}"; do
+    [[ $dataset != cifar10 ]] || echo "  cifar100 costs about the same as cifar10"
+    [[ $dataset != food ]] || echo "  Food-101: set SPTD_FOOD_JOBS in config.sh to the number of jobs per run above"
+done
+# 3 seeds of each dataset timed; 2 run at a time.
+awk -v g="$gpu_hours" -v n="${#datasets[@]}" 'BEGIN {
+    printf "3 seeds of each of the %d datasets above: about %.0f GPU-hours, about %.0f hours with 2 running at a time\n", n, g, g / 2 }'
 echo "Logs of the timing runs: $out"

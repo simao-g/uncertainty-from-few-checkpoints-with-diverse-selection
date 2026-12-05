@@ -5,7 +5,7 @@ SPTD_SLURM_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 source "$SPTD_SLURM_DIR/config.sh"
 
 SPTD_ENV="$SPTD_ROOT/sptd_env"       # Python environment (setup.sh)
-SPTD_DATASETS="$SPTD_ROOT/datasets"  # CIFAR-10, CIFAR-100 and SVHN (setup.sh)
+SPTD_DATASETS="$SPTD_ROOT/datasets"  # all the datasets (setup.sh)
 SPTD_RESULTS="$SPTD_ROOT/results"    # one folder per training run, plus W&B's offline logs
 SPTD_LOGS="$SPTD_ROOT/logs"          # SLURM job logs
 SPTD_TIMING="$SPTD_ROOT/timing"      # timing jobs (timing.sh)
@@ -21,6 +21,8 @@ sptd_dataset_file() {
         svhn) echo test_32x32.mat ;;
         fashionmnist) echo FashionMNIST/raw/t10k-labels-idx1-ubyte ;;
         gtsrb) echo gtsrb/GTSRB/Final_Test/Images ;;  # a failed download leaves gtsrb/ empty
+        food) echo food-101/meta/test.json ;;          # moved into place only once complete (setup.sh)
+        cars) echo stanford_cars/devkit/cars_meta.mat ;; # devkit is moved into place last (cars_from_wayback.py)
     esac
 }
 
@@ -82,15 +84,21 @@ EOF
 
 # One training run, with the settings of the seed-42 run (docs/report/setup.md). They are written
 # out so they don't depend on main.py's defaults; they also appear in the results folder's name.
+# Food-101 and Stanford Cars decode 224x224 JPEGs, so they get 8 data-loading workers, one per CPU
+# the jobs ask for, instead of 4 (task 5.3). That makes loading faster, and changes which random
+# augmentation each image gets (each worker draws its own), as a different seed would.
 # Usage: sptd_run DATASET SEED EPOCHS RESULTS_DIR
 sptd_run() {
-    local dataset=$1 seed=$2 epochs=$3 results=$4
+    local dataset=$1 seed=$2 epochs=$3 results=$4 workers=4
+    if [[ $dataset == food || $dataset == cars ]]; then
+        workers=8
+    fi
     mkdir -p "$results"
     WANDB_MODE=offline WANDB_DIR="$results" python main.py \
         --sc-method nntd --dataset "$dataset" --seed "$seed" --epochs "$epochs" \
         --lr 0.01 --momentum 0.9 --weight-decay 0.0001 --train-batch 128 \
         --schedule-interval 25 --schedule-gamma 0.5 --beta-entropy 0.01 \
         --val-frac 0.1 --batch-checkpoint-freq 50 --nntd-k 3 \
-        --gpu-id 0 --require-gpu \
+        --workers "$workers" --gpu-id 0 --require-gpu \
         --dataset-path "$SPTD_DATASETS/" --base-results-path "$results/"
 }

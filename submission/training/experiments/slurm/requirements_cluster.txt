@@ -1,0 +1,19 @@
+# Python environment for the cluster runs (installed by setup.sh). Same packages and
+# versions as sptd_code/requirements.txt, except:
+# - torch and torchvision are the CUDA 11.8 builds of the same versions: the CUDA 11.7 builds have
+#   no kernels for the cluster's H100 GPUs (compute capability 9.0).
+# - sentry-sdk<2 and setuptools<70: wandb 0.14.0 doesn't import with newer versions.
+# - development tools (black, isort) and packages the code doesn't import are left out.
+--extra-index-url https://download.pytorch.org/whl/cu118
+torch==2.0.0+cu118
+torchvision==0.15.0+cu118
+matplotlib==3.7.1
+pandas==1.5.3
+numpy==1.24.2
+opacus==1.4.0
+scikit-learn==1.2.2
+tqdm==4.65.0
+wandb==0.14.0
+sentry-sdk<2
+setuptools<70
+torchsampler==0.1.2

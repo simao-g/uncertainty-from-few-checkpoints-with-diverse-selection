@@ -1,4 +1,4 @@
-# Cluster settings for the SPTD runs (task 2.3 in docs/next_steps.md). Every script in this
+# Cluster settings for the SPTD runs. Every script in this
 # folder reads this file. See README.md in this folder.
 
 # Folder for everything the runs need or produce: the Python environment, the datasets, the
@@ -11,7 +11,7 @@ SPTD_ROOT="${SPTD_ROOT:-/data/01/${USER:-$(id -un)}/sptd}"
 # The timing jobs (submit.sh timing) test both types.
 SPTD_GPU_TYPE="${SPTD_GPU_TYPE:-}"
 
-# Jobs per Food-101 run (task 5.3). A Food-101 run may take longer than the 12-hour job limit, so
+# Jobs per Food-101 run. A Food-101 run may take longer than the 12-hour job limit, so
 # submit.sh chains this many jobs for each one: each starts when the one before ends and continues
 # from its last finished epoch, and a job that finds its run finished exits at once. Set it from
 # the estimate of the timing jobs (submit.sh timing-large).

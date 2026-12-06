@@ -64,7 +64,7 @@ class Run:
 
     preds_val[i, t] and preds_te[i, t] are the classes predicted for point i at checkpoint t;
     the last column is the final model. In runs from results version v3 on, validation and test
-    are recorded at the same checkpoints (task 2.2). In the old seed-42 run, validation has one
+    are recorded at the same checkpoints. In our first run (seed 42), validation has one
     checkpoint per epoch and test eight, so validation indices are mapped to test by position.
     """
     path: Path
@@ -93,7 +93,7 @@ class Run:
 
     @property
     def per_epoch(self):
-        """Validation checkpoints per epoch (1 in the old seed-42 run, 8 for CIFAR, 11 for SVHN)."""
+        """Validation checkpoints per epoch (1 in our first run, 8 for CIFAR, 11 for SVHN)."""
         return self.T_val // self.epochs
 
     @property
@@ -122,7 +122,7 @@ def map_indices(idx, T_source, T_target):
 
 
 def _from_folder_name(path):
-    """Dataset and seed of a run without config.json (results from before task 2.1)."""
+    """Dataset and seed of a run without config.json (such as our first run, from before main.py wrote one)."""
     match = re.match(r"(?P<dataset>[a-z0-9_]+?)_nntd_seed(?P<seed>\d+)", path.name)
     if match is None:
         raise ValueError(f"{path} has no config.json and its name doesn't say the dataset and seed")
@@ -181,7 +181,7 @@ def find_runs(results_dir, include_legacy=False):
     return runs
 
 
-# --------------------------------------------------------------------------- compact files (task 8.3)
+# --------------------------------------------------------------------------- compact files
 NPZ_FORMAT = 1
 
 

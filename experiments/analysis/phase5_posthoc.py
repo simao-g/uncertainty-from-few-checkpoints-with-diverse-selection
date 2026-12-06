@@ -1,12 +1,12 @@
-"""Checks added after seeing the Phase 5 results (FashionMNIST, GTSRB), to test the explanations in section 7
-of docs/report/results_vs_expectations_phase5.md, where they are marked "post hoc". They use labels and test
-data to explain results; they select nothing.
+"""Checks added after seeing the Phase 5 results (FashionMNIST, GTSRB), to test the explanations of
+those results; the report marks them "post hoc" (sections 8.6 and 8.7). They use labels and test data to
+explain results; they select nothing.
 
-Needs the run folders in sptd_code/results/ and the tables of run_pipeline.py and deep_analysis.py.
+Needs the runs (--results) and the tables of run_pipeline.py and deep_analysis.py.
 Prints the checks and saves them to <out>/phase5_posthoc.txt.
 
-Usage, from the repository root:
-    python experiments/analysis/phase5_posthoc.py [--results sptd_code/results] [--out experiments/analysis/output]
+Usage (the notebook runs every script with explicit folders; see report_notebook.chain):
+    python phase5_posthoc.py --results <folder of runs> --out <output folder>
 """
 import argparse
 from pathlib import Path
@@ -105,7 +105,7 @@ def main():
         print(text)
         lines.append(str(text))
 
-    rep("Post hoc checks for docs/report/results_vs_expectations_phase5.md, section 7\n")
+    rep("Post hoc checks after the Phase 5 results (FashionMNIST, GTSRB)\n")
     m3_by_range(rep, pd.read_csv(out / "deep" / "picks.csv"))
     early_checkpoints(rep, pd.read_csv(out / "curves.csv"), pd.read_csv(out / "results.csv").fillna({"rule": "", "setting": ""}))
     rep("\n== FashionMNIST: validation points whose prediction changes over one epoch, at the checkpoints of epochs 20-24 ==")

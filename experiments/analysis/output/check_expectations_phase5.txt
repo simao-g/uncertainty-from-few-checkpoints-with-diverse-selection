@@ -1,4 +1,4 @@
-Phase 5: numbers for docs/report/results_vs_expectations_phase5.md (expectations in docs/report/expectations_phase5.md and deep_analysis.md section 8)
+Phase 5: numbers for the verdicts on the expectations of technical_notes.md, D.2 and D.3
 
 == Where each rule starts (epoch, per seed) ==
 dataset           fashionmnist       gtsrb      

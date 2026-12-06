@@ -9,8 +9,8 @@
 #
 # Timing job: times 1-epoch and 3-epoch runs of each dataset it is given, with the real runs'
 # settings, and estimates how long 100 epochs take against the 12-hour job limit. Submit it with
-#   experiments/slurm/submit.sh timing         SVHN (the largest of the first three) and CIFAR-10 (task 2.3)
-#   experiments/slurm/submit.sh timing-large   Food-101 and Stanford Cars (task 5.3), with 4 hours
+#   experiments/slurm/submit.sh timing         SVHN (the largest of the first three) and CIFAR-10
+#   experiments/slurm/submit.sh timing-large   Food-101 and Stanford Cars, with 4 hours
 # which runs it once on each GPU type. CIFAR-100 costs the same as CIFAR-10 (same number and size of
 # images). Its results go to $SPTD_ROOT/timing/, not to the results.
 set -euo pipefail

@@ -1,7 +1,7 @@
-"""Post hoc checks for the budget sweep (Phase 7, task 7.4), chosen after seeing its results.
+"""Post hoc checks for the budget sweep (Phase 7), chosen after seeing its results.
 
 budget_sweep.py tested expectations committed before it ran. The checks here were chosen afterwards,
-to explain what it found; docs/report/results_vs_expectations_budget.md marks them post hoc.
+to explain what it found, and the report marks them post hoc.
     1. The floor a start sets: SPTD with all checkpoints from checkpoint s on, against all checkpoints,
        for starts s in the first epochs. A selection after s can't use what s cuts.
     2. Each diverse selection against its own floor: how much of its gap to all checkpoints comes
@@ -9,24 +9,24 @@ to explain what it found; docs/report/results_vs_expectations_budget.md marks th
     3. Spans of training: SPTD with all checkpoints of one span, plus T-2: the first epochs, where
        diverse selection after R0 10% picks (epochs 10-24), and the later phases.
     4. GTSRB: diverse selection after R4 >=70% (start: checkpoint 2) with checkpoint 1 added.
-    5. Keeping the first checkpoints whatever the start (task 5.3): both diverse selections, at the same
+    5. Keeping the first checkpoints whatever the start: both diverse selections, at the same
        budget k, with three anchors added, the first checkpoints whose validation predictions agree with
        the final model's on 25%, 50% and 75% of points (select_anchored in sptd_analysis/selection.py).
        Chosen after checks 1-4, and after trying four versions of the idea on these runs (checkpoint 1;
        the 50% anchor; the 30% and 70% anchors; these three). It is defined here so it can be tested on
-       Stanford Cars and Food-101 (docs/report/expectations_cars_food.md).
+       Food-101 (technical_notes.md, D.5).
     6. What the floor of check 1 goes with: for both starts, the share of the final model's test errors that
        at least one checkpoint after the start flags (the rest get score 0 from those checkpoints, so only
        the cut ones can order them), and the share of test points at score 0.
     7. Whether the anchors make the start matter less: diverse selection with and without them, from
-       every whole-epoch start 0-60 (the AURC-vs-start curve of task 4.4), at k = 10 and 20.
+       every whole-epoch start 0-60 (the AURC-vs-start curve), at k = 10 and 20.
 
-Stanford Cars and Food-101 (task 5.3) were trained after these checks were chosen. On them, checks 1 and 6
+Food-101 was trained after these checks were chosen. On it, checks 1 and 6
 give the floors and the errors flagged after each start that expectations N2 and N5 predict, and check 7
-tests N7 (c) (docs/report/expectations_cars_food.md, committed in 5c8db01 before their runs were trained).
+tests N7 (c) (technical_notes.md, D.5, committed on 2026-12-05 before its runs were trained).
 
-Usage, from the repository root, after budget_sweep.py:
-    python experiments/analysis/budget_posthoc.py [--results sptd_code/results] [--out experiments/analysis/output]
+Usage (the notebook runs every script with explicit folders; see report_notebook.chain):
+    python budget_posthoc.py --results <folder of runs> --out <output folder> [--jobs N]    # after budget_sweep.py
 
 Writes <out>/budget_floor.csv (the floor per run and start), <out>/budget_anchors.csv (check 5, one row per
 run, selection and k), <out>/budget_anchor_curve.csv (check 7, one row per run and start epoch) and

@@ -1,4 +1,4 @@
-"""Why the rules and the selection methods work or fail (task 4.11 in docs/next_steps.md).
+"""Why the rules and the selection methods work or fail (the report's section 8).
 
 These are diagnostics, not selection methods. Most of them look at labels (test labels, or
 validation labels), which no rule or selection method may use, so their results explain what
@@ -24,7 +24,7 @@ from .rules import SMOOTH_M, accuracy_curve, agreement_with_final, default_setti
 from .selection import (Scorer, get_a_t, hamming_matrix, random_in, select_diverse, softmax_response,
                         uniform_in)
 
-REFERENCE = "R0 10%"  # the fixed baseline every rule is compared with (docs/report/expectations.md)
+REFERENCE = "R0 10%"  # the fixed baseline every rule is compared with (technical_notes.md, D.1)
 COVERAGES = (0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 1.0)
 
 
@@ -260,7 +260,7 @@ def starts_after_drops(starts, schedule_interval=25, epochs=100, window=3, rules
     return out
 
 
-# --------------------------------------------------------------------------- bootstrap intervals (task 4.8)
+# --------------------------------------------------------------------------- bootstrap intervals
 def rule_bootstrap(run, starts=None, ks=(3, 5, 10), n_boot=1000, reference=REFERENCE):
     """Diverse selection after each rule's start against diverse selection after R0 at 10%, on
     test: the AURC difference (rule - reference) with a 95% paired bootstrap interval over test

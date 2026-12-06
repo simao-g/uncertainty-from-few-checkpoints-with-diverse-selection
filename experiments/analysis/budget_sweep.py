@@ -1,7 +1,7 @@
-"""Budget sweep (Phase 7, task 7.2): how close SPTD gets to all its checkpoints with very few of them.
+"""Budget sweep (Phase 7): how close SPTD gets to all its checkpoints with very few of them.
 
-Pre-registered in docs/report/expectations_budget.md: the design and expectations B1-B7, committed in
-55fe113 before any subset of more than 10 checkpoints was scored. "A few" means 20 or fewer, 50 at
+Pre-registered in technical_notes.md, D.4: the design and expectations B1-B7, committed on
+2026-12-04 before any subset of more than 10 checkpoints was scored. "A few" means 20 or fewer, 50 at
 most; the budgets up to 400 only show where the curves meet SPTD with all checkpoints.
 
 For each run and budget k, four selections are scored on test with SPTD's weights:
@@ -14,8 +14,8 @@ and three references: SPTD with all checkpoints, SPTD with all checkpoints from 
 Softmax Response (SR). Comparisons get 95% paired bootstrap intervals over test points: the resamples
 of paired_bootstrap with seed 0, as in deep_analysis.py, each method scored on them once.
 
-Task 5.3, Stanford Cars and Food-101 (docs/report/expectations_cars_food.md, committed in 5c8db01 before
-their runs were trained), adds:
+Task 5.3, Food-101 (technical_notes.md, D.5, committed on 2026-12-05 before its runs were trained),
+adds:
     diverse after R0 10% + anchors    the anchors (the first checkpoints whose validation predictions agree
     diverse after R4 >=70% + anchors  with the final model's on 25%, 50% and 75% of points), then diverse
                                       picks after the start until there are k in all (select_anchored);
@@ -23,24 +23,23 @@ their runs were trained), adds:
 a fourth reference, SPTD with all checkpoints from the R4 >=70% start on (that start's floor, for N7 b),
 and the comparisons of each anchored selection with its plain version (N7) and with SR (N8). The anchors
 were chosen after seeing the 15 runs of Phases 4-5, so on those runs these rows are post hoc. A run gets
-the budgets below its number of checkpoints T: Stanford Cars (T = 200) stops at k = 100.
+the budgets below its number of checkpoints T.
 
 Checks (the script stops if one fails): at k = 3, 5 and 10 the selections reproduce results.csv from
 run_pipeline.py (same picks, same AURC); farthest-first's picks are nested in k; and on one comparison
 per run the shared resamples give exactly paired_bootstrap's interval.
 
-Usage, from the repository root:
-    python experiments/analysis/budget_sweep.py [--results sptd_code/results] [--out experiments/analysis/output]
-    python experiments/analysis/budget_sweep.py --report-only    # reprint the report, redraw the figure
+Usage (the notebook runs every script with explicit folders; see report_notebook.chain):
+    python budget_sweep.py --results <folder of runs> --out <output folder> [--jobs N]
+    python budget_sweep.py --out <output folder> --report-only    # reprint the report, redraw the figure
 
 Writes to <out>:
     budget_sweep.csv          one row per run, selection and k, and one per run for each reference: test
                               AURC and diagnostics (score-0 share and its error rate, distinct scores,
                               share of errors with a nonzero score, picks per learning-rate phase)
     budget_bootstrap.csv      the paired comparisons behind B3-B7, N7 and N8, per run and k
-    budget_sweep.txt          the numbers behind B1-B7 (docs/report/results_vs_expectations_budget.md) and, for
-                              Stanford Cars and Food-101, behind N2-N5, N7 (a, b) and N8
-                              (docs/report/results_vs_expectations_cars_food.md)
+    budget_sweep.txt          the numbers behind the verdicts on B1-B7 (technical_notes.md, D.4) and, for
+                              Food-101, on N2-N5, N7 (a, b) and N8 (D.5)
     figures/budget_curve.png  test AURC over that of all checkpoints against k (deep_figures.budget_curve)
 """
 import argparse
@@ -62,13 +61,13 @@ REPO = Path(__file__).resolve().parents[2]
 ORDER = ["cifar10", "cifar100", "svhn", "fashionmnist", "gtsrb", "food", "cars"]
 NAMES = {"cifar10": "CIFAR-10", "cifar100": "CIFAR-100", "svhn": "SVHN", "fashionmnist": "FashionMNIST", "gtsrb": "GTSRB",
          "food": "Food-101", "cars": "Stanford Cars"}
-NEW = ("food", "cars")  # task 5.3: expectations N1-N8 in docs/report/expectations_cars_food.md
+NEW = ("food", "cars")  # task 5.3: expectations N1-N8 in technical_notes.md, D.5
 BUDGETS = (3, 5, 10, 15, 20, 30, 50, 100, 200, 400)  # a run gets those below its T (budgets_of)
 FEW, AT_MOST = 20, 50  # "a few" checkpoints: 20 or fewer, 50 at most
 CLOSE = 1.10  # close to all checkpoints: test AURC within 10% of theirs
 DIV0, DIV4 = "diverse after R0 10%", "diverse after R4 >=70%"
 EVEN, EVEN0 = "evenly spaced over the run", "evenly spaced after R0 10%"
-SELECTIONS = (DIV0, DIV4, EVEN, EVEN0)  # the four of expectations_budget.md
+SELECTIONS = (DIV0, DIV4, EVEN, EVEN0)  # the four of technical_notes.md, D.4
 DIV0A, DIV4A = "diverse after R0 10% + anchors", "diverse after R4 >=70% + anchors"  # task 5.3
 ANCHORED = {DIV0: DIV0A, DIV4: DIV4A}
 ALL_SELECTIONS = SELECTIONS + (DIV0A, DIV4A)
@@ -77,19 +76,19 @@ ALL, ALL0, SR = "SPTD, all checkpoints", "SPTD, all checkpoints after R0 10%", "
 ALL4 = "SPTD, all checkpoints after R4 >=70%"  # that start's floor (task 5.3, N7 b)
 START_RULE = {DIV0: "R0 10%", DIV4: "R4 >=70%", EVEN0: "R0 10%",  # evenly spaced over the run starts at 0
               DIV0A: "R0 10%", DIV4A: "R4 >=70%"}
-# B6 compares every selection with SR; for the anchored ones that is N8 of expectations_cars_food.md.
+# B6 compares every selection with SR; for the anchored ones that is N8 of technical_notes.md, D.5.
 COMPARISONS = ([("B3", DIV0, EVEN), ("B4", DIV0, EVEN0), ("B5", DIV4, DIV0)] + [("B6", s, SR) for s in ALL_SELECTIONS]
                + [("N7", DIV0A, DIV0), ("N7", DIV4A, DIV4)])
 PIPELINE = {DIV0: ("diverse", "R0", "10%"), DIV4: ("diverse", "R4", ">=70%"),
             EVEN: ("uniform, whole run", "", ""), EVEN0: ("uniform after start", "R0", "10%")}
-# B2 in docs/report/expectations_budget.md: the smallest k within 10% of all checkpoints in every seed.
+# B2 in technical_notes.md, D.4: the smallest k within 10% of all checkpoints in every seed.
 EXPECTED_KSTAR = {
     ("cifar10", DIV0): "100-200", ("cifar10", DIV4): "not reached", ("cifar10", EVEN): "200",
     ("cifar100", DIV0): "15-20", ("cifar100", DIV4): "50-100", ("cifar100", EVEN): "30-50",
     ("svhn", DIV0): "200-400", ("svhn", DIV4): "400", ("svhn", EVEN): "400",
     ("fashionmnist", DIV0): "200-400", ("fashionmnist", DIV4): "200-400", ("fashionmnist", EVEN): "not reached",
     ("gtsrb", DIV0): "above 50", ("gtsrb", DIV4): "20-50", ("gtsrb", EVEN): "no prediction",
-    # N3 in docs/report/expectations_cars_food.md; "more" = more checkpoints than diverse after R0 10%, or not reached
+    # N3 in technical_notes.md, D.5; "more" = more checkpoints than diverse after R0 10%, or not reached
     ("food", DIV0): "<= 20 (N3)", ("food", EVEN): "more (N3)", ("cars", DIV0): "<= 20 (N3)", ("cars", EVEN): "more (N3)",
 }
 
@@ -97,7 +96,7 @@ EXPECTED_KSTAR = {
 # --------------------------------------------------------------------------- the sweep, one run at a time
 def budgets_of(T):
     """The budgets of a run with T checkpoints: those below T. Stanford Cars' runs (T = 200) get k = 3-100
-    (docs/report/expectations_cars_food.md, section 1); the other datasets get all ten."""
+    (technical_notes.md, D.5, section 1); the other datasets get all ten."""
     return tuple(k for k in BUDGETS if k < T)
 
 
@@ -268,9 +267,9 @@ def report(sweep, boot, check):
 
     n_runs = sweep[["dataset", "seed"]].drop_duplicates().shape[0]
     rep(f"Budget sweep on {n_runs} runs ({', '.join(NAMES.get(d, d) for d in ds)}); budgets k = {', '.join(map(str, BUDGETS))}.")
-    rep("Expectations: docs/report/expectations_budget.md (committed in 55fe113, before this ran).")
+    rep("Expectations: technical_notes.md, D.4 (committed on 2026-12-04, before this ran).")
     if new:
-        rep(f"{' and '.join(NAMES[d] for d in new)}: docs/report/expectations_cars_food.md (committed in 5c8db01, before "
+        rep(f"{' and '.join(NAMES[d] for d in new)}: technical_notes.md, D.5 (committed on 2026-12-05, before "
             "their runs were trained).")
     rep(check)
     rep("ratio = test AURC / that of SPTD with all checkpoints in the same run (1.00 = as good as all checkpoints).")
@@ -280,11 +279,11 @@ def report(sweep, boot, check):
         T = int(sel[sel["dataset"] == d]["T"].iloc[0])
         if budgets_of(T) != BUDGETS:
             rep(f"{NAMES.get(d, d)} has T = {T} checkpoints per run, so its budgets stop at k = {budgets_of(T)[-1]}"
-                + ("; 30 and 50 are reported, but not counted as a few (expectations_cars_food.md, section 1)." if d == "cars" else "."))
+                + ("; 30 and 50 are reported, but not counted as a few (technical_notes.md, D.5, section 1)." if d == "cars" else "."))
     if anchored:
-        rep("'+ anchors' (task 5.3): the first checkpoints whose validation predictions agree with the final model's on 25%, 50%")
+        rep("'+ anchors': the first checkpoints whose validation predictions agree with the final model's on 25%, 50%")
         rep("and 75% of points, then diverse picks after the start, k checkpoints in all; not defined below k = anchors + 2.")
-        rep("Chosen after seeing the 15 runs of Phases 4-5 (expectations_cars_food.md, section 2): on those runs, post hoc.")
+        rep("Chosen after seeing the 15 runs of Phases 4-5 (technical_notes.md, D.5, section 2): on those runs, post hoc.")
     if short.any():
         rep("\u2020 = in some seed, the start left fewer than k candidates, and the selection took all of them.")
 
@@ -308,7 +307,7 @@ def report(sweep, boot, check):
     rep("k* = smallest budget within 10% of all checkpoints in every seed; 'mean' = smallest budget whose mean")
     rep("is within 10%; 'stays' = every larger budget stays within 10% in every seed.")
     if new:
-        rep("For Stanford Cars and Food-101, 'expected' is N3: '<= 20' for diverse after R0 10%; 'more' for evenly spaced over")
+        rep(f"For {' and '.join(NAMES[d] for d in new)}, 'expected' is N3: '<= 20' for diverse after R0 10%; 'more' for evenly spaced over")
         rep("the run (more checkpoints than diverse after R0 10%, or not reached).")
     rep(line("", ["k*", "stays", "mean", "expected"], width=44, cell=13))
     kstar = {}
@@ -435,7 +434,7 @@ def report(sweep, boot, check):
 
     if anchored and (boot["expectation"] == "N7").any():
         rep.section("10. N7 (a) and (b): each diverse selection with the anchors, against the same selection without them")
-        rep("Task 5.3: on Stanford Cars and Food-101 this tests N7; on the 15 runs of Phases 4-5, where the anchors were chosen,")
+        rep(f"Task 5.3: on {' and '.join(NAMES[d] for d in new) or 'its runs'} this tests N7; on the 15 runs of Phases 4-5, where the anchors were chosen,")
         rep("it is post hoc. Cell: mean ratio with the anchors over mean ratio without (above 1: the anchors cost); < better in")
         rep("every seed, > worse in every seed, = neither; * also beyond noise. floor = SPTD with all checkpoints after the start.")
         rep("(a) expects at most 1.05 at k = 10, 20 and 50. (b), at k = 20 and 50: better in every seed where the floor is above")

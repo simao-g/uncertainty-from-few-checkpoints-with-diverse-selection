@@ -1,4 +1,4 @@
-"""Selective-classification metrics (definitions in docs/report/metrics.md).
+"""Selective-classification metrics (definitions in technical_notes.md, section 3).
 
 Scores are uncertainty scores: points are accepted from the lowest score up.
 """
@@ -30,7 +30,7 @@ def exact_aurc(labels, predictions, scores):
 
 
 def selective_accuracy(labels, predictions, scores, coverages):
-    """Accuracy on the round(c * n) lowest-score points, for each coverage c (the paper's Table 1 metric)."""
+    """Accuracy on the round(c * n) lowest-score points, for each coverage c (the metric of the paper's Table 1)."""
     errors = expected_errors(labels, predictions, scores)
     n = len(scores)
     accepted = [max(1, int(round(c * n))) for c in coverages]

@@ -1,4 +1,4 @@
-"""Rules R0-R6 that decide where the initial stage of training ends (section 3 of docs/next_steps.md).
+"""Rules R0-R6 that decide where the initial stage of training ends (the report's section 4.3).
 
 Each rule returns `start`, the first validation checkpoint that diverse selection may pick, or None
 if its condition never holds. All rules use validation data only. R1-R4 use predictions only
@@ -7,7 +7,7 @@ schedule.
 
 Change rates are measured over one epoch, between checkpoint t and the checkpoint one epoch
 earlier, so a threshold means the same thing however often checkpoints are recorded (once per
-epoch in the old seed-42 run, 8 times per epoch for CIFAR and 11 for SVHN in the new runs).
+epoch in our first run (seed 42), 8 times per epoch for CIFAR and 11 for SVHN in the new runs).
 """
 from dataclasses import dataclass
 
@@ -119,7 +119,7 @@ class RuleSetting:
 
 
 def default_settings():
-    """Every rule with the settings listed in section 3 of docs/next_steps.md."""
+    """Every rule with its settings, as in the report's Table 2."""
     s = [RuleSetting("R0", f"{f:.0%}", "", r0_fixed_fraction, (("fraction", f),))
          for f in (0.0, 0.05, 0.1, 0.2, 0.3)]
     s += [RuleSetting("R1", f"m={m}, <{thr:.0%}", "", r1_recent_change, (("m", m), ("threshold", thr)))

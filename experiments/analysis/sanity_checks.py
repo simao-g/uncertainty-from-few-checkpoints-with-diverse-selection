@@ -1,12 +1,11 @@
 """Sanity checks for the diverse checkpoint selection (NumPy only, no PyTorch needed).
 
-Reproduces the AURC numbers in diverse_checkpoint_selection.ipynb, then adds the
-control baselines and the score-resolution (ties) analysis summarised in
-docs/next_steps.md.
+Reproduces the AURC numbers of our first look at diverse selection (Phase 1), then adds the
+control baselines and the score-resolution (ties) analysis. It gives the few numbers of the report
+that come from our first run (sections 2.2, 2.3, 3 and 10), whose predictions are not in data/.
 
-Usage, from the repository root (by default it reads the seed-42 run):
-    python experiments/analysis/sanity_checks.py
-    python experiments/analysis/sanity_checks.py --results sptd_code/results/<run_folder>/ --epochs 100
+Usage (needs that run's folder, from main.py):
+    python sanity_checks.py --results <run folder>/ --epochs 100
 
 Runtime: roughly 1-2 minutes on a laptop CPU.
 """
@@ -15,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-# Task 2.4: the shared code moved to the sptd_analysis package; this script keeps the Phase 1 checks.
+# The shared code is in the sptd_analysis package; this script keeps the Phase 1 checks.
 from sptd_analysis.data import load_pt, map_indices
 from sptd_analysis.metrics import exact_aurc, paired_bootstrap, selective_accuracy
 from sptd_analysis.metrics import grid_aurc as aurc  # the notebook's AURC
@@ -63,7 +62,7 @@ def main():
     print(f"References: all {T_te} test checkpoints AURC={aurc(true_te, final_te, sptd_score(preds_te, range(T_te))):.4f}; "
           f"epoch {anchor} alone AURC={test_aurc([anchor]):.4f}")
     softmax_path = run / "softmax_te.pt"
-    if softmax_path.exists():  # saved by main.py since task 1.5
+    if softmax_path.exists():  # saved by main.py since we added it (technical_notes.md, section 1)
         softmax_te = load_pt(softmax_path)
         sr_pred = softmax_te.argmax(1)
         others = softmax_te.copy()
@@ -154,7 +153,7 @@ def main():
               f"score 0 for {zero.mean():6.1%} of test points (= lowest selectable coverage), "
               f"error among them={errors[zero].mean():.3f}")
 
-    # ---- 4. final metrics (task 1.6) ---------------------------------------------------------
+    # ---- 4. final metrics ---------------------------------------------------------
     print("\n=== 4. Final metrics: selective accuracy (%) at fixed coverage, and exact AURC ===")
     coverages = [1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1]
     methods = {}
@@ -181,7 +180,7 @@ def main():
         accuracy = selective_accuracy(true_te, pred, s, coverages)
         print(f"  {name:44s} " + " ".join(f"{100 * a:7.2f}" for a in accuracy) + f"  {exact_aurc(true_te, pred, s):10.4f}")
 
-    # ---- 5. weighting exponent (task 1.7) ----------------------------------------------------
+    # ---- 5. weighting exponent ----------------------------------------------------
     print("\n=== 5. Exact AURC by weighting exponent k_w (the paper uses 2 for CIFAR-10; the code defaults to 3) ===")
     print(f"  {'SPTD selection':44s}" + "".join(f"   k_w={w}" for w in (1, 2, 3)))
     for name, (pred, _) in methods.items():
@@ -206,7 +205,7 @@ def main():
         values = [exact_aurc(true_te, pred, sptd_score(preds_te, idx, w)) for w in (1, 2, 3)]
         print(f"  {name:44s}" + "".join(f"  {v:7.4f}" for v in values))
 
-    # ---- 6. bootstrap confidence intervals (task 1.8) ----------------------------------------
+    # ---- 6. bootstrap confidence intervals ----------------------------------------
     if softmax_path.exists():
         print("\n=== 6. Exact AURC differences A - B (negative = A better), 95% paired bootstrap intervals ===")
         win = f"SPTD evenly spaced {window[0]}-{window[1]} (validation)"

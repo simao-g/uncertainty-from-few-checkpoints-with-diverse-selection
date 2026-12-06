@@ -14,6 +14,6 @@ black==23.3.0
 dill==0.3.6
 isort==5.12.0
 torchsampler==0.1.2
-# Added (task 2.3): wandb 0.14.0 no longer imports with newer versions of these two
+# Added for our runs: wandb 0.14.0 no longer imports with newer versions of these two
 sentry-sdk<2
 setuptools<70

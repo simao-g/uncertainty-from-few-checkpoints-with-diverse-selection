@@ -1,4 +1,4 @@
-Deep analysis of 6 runs (food, cars); numbers for docs/report/results_vs_expectations_cars_food.md
+Deep analysis of 6 runs (food, cars); numbers for task 5.3
 
 ====================================================================================================
 Q1. Where the useful checkpoints are: separation per checkpoint, SPTD on one epoch, and the AURC-vs-start curve
@@ -294,7 +294,7 @@ S2. Does validation rank the starts as test does? (Spearman correlation across s
   food         k=10: rho [0.87, 0.86, 0.91]; best start on validation [26, 25, 26], on test [42, 30, 26]
 
 ====================================================================================================
-Task 4.8. Each rule against R0 10% (diverse selection, test AURC): sign in every seed vs 95% bootstrap interval in every seed
+Each rule against R0 10% (diverse selection, test AURC): sign in every seed vs 95% bootstrap interval in every seed
 ====================================================================================================
 '+' = rule better than R0 10%, '-' = worse. 'sign' counts rules lower (higher) in every seed, Phase 4's criterion;
 'interval' counts rules whose interval excludes 0 in every seed, so the difference exceeds test-sampling noise in every seed.

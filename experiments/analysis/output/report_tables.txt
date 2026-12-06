@@ -1,4 +1,4 @@
-Tables for docs/report/report.md: 21 runs (CIFAR-10, CIFAR-100, SVHN, FashionMNIST, GTSRB, Food-101, Stanford Cars)
+Tables for report.ipynb: 21 runs (CIFAR-10, CIFAR-100, SVHN, FashionMNIST, GTSRB, Food-101, Stanford Cars)
 
 == Test accuracy of the final model (%), per seed ==
 seed              42     43     44   mean

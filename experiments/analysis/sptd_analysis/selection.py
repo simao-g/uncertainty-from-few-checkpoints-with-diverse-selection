@@ -39,7 +39,7 @@ def softmax_response(softmax):
     """Softmax Response: the final model's prediction and the sum of the other classes' probabilities.
 
     That sum equals 1 - max p, but computed without the cancellation that ties many points in
-    float32 (task 1.5).
+    float32.
     """
     pred = softmax.argmax(1)
     others = softmax.copy()
@@ -81,7 +81,7 @@ def select_diverse(a_t, k, start, dist=None):
     return sorted(candidates[i] for i in selected)
 
 
-ANCHOR_LEVELS = (0.25, 0.5, 0.75)  # agreement levels of the anchors (task 5.3; budget_posthoc.py, check 5)
+ANCHOR_LEVELS = (0.25, 0.5, 0.75)  # agreement levels of the anchors (budget_posthoc.py, check 5)
 
 
 def anchors(agreement, levels=ANCHOR_LEVELS):
@@ -97,12 +97,12 @@ def anchors(agreement, levels=ANCHOR_LEVELS):
 
 
 def select_anchored(a_t, agreement, k, start, dist=None, levels=ANCHOR_LEVELS):
-    """Diverse selection after `start`, keeping the first checkpoints whatever the start (task 5.3).
+    """Diverse selection after `start`, keeping the first checkpoints whatever the start.
 
     The anchors (see anchors) come first; then diverse selection's picks after `start`, in farthest-
     first order, until there are k distinct checkpoints. So T-2 is always in, and the selection is
     nested in k. Returns None if k leaves no room for T-2 and one more diverse pick next to the anchors.
-    Chosen after seeing the 15 runs of Phases 4-5 (docs/report/expectations_cars_food.md, section 2).
+    Chosen after seeing the 15 runs of Phases 4-5 (technical_notes.md, D.5, section 2).
     """
     keep = anchors(agreement, levels)
     if k < len(keep) + 2:
@@ -124,7 +124,7 @@ def uniform_in(start, end, k):
 def random_in(rng, start, T, k, end=None):
     """Like diverse selection's draw, but random: checkpoint T-2 plus k-1 others from start, ..., T-3,
     or only from start, ..., end-1 if end is given (the window control of hypothesis H3 in
-    docs/report/expectations.md)."""
+    technical_notes.md, D.1)."""
     pool = np.arange(start, T - 2 if end is None else min(end, T - 2))
     if k - 1 >= len(pool):
         return sorted(pool.tolist() + [T - 2])

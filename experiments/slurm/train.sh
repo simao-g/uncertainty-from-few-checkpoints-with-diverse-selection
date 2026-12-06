@@ -7,7 +7,7 @@
 #SBATCH --time=12:00:00
 #SBATCH --job-name=sptd
 #
-# One SPTD training run of 100 epochs (task 2.3 in docs/next_steps.md). Submit it with
+# One SPTD training run of 100 epochs. Submit it with
 #   experiments/slurm/submit.sh cifar10:42
 # which runs it in sptd_code/ and writes the log to $SPTD_ROOT/logs/. If a run is stopped
 # (time limit, node failure), submitting it again resumes from its last finished epoch. If it has

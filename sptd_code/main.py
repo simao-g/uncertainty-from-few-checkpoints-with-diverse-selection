@@ -75,7 +75,7 @@ def init_wandb(args):
 
 # Parte adicionada (tarefa 2.1): versão do formato dos resultados. Aumentar sempre que uma
 # alteração ao código invalide resultados anteriores, para que uma run nova nunca os
-# reaproveite (Problema 4 em docs/reproducibility_notes.md).
+# reaproveite (Problema 4 em technical_notes.md, secção 1).
 #   v1 (sem etiqueta no nome): código original.
 #   v2: imagens de validação sem data augmentation (Problema 5).
 #   v3: previsões de validação nos mesmos checkpoints que as de teste (tarefa 2.2).

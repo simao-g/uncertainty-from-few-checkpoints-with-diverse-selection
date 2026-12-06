@@ -1,22 +1,19 @@
-"""The numbers behind the verdicts on the expectations (tasks 4.10, 5.2 and 5.3).
+"""The numbers behind the verdicts on the expectations.
 
 Reads the output of run_pipeline.py and deep_analysis.py (run them first) and prints, for each
 expectation, the quantities its verdict is based on. One file per phase of the study:
-    <out>/check_expectations.txt         Phase 4 (CIFAR-10, CIFAR-100, SVHN): expectations.md,
-                                         verdicts in docs/report/results_vs_expectations.md
-    <out>/check_expectations_phase5.txt  Phase 5 (FashionMNIST, GTSRB): expectations_phase5.md and
-                                         predictions M1-M6 of deep_analysis.md section 8, verdicts in
-                                         docs/report/results_vs_expectations_phase5.md
-    <out>/check_expectations_cars_food.txt  Task 5.3 (Food-101, Stanford Cars): N1, N5 and N6 of
-                                         expectations_cars_food.md, verdicts in
-                                         docs/report/results_vs_expectations_cars_food.md (N2-N4, N7 and N8
-                                         are in budget_sweep.txt and budget_posthoc.txt)
-The verdict criteria are the ones fixed in expectations.md:
+    <out>/check_expectations.txt         Phase 4 (CIFAR-10, CIFAR-100, SVHN): technical_notes.md, D.1
+    <out>/check_expectations_phase5.txt  Phase 5 (FashionMNIST, GTSRB): technical_notes.md, D.2 and
+                                         predictions M1-M6 of technical_notes.md, D.3
+    <out>/check_expectations_cars_food.txt  Task 5.3 (Food-101): N1, N5 and N6 of technical_notes.md, D.5
+                                         (N2-N4, N7 and N8 are in budget_sweep.txt and budget_posthoc.txt)
+The verdicts are summarised in the report's Tables 4 and 5.
+The verdict criteria are the ones fixed in technical_notes.md, D.1:
   - a start is in range if it is for all 3 seeds;
   - A is better (worse) than B if its test AURC is lower (higher) in every seed, otherwise a tie.
 
-Usage, from the repository root:
-    python experiments/analysis/check_expectations.py [--out experiments/analysis/output]
+Usage (the notebook runs every script with explicit folders; see report_notebook.chain):
+    python check_expectations.py --out <output folder of run_pipeline.py and deep_analysis.py>
 """
 import argparse
 import io
@@ -38,11 +35,10 @@ WINDOW = "random in 25 epochs after start"
 # One file per phase: (file in <out>, its datasets, header).
 PHASES = [("check_expectations.txt", ["cifar10", "cifar100", "svhn"], None),
           ("check_expectations_phase5.txt", ["fashionmnist", "gtsrb"],
-           "Phase 5: numbers for docs/report/results_vs_expectations_phase5.md (expectations in "
-           "docs/report/expectations_phase5.md and deep_analysis.md section 8)\n\n"),
+           "Phase 5: numbers for the verdicts on the expectations of technical_notes.md, D.2 and D.3\n\n"),
           ("check_expectations_cars_food.txt", ["food", "cars"],
-           "Task 5.3: numbers for docs/report/results_vs_expectations_cars_food.md (expectations N1, N5 and N6 in "
-           "docs/report/expectations_cars_food.md, committed in 5c8db01 before the runs were trained)\n\n")]
+           "Task 5.3: numbers for the verdicts on expectations N1, N5 and N6 of technical_notes.md, D.5 (committed on "
+           "2026-12-05, before the runs were trained)\n\n")]
 FIVE = ["cifar10", "cifar100", "svhn", "fashionmnist", "gtsrb"]  # Phases 4 and 5
 R4, R5 = "R4 >=70%", "R5 >=90% of final"  # the two rules of the report's section 8.8 (N5, N6)
 
@@ -114,7 +110,7 @@ def diversity_controls(r, s):
             x = dv[(dv["dataset"] == d) & (dv["k"] == k)]
             anchor, window = [], []
             for _, row in x.iterrows():
-                if not isinstance(row["checkpoints"], str):  # the rule fired at the last checkpoint: no picks (task 5.3)
+                if not isinstance(row["checkpoints"], str):  # the rule fired at the last checkpoint: no picks
                     continue
                 idx = [int(i) for i in row["checkpoints"].split()]
                 anchor.append(last in idx)
@@ -176,7 +172,7 @@ def accuracy_and_curves(out):
 
 
 def window_by_start(r, s):
-    """P4 in expectations_phase5.md: diverse against the 25-epoch window control, by where the rule starts."""
+    """P4 in technical_notes.md, D.2: diverse against the 25-epoch window control, by where the rule starts."""
     print("\n== Diverse against the window control by mean start epoch (rules that start in every seed): "
           "better / tie / worse in all seeds ==")
     t = r[r["method"].isin(["diverse", WINDOW])].pivot_table(index=["dataset", "k", "lab", "seed"], columns="method",
@@ -217,7 +213,7 @@ def rank_and_starts(r, s):
 
 
 def deep_predictions(out):
-    """Predictions M1-M6 in docs/report/deep_analysis.md section 8, from the tables deep_analysis.py writes."""
+    """Predictions M1-M6 in technical_notes.md, D.3, from the tables deep_analysis.py writes."""
     deep = out / "deep"
     ep = pd.read_csv(deep / "epochs.csv")
     te = ep[(ep["split"] == "test") & ep["dataset"].isin(DATASETS)]
@@ -291,8 +287,8 @@ def print_rule_regret(r, sc):
 
 
 def cars_food(r, s, sc):
-    """N5 and N6 in docs/report/expectations_cars_food.md: where R4 >=70% and R5 >=90% of final start, and how far diverse
-    selection after them lands above the lowest point of the AURC-vs-start curve, as in the report's Table 17."""
+    """N5 and N6 in technical_notes.md, D.5: where R4 >=70% and R5 >=90% of final start, and how far diverse
+    selection after them lands above the lowest point of the AURC-vs-start curve, as in the report's Table 14."""
     print("\n== N5, N6: where R4 >=70% and R5 >=90% of final start (epoch, per seed) ==")
     for d in DATASETS:
         for lab in (R4, R5):
@@ -300,7 +296,7 @@ def cars_food(r, s, sc):
             print(f"{d:5s} {lab:18s} {' / '.join('never' if pd.isna(v) else f'{v:.2f}' for v in e)};  "
                   f"epoch 25 or later in every seed: {bool((e >= 25).all())};  epoch 50 or later in every seed: {bool((e >= 50).all())}")
     print("\n== N6: diverse selection after each rule, % above the lowest point of the AURC-vs-start curve (whole-epoch starts "
-          "0-60, means over seeds; Table 17's distances) ==")
+          "0-60, means over seeds; the distances of the report's Table 14) ==")
     x = rule_regret(r, sc)
     for d in DATASETS:
         for lab in (R5, R4):
@@ -323,7 +319,7 @@ def main():
         r, s, sc = (df[df["dataset"].isin(keep)] for df in (r_all, s_all, sc_all))  # mean ranks included
         if r.empty:
             continue
-        DATASETS[:] = [d for d in PER_EPOCH if d in keep]
+        DATASETS[:] = [d for d in PER_EPOCH if d in keep and d in set(r["dataset"])]  # those with runs
         text = io.StringIO()
         with redirect_stdout(text):
             if header:

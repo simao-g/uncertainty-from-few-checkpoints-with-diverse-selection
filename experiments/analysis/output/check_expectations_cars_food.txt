@@ -1,4 +1,4 @@
-Task 5.3: numbers for docs/report/results_vs_expectations_cars_food.md (expectations N1, N5 and N6 in docs/report/expectations_cars_food.md, committed in 5c8db01 before the runs were trained)
+Task 5.3: numbers for the verdicts on expectations N1, N5 and N6 of technical_notes.md, D.5 (committed on 2026-12-05, before the runs were trained)
 
 == Where each rule starts (epoch, per seed) ==
 dataset           cars        food      
@@ -153,7 +153,7 @@ food  R5 >=90% of final  46.55 / 47.45 / 48.82;  epoch 25 or later in every seed
 cars  R4 >=70%           0.50 / 0.00 / 0.50;  epoch 25 or later in every seed: False;  epoch 50 or later in every seed: False
 cars  R5 >=90% of final  81.00 / 70.00 / 74.00;  epoch 25 or later in every seed: True;  epoch 50 or later in every seed: True
 
-== N6: diverse selection after each rule, % above the lowest point of the AURC-vs-start curve (whole-epoch starts 0-60, means over seeds; Table 17's distances) ==
+== N6: diverse selection after each rule, % above the lowest point of the AURC-vs-start curve (whole-epoch starts 0-60, means over seeds; the distances of the report's Table 14) ==
 food  R5 >=90% of final  k=3: 7.0% (within 25%);  k=5: 6.8% (within 25%);  k=10: 3.5% (within 25%)
 food  R4 >=70%           k=3: 4.8% (within 25%);  k=5: 5.1% (within 25%);  k=10: 2.3% (within 25%)
 cars  R5 >=90% of final  k=3: -0.5% (within 25%);  k=5: -0.5% (within 25%);  k=10: -0.3% (within 25%)

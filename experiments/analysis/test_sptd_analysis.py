@@ -1,10 +1,10 @@
-"""Tests for the sptd_analysis package (task 2.6). Plain asserts, no pytest needed:
+"""Tests for the sptd_analysis package. Plain asserts, no pytest needed:
 
-    python experiments/analysis/test_sptd_analysis.py
+    python test_sptd_analysis.py
 
 The rule tests use a synthetic run whose answers can be worked out by hand: point i predicts a
 wrong class until checkpoint s_i = i mod 40, then the final class. The last test loads the old
-seed-42 run, if it is present, through both loading paths (folder name and config.json).
+first run (seed 42), if it is present, through both loading paths (folder name and config.json).
 """
 import json
 import tempfile
@@ -243,7 +243,7 @@ def test_mechanisms():
 
 def test_legacy_run():
     if not LEGACY.exists():
-        print("  (skipped: the old seed-42 run isn't in sptd_code/results)")
+        print("  (skipped: our first run, seed 42, isn't here)")
         return
     run = load_run(LEGACY)
     assert (run.dataset, run.seed, run.epochs, run.per_epoch, run.aligned) == ("cifar10", 42, 100, 1, False)

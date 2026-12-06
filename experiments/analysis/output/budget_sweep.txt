@@ -1,14 +1,14 @@
 Budget sweep on 21 runs (CIFAR-10, CIFAR-100, SVHN, FashionMNIST, GTSRB, Food-101, Stanford Cars); budgets k = 3, 5, 10, 15, 20, 30, 50, 100, 200, 400.
-Expectations: docs/report/expectations_budget.md (committed in 55fe113, before this ran).
-Food-101 and Stanford Cars: docs/report/expectations_cars_food.md (committed in 5c8db01, before their runs were trained).
+Expectations: technical_notes.md, D.4 (committed on 2026-12-04, before this ran).
+Food-101 and Stanford Cars: technical_notes.md, D.5 (committed on 2026-12-05, before their runs were trained).
 Check: the 294 rows at k = 3, 5, 10 and the two references in results.csv are reproduced (same picks; AURC equal to within 1e-12).
 ratio = test AURC / that of SPTD with all checkpoints in the same run (1.00 = as good as all checkpoints).
 'A few' = 20 or fewer, 50 at most; close = ratio <= 1.10. 'Evenly spaced over the run' includes
 checkpoint 0, whose weight is 0, so it uses k - 1 checkpoints that count.
-Stanford Cars has T = 200 checkpoints per run, so its budgets stop at k = 100; 30 and 50 are reported, but not counted as a few (expectations_cars_food.md, section 1).
-'+ anchors' (task 5.3): the first checkpoints whose validation predictions agree with the final model's on 25%, 50%
+Stanford Cars has T = 200 checkpoints per run, so its budgets stop at k = 100; 30 and 50 are reported, but not counted as a few (technical_notes.md, D.5, section 1).
+'+ anchors': the first checkpoints whose validation predictions agree with the final model's on 25%, 50%
 and 75% of points, then diverse picks after the start, k checkpoints in all; not defined below k = anchors + 2.
-Chosen after seeing the 15 runs of Phases 4-5 (expectations_cars_food.md, section 2): on those runs, post hoc.
+Chosen after seeing the 15 runs of Phases 4-5 (technical_notes.md, D.5, section 2): on those runs, post hoc.
 
 ==============================================================================================================
 1. Main result: test AURC / all checkpoints at each k (mean of 3 seeds, then the worst seed)
@@ -152,7 +152,7 @@ Stanford Cars: T = 200; all checkpoints: AURC x1000 = 989.1 / 994.0 / 991.9 (see
 ==============================================================================================================
 k* = smallest budget within 10% of all checkpoints in every seed; 'mean' = smallest budget whose mean
 is within 10%; 'stays' = every larger budget stays within 10% in every seed.
-For Stanford Cars and Food-101, 'expected' is N3: '<= 20' for diverse after R0 10%; 'more' for evenly spaced over
+For Food-101 and Stanford Cars, 'expected' is N3: '<= 20' for diverse after R0 10%; 'more' for evenly spaced over
 the run (more checkpoints than diverse after R0 10%, or not reached).
                                                          k*        stays         mean     expected
   CIFAR-10, diverse after R0 10%                        200          yes          200      100-200
@@ -698,7 +698,7 @@ of the final model's test errors with a nonzero score; phase 1-4 = share of pick
 ==============================================================================================================
 10. N7 (a) and (b): each diverse selection with the anchors, against the same selection without them
 ==============================================================================================================
-Task 5.3: on Stanford Cars and Food-101 this tests N7; on the 15 runs of Phases 4-5, where the anchors were chosen,
+Task 5.3: on Food-101 and Stanford Cars this tests N7; on the 15 runs of Phases 4-5, where the anchors were chosen,
 it is post hoc. Cell: mean ratio with the anchors over mean ratio without (above 1: the anchors cost); < better in
 every seed, > worse in every seed, = neither; * also beyond noise. floor = SPTD with all checkpoints after the start.
 (a) expects at most 1.05 at k = 10, 20 and 50. (b), at k = 20 and 50: better in every seed where the floor is above

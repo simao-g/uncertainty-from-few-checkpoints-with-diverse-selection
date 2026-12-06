@@ -1,16 +1,16 @@
-"""The tables of docs/report/report.md that cover every dataset at once.
+"""The tables of report.ipynb that cover every dataset at once.
 
 Most numbers in the report are quoted from the outputs it cites (check_expectations*.txt,
 deep_analysis*.txt, phase5_posthoc.txt). This script gathers the cross-dataset tables from the
 same pipeline outputs, so they can be checked in one place, and adds two checks on the run folders:
 how many test points tie when SPTD uses three checkpoints, and what the first checkpoint is worth.
 
-Needs the tables of run_pipeline.py and deep_analysis.py; the two checks also need the run folders
-in sptd_code/results/ (skipped with a note if there are none). Prints the tables and saves them to
+Needs the tables of run_pipeline.py and deep_analysis.py; the two checks also need the runs (--results;
+skipped with a note if there are none). Prints the tables and saves them to
 <out>/report_tables.txt.
 
-Usage, from the repository root:
-    python experiments/analysis/report_tables.py [--results sptd_code/results] [--out experiments/analysis/output]
+Usage (the notebook runs every script with explicit folders; see report_notebook.chain):
+    python report_tables.py --results <folder of runs> --out <output folder>
 """
 import argparse
 from pathlib import Path
@@ -216,7 +216,7 @@ def main():
     ep = pd.read_csv(out / "deep" / "epochs.csv")
     te = ep[ep["split"] == "test"]
     D = ordered(r["dataset"].unique())
-    rep(f"Tables for docs/report/report.md: {len(r.groupby(['dataset', 'seed']))} runs ({', '.join(NAME.get(d, d) for d in D)})\n")
+    rep(f"Tables for report.ipynb: {len(r.groupby(['dataset', 'seed']))} runs ({', '.join(NAME.get(d, d) for d in D)})\n")
     accuracy(rep, te, D)
     whole_run(rep, r, pd.read_csv(out / "start_curve_summary.csv"), D)
     starts_and_verdicts(rep, r, pd.read_csv(out / "starts_summary.csv").fillna({"setting": ""}),

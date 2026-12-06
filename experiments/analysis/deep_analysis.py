@@ -1,17 +1,16 @@
-"""Deep analysis (task 4.11): why the rules and the selection methods worked or failed.
+"""Deep analysis: why the rules and the selection methods worked or failed.
 
 Runs the diagnostics in sptd_analysis/mechanisms.py on every finished run, writes their tables to
 <out>/deep/ and prints one report per phase of the study:
-    <out>/deep_analysis.txt         Phase 4 (CIFAR-10, CIFAR-100, SVHN): the numbers docs/report/deep_analysis.md is based on
-    <out>/deep_analysis_phase5.txt  Phase 5 (FashionMNIST, GTSRB), the same diagnostics, for
-                                    docs/report/results_vs_expectations_phase5.md
-    <out>/deep_analysis_cars_food.txt  Task 5.3 (Food-101, Stanford Cars), the same diagnostics, for
-                                    docs/report/results_vs_expectations_cars_food.md
+    <out>/deep_analysis.txt         Phase 4 (CIFAR-10, CIFAR-100, SVHN)
+    <out>/deep_analysis_phase5.txt  Phase 5 (FashionMNIST, GTSRB), the same diagnostics
+    <out>/deep_analysis_cars_food.txt  Task 5.3 (Food-101), the same diagnostics
+They give the numbers of the report's section 8.
 The diagnostics use labels to explain results; they select nothing.
 
-Usage, from the repository root:
-    python experiments/analysis/deep_analysis.py [--results sptd_code/results] [--out experiments/analysis/output]
-    python experiments/analysis/deep_analysis.py --report-only     # reprint the report from saved tables
+Usage (the notebook runs every script with explicit folders; see report_notebook.chain):
+    python deep_analysis.py --results <folder of runs> --out <output folder> [--jobs N]
+    python deep_analysis.py --out <output folder> --report-only     # reprint the report from saved tables
 
 Tables written to <out>/deep/:
     epochs.csv          per run, split and epoch: separation (TPR, FPR, J), change decomposition,
@@ -21,7 +20,7 @@ Tables written to <out>/deep/:
     plateaus.csv        per run and learning-rate phase: each rule's quantity at the end of the phase
     starts.csv          where each rule starts (same as rule_starts.csv from run_pipeline.py)
     controls.csv        diverse selection against random and evenly spaced picks to the next drop
-    rule_bootstrap.csv  each rule against R0 10%, with paired bootstrap intervals (task 4.8)
+    rule_bootstrap.csv  each rule against R0 10%, with paired bootstrap intervals
     sptd_vs_sr.csv      SPTD with all checkpoints against Softmax Response, with bootstrap intervals
 """
 import argparse
@@ -43,10 +42,10 @@ REPO = Path(__file__).resolve().parents[2]
 ORDER = ["cifar10", "cifar100", "svhn", "fashionmnist", "gtsrb", "food", "cars"]
 SHOW_EPOCHS = [1, 2, 3, 5, 8, 10, 15, 20, 24, 25, 26, 30, 49, 50, 51, 74, 75, 76, 99]
 CONTROLS = ["random in 25 epochs", "random to next drop", "evenly spaced to next drop"]
-# One report per phase: (file in <out>, its datasets, the document it is for).
-REPORTS = [("deep_analysis.txt", ["cifar10", "cifar100", "svhn"], "docs/report/deep_analysis.md"),
-           ("deep_analysis_phase5.txt", ["fashionmnist", "gtsrb"], "docs/report/results_vs_expectations_phase5.md"),
-           ("deep_analysis_cars_food.txt", ["food", "cars"], "docs/report/results_vs_expectations_cars_food.md")]
+# One report per phase: (file in <out>, its datasets, the round of results).
+REPORTS = [("deep_analysis.txt", ["cifar10", "cifar100", "svhn"], "Phase 4"),
+           ("deep_analysis_phase5.txt", ["fashionmnist", "gtsrb"], "Phase 5"),
+           ("deep_analysis_cars_food.txt", ["food", "cars"], "task 5.3")]
 
 
 def analyze(args):
@@ -271,7 +270,7 @@ def s2(rep, picks):
 
 
 def bootstrap(rep, rb, starts, ep):
-    rep.section("Task 4.8. Each rule against R0 10% (diverse selection, test AURC): sign in every seed vs 95% bootstrap interval in every seed")
+    rep.section("Each rule against R0 10% (diverse selection, test AURC): sign in every seed vs 95% bootstrap interval in every seed")
     rep("'+' = rule better than R0 10%, '-' = worse. 'sign' counts rules lower (higher) in every seed, Phase 4's criterion;\n"
         "'interval' counts rules whose interval excludes 0 in every seed, so the difference exceeds test-sampling noise in every seed.\n"
         "Rules that start in every seed of their dataset.")

@@ -1,4 +1,4 @@
-# Python environment for the cluster runs (task 2.3; installed by setup.sh). Same packages and
+# Python environment for the cluster runs (installed by setup.sh). Same packages and
 # versions as sptd_code/requirements.txt, except:
 # - torch and torchvision are the CUDA 11.8 builds of the same versions: the CUDA 11.7 builds have
 #   no kernels for the cluster's H100 GPUs (compute capability 9.0).

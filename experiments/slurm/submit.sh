@@ -1,5 +1,5 @@
 #!/bin/bash
-# Submits the SPTD jobs (task 2.3 in docs/next_steps.md). Run it on the cluster's login node,
+# Submits the SPTD jobs. Run it on the cluster's login node,
 # from any folder:
 #   experiments/slurm/submit.sh timing              2 short timing jobs, one per GPU type (first)
 #   experiments/slurm/submit.sh all                 the 9 runs: CIFAR-10, SVHN, CIFAR-100 x seeds 42-44

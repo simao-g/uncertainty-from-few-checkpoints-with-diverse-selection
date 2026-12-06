@@ -1,4 +1,4 @@
-Post hoc checks for docs/report/results_vs_expectations_phase5.md, section 7
+Post hoc checks after the Phase 5 results (FashionMNIST, GTSRB)
 
 == GTSRB, M3 split: Spearman(test AURC, picks' J) over starts 0-10 and 11-60, and how much each varies over 11-60 ==
   k= 3 seed 42: rho over 0-10 -0.94, over 11-60 -0.72; over 11-60 the AURC x1000 spans 37.0-40.0 and J 3.8%-9.1%; over 0-10 the AURC spans 20.0-37.9

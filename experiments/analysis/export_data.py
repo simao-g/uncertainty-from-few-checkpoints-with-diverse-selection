@@ -1,4 +1,4 @@
-"""Write each run's recorded predictions to one compressed NumPy file: the data of the submission (task 8.3).
+"""Write each run's recorded predictions to one compressed NumPy file: the data of the submission.
 
     python experiments/analysis/export_data.py      # finished runs in sptd_code/results -> submission/data
     python experiments/analysis/export_data.py --results DIR --out DIR
@@ -31,6 +31,10 @@ def files_read(run):
     return [run.path / n for n in names if (run.path / n).exists()]
 
 
+# Left out of the submission (decided on 2026-12-06): Stanford Cars' runs didn't train (3.6-5.0% test accuracy).
+LEFT_OUT = {"cars"}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--results", default=str(REPO / "sptd_code" / "results"))
@@ -46,6 +50,9 @@ def main():
     print(f"{'file':<24} {'val':>6} {'test':>6} {'T':>5} {'classes':>7}  {'read MB':>8} {'file MB':>8}")
     for folder in folders:
         run = load_run(folder)
+        if run.dataset in LEFT_OUT:
+            print(f"{folder.name}: left out (LEFT_OUT)")
+            continue
         target = out / f"{run.dataset}_seed{run.seed}.npz"
         if target in written:
             raise SystemExit(f"Two run folders are {run.name}; keep one in {args.results}")

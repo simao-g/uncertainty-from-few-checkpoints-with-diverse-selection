@@ -1,6 +1,6 @@
 # Cluster runs
 
-These scripts run the training runs of [`docs/next_steps.md`](../../docs/next_steps.md): the 9 of Phase 3 (CIFAR-10, CIFAR-100 and SVHN), the 6 of Phase 5 (FashionMNIST and GTSRB) and the 6 of task 5.3 (Food-101 and Stanford Cars), with seeds 42, 43 and 44 each. All runs use the settings of the seed-42 run:
+These scripts ran our training runs on the university's SLURM cluster: the 9 of Phase 4 (CIFAR-10, CIFAR-100 and SVHN), the 6 of Phase 5 (FashionMNIST and GTSRB) and the 6 of task 5.3 (Food-101 and Stanford Cars), with seeds 42, 43 and 44 each (`technical_notes.md` names the phases). All runs use the same settings (the report's section 5):
 - 100 epochs of SGD: learning rate 0.01, halved every 25 epochs; momentum 0.9; weight decay 1e-4; batch size 128;
 - the code's entropy term (0.01);
 - a 10% validation split;
@@ -8,7 +8,7 @@ These scripts run the training runs of [`docs/next_steps.md`](../../docs/next_st
 
 **The cluster:**
 - **Login:** `ssh <username>@10.227.246.75`. The address is on the university network, so from outside you need the VPN.
-- **Jobs:** partition `normal` with QoS `gpu_batch`, at most **12 hours** each (checked with `sacctmgr` in November 2026; the cluster's README says 16).
+- **Jobs:** partition `normal` with QoS `gpu_batch`, at most **12 hours** each (checked with `sacctmgr` in November 2026).
 - **Per user:** **2 GPUs** in use and **10 jobs** submitted at once; no GPU-hour quota.
 - **GPUs:** L40S and H100.
 - **Resources:** a job gets 1 CPU and 1 GB of memory unless it asks for more; ours ask for 8 CPUs and 32 GB.
@@ -16,14 +16,14 @@ These scripts run the training runs of [`docs/next_steps.md`](../../docs/next_st
 
 ## 1. One-time setup (about 15 minutes)
 
-1. **Copy the code to the cluster, from your computer.** The GitHub repository is private, so copying is simpler than cloning. The cluster has no `rsync`, so the code goes as a `tar` archive through `ssh`. From the repository root on your computer:
+1. **Copy the code to the cluster, from your computer.** The cluster has no `rsync`, so the code goes as a `tar` archive through `ssh`. From the folder that holds `sptd_code/` and `experiments/`, on your computer:
 
    ```bash
    tar --exclude=./sptd_code/datasets --exclude=./sptd_code/results --exclude=./sptd_code/wandb \
      --exclude=__pycache__ -czf - . | ssh <username>@10.227.246.75 'mkdir -p ~/SPTD_v2 && tar -xzf - -C ~/SPTD_v2'
    ```
 
-   This sends about 1.5 MB, including the git history, so each job's log records the commit it ran. Run it again whenever the code changes; it overwrites the copied files.
+   Run it again whenever the code changes; it overwrites the copied files. If the folder is a git checkout, each job's log records the commit it ran.
 2. **On the cluster** (the login node), from `~/SPTD_v2`, run `experiments/slurm/setup.sh`. It creates the Python environment in `$SPTD_ROOT/sptd_env` (about 5 GB) and downloads the seven datasets to `$SPTD_ROOT/datasets` (about 8 GB). Running it again only downloads what is missing, which is how the Phase 5 datasets and those of task 5.3 were added. To keep it running if the connection drops: `nohup experiments/slurm/setup.sh > ~/sptd_setup.log 2>&1 &`, then `tail -f ~/sptd_setup.log`.
 
 PyTorch 2.0.0 needs **Python 3.8–3.11**, and `setup.sh` stops if `python3` is another version. In that case, look for a module (`module avail python`) and pass it with `SPTD_PYTHON=/path/to/python3.10 experiments/slurm/setup.sh`. Or install Miniconda next to the rest:
@@ -97,7 +97,7 @@ torchvision downloads GTSRB only from `sid.erda.dk`, which refused connections i
 
 If both sources fail, `setup.sh` says "GTSRB download FAILED from both sources" and still finishes the rest, and `submit.sh extra` refuses to start. Then either submit FashionMNIST alone (`submit.sh fashionmnist:42 fashionmnist:43 fashionmnist:44`), or convert GTSRB on a laptop with the command above (pointing at `sptd_code/datasets`) and copy `sptd_code/datasets/gtsrb` (560 MB) to the cluster with `tar | ssh`.
 
-### Stanford Cars and Food-101 (task 5.3)
+### Stanford Cars and Food-101
 
 Food-101 and Stanford Cars, 3 seeds each, with the same settings. Their images are larger (224×224 crops of JPEGs), so the runs are slower, Food-101's by far: each of its 1,100 checkpoints is a forward pass over 32,825 test and validation images.
 
@@ -119,7 +119,7 @@ With 2 jobs per Food-101 run, that is 9 jobs, so the queue must hold at most 1 o
 - **Stanford Cars:** Stanford's server no longer has the files (404 when checked on 2026-12-04), and newer torchvision versions don't download it at all. `cars_from_wayback.py` takes the four original files from the Internet Archive's copy of that server (captured on 2022-12-12) and checks each against the MD5 torchvision 0.15 uses for the original. They match, so these are the original files, byte for byte. It also checks that every annotated image is there (8,144 training and 8,041 test images, 196 classes). To run only this step: `/data/01/$USER/sptd/sptd_env/bin/python experiments/slurm/cars_from_wayback.py /data/01/$USER/sptd/datasets`. If the cluster can't reach the Internet Archive, run it on a laptop (pointing at `sptd_code/datasets`) and copy `sptd_code/datasets/stanford_cars` (1.9 GB) with `tar | ssh`.
 
 **Three things that differ from the other runs:**
-- **The released code's split didn't work for Stanford Cars:** its training set kept all 8,144 images, and the validation set was those same images. This is fixed in `sptd_code/utils/datasets_utils.py` (Problem 7 in `docs/reproducibility_notes.md`), so the runs train on 7,329 images and validate on the other 815.
+- **The released code's split didn't work for Stanford Cars:** its training set kept all 8,144 images, and the validation set was those same images. This is fixed in `sptd_code/utils/datasets_utils.py`, so the runs train on 7,329 images and validate on the other 815.
 - **Model and augmentation:** for these two datasets the code uses torchvision's ResNet-18 (the ImageNet version, with a 7×7 first layer and max pooling, still trained from scratch) and much stronger augmentation (random crops, rotations, perspective, greyscale and posterize).
 - **8 data-loading workers instead of 4** (`sptd_run` in `common.sh`), one per CPU the jobs ask for. This makes loading faster, and changes which random augmentation each image gets (each worker draws its own), as a different seed would; the setup is the same.
 
@@ -135,7 +135,7 @@ The run continues from its last finished epoch; the log says "Job was preempted,
 
 ## 5. Copy the results back
 
-The analysis only needs each run's predictions, labels, softmax outputs and `config.json`, about 1.5 GB for the 9 runs before compression. From the repository root on your computer:
+The analysis only needs each run's predictions, labels, softmax outputs and `config.json`, about 1.5 GB for the 9 runs before compression. From the folder that holds `sptd_code/`, on your computer:
 
 ```bash
 mkdir -p sptd_code/results
@@ -143,7 +143,7 @@ ssh <username>@10.227.246.75 'cd /data/01/<username>/sptd/results &&
   tar -czf - */preds_*_run0.pt */true_*.pt */softmax_*.pt */config.json' | tar -xzf - -C sptd_code/results/
 ```
 
-Each run gets its own folder in `sptd_code/results/`, next to the old seed-42 run. To copy only the Phase 5 runs, replace each `*/` in the command with `{fashionmnist,gtsrb}_*/`; for the runs of task 5.3, with `{food,cars}_*/` (about 0.3 GB per Food-101 run and 20 MB per Stanford Cars run). **For task 5.3, copy them back only after the expectations for those runs are committed** (`docs/next_steps.md`, task 5.3).
+Each run gets its own folder in `sptd_code/results/`. To copy only the Phase 5 runs, replace each `*/` in the command with `{fashionmnist,gtsrb}_*/`; for the runs of task 5.3, with `{food,cars}_*/` (about 0.3 GB per Food-101 run and 20 MB per Stanford Cars run). **For task 5.3, we copied them back only after the expectations for those runs were committed** (`technical_notes.md`, D.5).
 
 ## Files
 
@@ -154,11 +154,10 @@ Each run gets its own folder in `sptd_code/results/`, next to the old seed-42 ru
 | `submit.sh` | Submits the timing jobs (`timing`, `timing-large`), the 9 main runs (`all`), the 6 Phase 5 runs (`extra`), the 6 runs of task 5.3 (`large`), or chosen runs (`dataset:seed`) |
 | `train.sh` | The job for one 100-epoch run, or for part of one (Food-101) |
 | `timing.sh` | The timing job, for the datasets it is given |
-| `cars_from_wayback.py` | Stanford Cars from the Internet Archive's copy of the original files, MD5 checked (task 5.3) |
+| `cars_from_wayback.py` | Stanford Cars from the Internet Archive's copy of the original files, MD5 checked |
 | `gtsrb_from_zenodo.py` | GTSRB from a Zenodo copy, when torchvision's source is down (Phase 5) |
 | `common.sh` | Paths, the GPU check, and the exact `main.py` command shared by the jobs |
 | `requirements_cluster.txt` | The environment: `sptd_code/requirements.txt` with the CUDA 11.8 build of the same PyTorch |
-| `treino2.sh` | The job of the original seed-42 run; not used for the new runs |
 
 **Disk use in `SPTD_ROOT`:**
 - the environment, about 5 GB;

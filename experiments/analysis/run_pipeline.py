@@ -1,20 +1,20 @@
-"""Run the checkpoint-selection analysis on every run in a results folder (tasks 2.4-2.5).
+"""Run the checkpoint-selection analysis on every run in a results folder.
 
 For each finished run (a folder with config.json), it computes where rules R0-R6 end the initial
 stage, then the validation and test exact AURC of diverse selection after each rule, of random and
 evenly spaced picks after the same start, and of the baselines (uniform, random, last epochs, all
 checkpoints, Softmax Response). Then it averages over seeds.
 
-Usage, from the repository root:
-    python experiments/analysis/run_pipeline.py                       # runs in sptd_code/results/
-    python experiments/analysis/run_pipeline.py --include-legacy      # also the old seed-42 run
-    python experiments/analysis/run_pipeline.py --runs sptd_code/results/<run_folder> --out /tmp/x
+Usage (the notebook runs every script with explicit folders; see report_notebook.chain):
+    python run_pipeline.py --results <folder of runs> --out <output folder>
+    python run_pipeline.py --include-legacy      # also runs without config.json, such as our first run
+    python run_pipeline.py --runs <run folder> --out <output folder>
 
-Writes to --out (default experiments/analysis/output/):
+Writes to --out:
     rule_starts.csv   where each rule ends the initial stage, per run
     results.csv       one row per run, k, method and rule setting
     curves.csv        change rate, agreement with the final model and validation accuracy per checkpoint
-    start_curve.csv   AURC of diverse selection against its starting epoch (task 4.4), per run
+    start_curve.csv   AURC of diverse selection against its starting epoch, per run
     start_curve_summary.csv  start_curve.csv averaged over seeds
     summary.csv       results.csv averaged over seeds (mean, sd, number of seeds)
     starts_summary.csv  rule_starts.csv averaged over seeds
@@ -39,7 +39,7 @@ def main():
                         help="folder that holds the run folders")
     parser.add_argument("--runs", nargs="*", help="specific run folders (instead of --results)")
     parser.add_argument("--include-legacy", action="store_true",
-                        help="also runs without config.json (from before task 2.1), such as the old seed-42 run")
+                        help="also runs without config.json, such as our first run (seed 42)")
     parser.add_argument("--out", default=str(REPO / "experiments" / "analysis" / "output"))
     parser.add_argument("--k", type=int, nargs="+", default=list(K_VALUES), help="numbers of checkpoints to select")
     parser.add_argument("--draws", type=int, default=N_DRAWS, help="draws per random baseline")

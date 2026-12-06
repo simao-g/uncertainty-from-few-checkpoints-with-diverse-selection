@@ -1,4 +1,4 @@
-"""Analysis of SPTD checkpoint selection on any results folder (tasks 2.4 and 2.5 in docs/next_steps.md).
+"""Analysis of SPTD checkpoint selection on any results folder.
 
 NumPy and pandas only; PyTorch isn't needed to read the results.
 
@@ -8,5 +8,5 @@ NumPy and pandas only; PyTorch isn't needed to read the results.
     rules      rules R0-R6 that decide where the initial stage of training ends
     pipeline   every rule and selection method on one run, and the aggregation over seeds
 
-The command-line entry point is experiments/analysis/run_pipeline.py.
+The command-line entry point is run_pipeline.py, next to this package.
 """

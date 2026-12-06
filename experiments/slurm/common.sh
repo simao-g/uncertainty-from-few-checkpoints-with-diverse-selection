@@ -1,4 +1,4 @@
-# Shared paths and helpers for the scripts in this folder (task 2.3 in docs/next_steps.md).
+# Shared paths and helpers for the scripts in this folder.
 # Don't edit this file: the settings are in config.sh.
 
 SPTD_SLURM_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -82,10 +82,10 @@ print("GPU check passed")
 EOF
 }
 
-# One training run, with the settings of the seed-42 run (docs/report/setup.md). They are written
+# One training run, with the settings of every run (the report's section 5). They are written
 # out so they don't depend on main.py's defaults; they also appear in the results folder's name.
 # Food-101 and Stanford Cars decode 224x224 JPEGs, so they get 8 data-loading workers, one per CPU
-# the jobs ask for, instead of 4 (task 5.3). That makes loading faster, and changes which random
+# the jobs ask for, instead of 4. That makes loading faster, and changes which random
 # augmentation each image gets (each worker draws its own), as a different seed would.
 # Usage: sptd_run DATASET SEED EPOCHS RESULTS_DIR
 sptd_run() {

@@ -1,18 +1,18 @@
-"""Figures for the report (tasks 4.9 and 4.11), drawn from the tables that run_pipeline.py and
+"""Figures for the report, drawn from the tables that run_pipeline.py and
 deep_analysis.py write. Static PNGs for a light page.
 
-Usage, from the repository root (after both scripts):
-    python experiments/analysis/deep_figures.py [--out experiments/analysis/output]
+Usage (the notebook runs every script with explicit folders; see report_notebook.chain):
+    python deep_figures.py --out <output folder>    # after both scripts
 
 Writes to <out>/figures/:
     start_curve.png          test AURC of diverse selection against its start epoch (k = 3), each rule as a point
-                             coloured by its verdict against R0 10% (task 4.9)
+                             coloured by its verdict against R0 10%
     one_epoch_staircase.png  SPTD with only one epoch's checkpoints, relative to its level late in the first phase
     separation.png           how often each checkpoint disagrees with the final model, on its errors and on its
                              correct predictions
     rule_quantity.png        R1's quantity (recent change, m = 2, validation) with R1's thresholds and starts
     picks.png                where a few rules start and which checkpoints diverse selection then picks (one
-                             seed); with rule_quantity.png, the figure of task 4.9
+                             seed)
     budget_curve.png         test AURC with k checkpoints over that of all checkpoints, against k (Phase 7;
                              needs budget_sweep.csv from budget_sweep.py, and is skipped without it)
 
@@ -33,7 +33,7 @@ import pandas as pd
 REPO = Path(__file__).resolve().parents[2]
 INK, INK2, GRID, AXIS, SURFACE = "#191919", "#666666", "#e7e7e7", "#c2c2c2", "#ffffff"
 SLOTS = {"cifar10": "#257de0", "cifar100": "#f47230", "svhn": "#00b894", "fashionmnist": "#f2a600", "gtsrb": "#ee7fac",
-         "food": "#008a17", "cars": "#6a4ce2"}  # the palette's slots 1-7, in order (task 5.3 adds green and violet)
+         "food": "#008a17", "cars": "#6a4ce2"}  # the palette's slots 1-7, in order (Food-101 is green)
 NAMES = {"cifar10": "CIFAR-10", "cifar100": "CIFAR-100", "svhn": "SVHN", "fashionmnist": "FashionMNIST", "gtsrb": "GTSRB",
          "food": "Food-101", "cars": "Stanford Cars"}
 VERDICT = {"better": ("#257de0", "better than R0 10% in every seed"), "tie": ("#9c9c9c", "tie"),
@@ -50,8 +50,8 @@ plt.rcParams.update({
 })
 
 
-# Stanford Cars' runs didn't train (3.6-5.0% test accuracy; report section 8.10), so its panels would say nothing
-# about checkpoint selection: the figures leave it out.
+# Stanford Cars' runs didn't train (3.6-5.0% test accuracy), so its panels would say nothing about checkpoint
+# selection: the figures leave it out, as the report does.
 LEFT_OUT = ("cars",)
 
 

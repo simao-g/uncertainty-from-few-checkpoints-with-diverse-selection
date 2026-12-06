@@ -14,8 +14,8 @@ from .selection import (Scorer, get_a_t, hamming_matrix, last_epochs, random_in,
 
 K_VALUES = (3, 5, 10)
 N_DRAWS = 100  # random draws per random baseline
-WINDOW_EPOCHS = 25  # window after the start for the control of hypothesis H3 (docs/report/expectations.md)
-MAX_START_EPOCH = 60  # the AURC-vs-start curve (task 4.4) covers starts at epochs 0, ..., 60
+WINDOW_EPOCHS = 25  # window after the start for the control of hypothesis H3 (technical_notes.md, D.1)
+MAX_START_EPOCH = 60  # the AURC-vs-start curve covers starts at epochs 0, ..., 60
 
 
 class Evaluator:
@@ -52,7 +52,7 @@ def rule_starts(run, settings=None):
 
 
 def curves(run):
-    """Training-dynamics curves on validation, one row per checkpoint (for the figure in task 4.9)."""
+    """Training-dynamics curves on validation, one row per checkpoint (for the report's Figure 6)."""
     p = run.per_epoch
     df = pd.DataFrame(dict(
         dataset=run.dataset, seed=run.seed, checkpoint=np.arange(run.T_val),
@@ -98,7 +98,7 @@ def analyze_run(run, settings=None, ks=K_VALUES, n_draws=N_DRAWS, seed=0, log=pr
     rows = []
 
     # References that don't select checkpoints.
-    # Every checkpoint of each split (in the old seed-42 run, 100 validation and 800 test).
+    # Every checkpoint of each split (in our first run, 100 validation and 800 test).
     all_te = exact_aurc(run.true_te, ev.final_te, ev.te_scorer(range(run.T_te)))
     rows.append(_row(run, run.T_te, "SPTD, all checkpoints", None, val=ev.val(range(T)), test=all_te))
     if run.softmax_te is not None:
@@ -116,7 +116,7 @@ def analyze_run(run, settings=None, ks=K_VALUES, n_draws=N_DRAWS, seed=0, log=pr
                                  lambda r: random_notebook(T, k, r.randint(2**31)), n_draws, rng))
 
         # Each rule setting: diverse selection after the rule's start, and random and evenly
-        # spaced picks from the same candidates (task 4.7: diversity vs training phase).
+        # spaced picks from the same candidates (diversity vs training phase).
         for rs, start in zip(settings, starts["start"]):
             if pd.isna(start):
                 continue
@@ -139,10 +139,10 @@ def analyze_run(run, settings=None, ks=K_VALUES, n_draws=N_DRAWS, seed=0, log=pr
 
 
 def start_curve(run, ks=K_VALUES, max_epoch=MAX_START_EPOCH):
-    """Task 4.4: validation and test AURC of diverse selection started at each epoch 0, ..., max_epoch.
+    """Validation and test AURC of diverse selection started at each epoch 0, ..., max_epoch.
 
     Each rule's start (rule_starts) is a point on this curve, so whether a rule worked can be read
-    off it (hypothesis H1 in docs/report/expectations.md).
+    off it (hypothesis H1 in technical_notes.md, D.1).
     """
     ev = Evaluator(run)
     a_val = get_a_t(run.preds_val)
@@ -169,7 +169,7 @@ def summarize_start_curve(curve):
 
 def chosen_on_validation(results):
     """For each rule and k, the diverse selection whose setting has the lowest validation AURC
-    (task 4.6: settings are chosen on validation, then evaluated on test once)."""
+    (settings are chosen on validation, then evaluated on test once)."""
     diverse = results[results["method"] == "diverse"]
     if diverse.empty:
         return diverse
@@ -189,7 +189,7 @@ def summarize(results):
 
 
 def summarize_starts(starts):
-    """Mean and range over seeds of where each rule ends the initial stage (task 4.3)."""
+    """Mean and range over seeds of where each rule ends the initial stage."""
     keys = ["dataset", "rule", "setting", "needs"]
     return (starts.groupby(keys, sort=False)
             .agg(epoch_mean=("start_epoch", "mean"), epoch_min=("start_epoch", "min"),

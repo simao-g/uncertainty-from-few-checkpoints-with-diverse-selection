@@ -1,8 +1,8 @@
 #!/bin/bash
-# One-time setup on the cluster's login node (task 2.3 in docs/next_steps.md): creates the Python
+# One-time setup on the cluster's login node: creates the Python
 # environment and downloads CIFAR-10, CIFAR-100, SVHN, FashionMNIST, GTSRB, Food-101 and Stanford Cars
-# into $SPTD_ROOT. Needs internet, not a GPU; downloads about 10 GB, 7 of them for the last two
-# (task 5.3). Run it again to finish an interrupted setup or to add datasets: it only downloads what
+# into $SPTD_ROOT. Needs internet, not a GPU; downloads about 10 GB, 7 of them for the last two.
+# Run it again to finish an interrupted setup or to add datasets: it only downloads what
 # is missing.
 #   experiments/slurm/setup.sh
 # PyTorch 2.0.0 needs Python 3.8-3.11. To use a specific interpreter:

@@ -35,6 +35,18 @@ GTSRB (6 checkpoints per epoch)
   R4 >=70% (start 2/2/2): per seed 1.084 / 1.199 / 1.034
   R0 10% (start 60/60/60): per seed 6.813 / 6.484 / 6.276
 
+Food-101 (11 checkpoints per epoch)
+  start at checkpoint (epoch 0):  1: 1.000  2: 1.000  3: 1.000  4: 1.000  5: 1.000  6: 1.000  7: 1.000  8: 1.000  9: 1.000  10: 1.000  11: 1.000
+  start at epoch:                 1: 1.000  2: 1.000  3: 0.999  5: 0.999  10: 0.999  15: 0.999  20: 1.000  25: 1.005  42.8182: 1.010  44.6364: 1.012  47.4545: 1.021
+  R4 >=70% (start 471/522/491): per seed 1.010 / 1.021 / 1.012
+  R0 10% (start 110/110/110): per seed 0.997 / 1.000 / 1.000
+
+Stanford Cars (2 checkpoints per epoch)
+  start at checkpoint (epoch 0):  0: 1.000  1: 1.000  2: 1.000
+  start at epoch:                 1: 1.000  2: 1.000  3: 1.000  5: 1.000  10: 1.000  15: 1.000  20: 1.000  25: 1.000
+  R4 >=70% (start 1/0/1): per seed 1.000 / 1.000 / 1.000
+  R0 10% (start 20/20/20): per seed 1.000 / 1.000 / 0.999
+
 ==============================================================================================================
 2. Each diverse selection against its own floor (mean over seeds of selection / floor)
 ==============================================================================================================
@@ -61,6 +73,14 @@ GTSRB
   diverse after R0 10%     k=10: 7.67 = 6.52 x 1.18  k=20: 7.44 = 6.52 x 1.14  k=50: 7.21 = 6.52 x 1.11  k=100: 7.11 = 6.52 x 1.09  k=400: 6.64 = 6.52 x 1.02
   diverse after R4 >=70%   k=10: 1.46 = 1.11 x 1.32  k=20: 1.17 = 1.11 x 1.06  k=50: 1.13 = 1.11 x 1.02  k=100: 1.12 = 1.11 x 1.02  k=400: 1.11 = 1.11 x 1.01
 
+Food-101
+  diverse after R0 10%     k=10: 1.31 = 1.00 x 1.31  k=20: 1.24 = 1.00 x 1.24  k=50: 1.19 = 1.00 x 1.19  k=100: 1.16 = 1.00 x 1.16  k=400: 1.11 = 1.00 x 1.11
+  diverse after R4 >=70%   k=10: 1.30 = 1.01 x 1.28  k=20: 1.19 = 1.01 x 1.18  k=50: 1.12 = 1.01 x 1.11  k=100: 1.08 = 1.01 x 1.07  k=400: 1.03 = 1.01 x 1.01
+
+Stanford Cars
+  diverse after R0 10%     k=10: 1.00 = 1.00 x 1.00  k=20: 1.00 = 1.00 x 1.00  k=50: 1.00 = 1.00 x 1.00  k=100: 1.00 = 1.00 x 1.00
+  diverse after R4 >=70%   k=10: 1.00 = 1.00 x 1.00  k=20: 1.00 = 1.00 x 1.00  k=50: 1.00 = 1.00 x 1.00  k=100: 1.00 = 1.00 x 1.00
+
 ==============================================================================================================
 3. Spans of training: SPTD with all checkpoints of one span (ratio to all checkpoints)
 ==============================================================================================================
@@ -69,6 +89,8 @@ GTSRB
   SVHN          epochs 0-9 + T-2 (110 ckpts): 1.13 [1.10-1.17]   epochs 10-24 + T-2 (166 ckpts): 1.26 [1.19-1.35]   epochs 25-99 (824 ckpts): 1.41 [1.38-1.44]   epochs 50-99 (549 ckpts): 1.82 [1.77-1.87]
   FashionMNIST  epochs 0-9 + T-2 (90 ckpts): 1.14 [1.12-1.18]   epochs 10-24 + T-2 (136 ckpts): 1.17 [1.13-1.19]   epochs 25-99 (674 ckpts): 3.13 [3.11-3.16]   epochs 50-99 (449 ckpts): 5.29 [5.25-5.36]
   GTSRB         epochs 0-9 + T-2 (60 ckpts): 1.03 [1.02-1.03]   epochs 10-24 + T-2 (91 ckpts): 7.29 [7.13-7.58]   epochs 25-99 (449 ckpts): 6.85 [6.55-7.11]   epochs 50-99 (299 ckpts): 6.97 [6.70-7.26]
+  Food-101      epochs 0-9 + T-2 (110 ckpts): 1.77 [1.68-1.83]   epochs 10-24 + T-2 (166 ckpts): 1.29 [1.28-1.31]   epochs 25-99 (824 ckpts): 1.01 [1.00-1.01]   epochs 50-99 (549 ckpts): 1.04 [1.03-1.04]
+  Stanford Cars epochs 0-9 + T-2 (20 ckpts): 1.00 [1.00-1.00]   epochs 10-24 + T-2 (31 ckpts): 1.00 [1.00-1.00]   epochs 25-99 (149 ckpts): 1.00 [1.00-1.00]   epochs 50-99 (99 ckpts): 1.00 [0.99-1.00]
 
   For comparison, diverse after R0 10% at k = 50 and 100, with its share of picks in epochs 10-24:
   CIFAR-10      k=50: 1.23 (98% in phase 1)   k=100: 1.17 (99% in phase 1)
@@ -76,6 +98,8 @@ GTSRB
   SVHN          k=50: 1.38 (91% in phase 1)   k=100: 1.28 (87% in phase 1)
   FashionMNIST  k=50: 1.30 (98% in phase 1)   k=100: 1.18 (99% in phase 1)
   GTSRB         k=50: 7.21 (81% in phase 1)   k=100: 7.11 (74% in phase 1)
+  Food-101      k=50: 1.19 (81% in phase 1)   k=100: 1.16 (77% in phase 1)
+  Stanford Cars k=50: 1.00 (3% in phase 1)   k=100: 1.00 (4% in phase 1)
 
 ==============================================================================================================
 4. GTSRB: diverse selection after R4 >=70% (start: checkpoint 2), with checkpoint 1 added
@@ -121,6 +145,18 @@ GTSRB: anchors at epochs 0.17 0.33 0.50 / 0.17 0.33 / 0.33 0.50 (per seed)
   diverse after R4 >=70%           k=5: 2.31 [2.71]  k=10: 1.46 [1.61]  k=20: 1.17 [1.23]  k=50: 1.13 [1.21]  k=100: 1.12 [1.21]  k=400: 1.11 [1.21]   k* not reached
   diverse after R4 >=70% + anchors k=5: 2.21 [2.53]  k=10: 1.41 [1.53]  k=20: 1.08 [1.13]  k=50: 1.03 [1.05]  k=100: 1.03 [1.05]  k=400: 1.02 [1.04]   k* 30
 
+Food-101: anchors at epochs 11.55 20.91 50.27 / 10.45 20.82 50.27 / 11.36 20.73 50.09 (per seed)
+  diverse after R0 10%             k=5: 1.43 [1.46]  k=10: 1.31 [1.33]  k=20: 1.24 [1.25]  k=50: 1.19 [1.21]  k=100: 1.16 [1.18]  k=400: 1.11 [1.11]   k* not reached
+  diverse after R0 10% + anchors   k=5: 1.45 [1.49]  k=10: 1.29 [1.33]  k=20: 1.23 [1.24]  k=50: 1.18 [1.20]  k=100: 1.16 [1.17]  k=400: 1.11 [1.11]   k* not reached
+  diverse after R4 >=70%           k=5: 1.46 [1.48]  k=10: 1.30 [1.31]  k=20: 1.19 [1.19]  k=50: 1.12 [1.13]  k=100: 1.08 [1.09]  k=400: 1.03 [1.03]   k* 100
+  diverse after R4 >=70% + anchors k=5: 1.38 [1.41]  k=10: 1.25 [1.25]  k=20: 1.16 [1.16]  k=50: 1.10 [1.12]  k=100: 1.07 [1.08]  k=400: 1.02 [1.02]   k* 100
+
+Stanford Cars: anchors at epochs 0.50 / 0.50 / 0.50 (per seed)
+  diverse after R0 10%             k=5: 1.00 [1.00]  k=10: 1.00 [1.00]  k=20: 1.00 [1.00]  k=50: 1.00 [1.00]  k=100: 1.00 [1.00]  k=400: -   k* 3
+  diverse after R0 10% + anchors   k=5: 1.00 [1.00]  k=10: 1.00 [1.00]  k=20: 1.00 [1.00]  k=50: 1.00 [1.00]  k=100: 1.00 [1.00]  k=400: -   k* 3
+  diverse after R4 >=70%           k=5: 1.00 [1.00]  k=10: 1.00 [1.00]  k=20: 1.00 [1.00]  k=50: 1.00 [1.00]  k=100: 1.00 [1.00]  k=400: -   k* 3
+  diverse after R4 >=70% + anchors k=5: 1.00 [1.00]  k=10: 1.00 [1.00]  k=20: 1.00 [1.00]  k=50: 1.00 [1.00]  k=100: 1.00 [1.00]  k=400: -   k* 3
+
 ==============================================================================================================
 6. What the floor goes with: test errors that the checkpoints after the start flag
 ==============================================================================================================
@@ -136,6 +172,10 @@ errors with a nonzero score from those checkpoints; zero = share of test points 
   FashionMNIST  R4 >=70%  start epoch  0.11   floor 1.000 [1.000-1.000]   flagged 0.969 [0.965-0.974]   zero 0.551 [0.540-0.557]
   GTSRB         R0 10%    start epoch 10.00   floor 6.525 [6.276-6.813]   flagged 0.350 [0.328-0.366]   zero 0.972 [0.970-0.973]
   GTSRB         R4 >=70%  start epoch  0.33   floor 1.106 [1.034-1.199]   flagged 0.966 [0.953-0.976]   zero 0.599 [0.565-0.643]
+  Food-101      R0 10%    start epoch 10.00   floor 0.999 [0.997-1.000]   flagged 1.000 [1.000-1.000]   zero 0.023 [0.022-0.024]
+  Food-101      R4 >=70%  start epoch 44.97   floor 1.014 [1.010-1.021]   flagged 0.989 [0.986-0.991]   zero 0.274 [0.260-0.293]
+  Stanford Cars R0 10%    start epoch 10.00   floor 1.000 [0.999-1.000]   flagged 0.222 [0.168-0.256]   zero 0.750 [0.712-0.806]
+  Stanford Cars R4 >=70%  start epoch  0.33   floor 1.000 [1.000-1.000]   flagged 0.236 [0.168-0.284]   zero 0.736 [0.692-0.806]
 
 ==============================================================================================================
 7. Do the anchors make the start matter less? Diverse selection from each start, without -> with them
@@ -145,20 +185,42 @@ highest point of that curve, with its start epoch.
 
 CIFAR-10
   k=10  best 1.568 (epoch 19) -> 1.477 (epoch 20)   worst 2.744 (epoch 60) -> 2.184 (epoch 0)   at epochs 0: 2.28 -> 2.18  10: 1.66 -> 1.63  25: 1.92 -> 1.57  60: 2.74 -> 1.83
+        N7 (c): worst -20.4% (expected -10% or lower: yes), best -5.8% (expected +2% or lower: yes)
   k=20  best 1.366 (epoch 17) -> 1.285 (epoch 21)   worst 2.403 (epoch 59) -> 1.936 (epoch 0)   at epochs 0: 1.96 -> 1.94  10: 1.42 -> 1.38  25: 1.60 -> 1.34  60: 2.39 -> 1.64
+        N7 (c): worst -19.5% (expected -10% or lower: yes), best -6.0% (expected +2% or lower: yes)
 
 CIFAR-100
   k=10  best 1.111 (epoch 12) -> 1.107 (epoch 20)   worst 1.766 (epoch 59) -> 1.260 (epoch 58)   at epochs 0: 1.15 -> 1.16  10: 1.12 -> 1.13  25: 1.27 -> 1.15  60: 1.76 -> 1.26
+        N7 (c): worst -28.6% (expected -10% or lower: yes), best -0.4% (expected +2% or lower: yes)
   k=20  best 1.047 (epoch 2) -> 1.040 (epoch 19)   worst 1.661 (epoch 60) -> 1.224 (epoch 59)   at epochs 0: 1.07 -> 1.07  10: 1.05 -> 1.05  25: 1.18 -> 1.09  60: 1.66 -> 1.22
+        N7 (c): worst -26.3% (expected -10% or lower: yes), best -0.6% (expected +2% or lower: yes)
 
 SVHN
   k=10  best 1.787 (epoch 5) -> 1.442 (epoch 17)   worst 2.897 (epoch 59) -> 2.057 (epoch 0)   at epochs 0: 2.06 -> 2.06  10: 1.82 -> 1.45  25: 2.29 -> 1.58  60: 2.86 -> 1.72
+        N7 (c): worst -29.0% (expected -10% or lower: yes), best -19.3% (expected +2% or lower: yes)
   k=20  best 1.521 (epoch 5) -> 1.284 (epoch 9)   worst 2.526 (epoch 59) -> 1.581 (epoch 60)   at epochs 0: 1.55 -> 1.55  10: 1.59 -> 1.30  25: 1.96 -> 1.39  60: 2.51 -> 1.58
+        N7 (c): worst -37.4% (expected -10% or lower: yes), best -15.6% (expected +2% or lower: yes)
 
 FashionMNIST
   k=10  best 1.816 (epoch 2) -> 1.626 (epoch 6)   worst 5.633 (epoch 57) -> 3.555 (epoch 57)   at epochs 0: 1.96 -> 1.96  10: 2.04 -> 1.70  25: 3.69 -> 2.59  60: 5.60 -> 3.53
+        N7 (c): worst -36.9% (expected -10% or lower: yes), best -10.5% (expected +2% or lower: yes)
   k=20  best 1.466 (epoch 0) -> 1.368 (epoch 9)   worst 5.549 (epoch 56) -> 3.513 (epoch 56)   at epochs 0: 1.47 -> 1.47  10: 1.59 -> 1.39  25: 3.44 -> 2.44  60: 5.53 -> 3.50
+        N7 (c): worst -36.7% (expected -10% or lower: yes), best -6.7% (expected +2% or lower: yes)
 
 GTSRB
   k=10  best 1.508 (epoch 0) -> 1.346 (epoch 1)   worst 8.242 (epoch 58) -> 2.918 (epoch 52)   at epochs 0: 1.51 -> 1.51  10: 7.67 -> 2.75  25: 8.15 -> 2.88  60: 8.19 -> 2.92
+        N7 (c): worst -64.6% (expected -10% or lower: yes), best -10.8% (expected +2% or lower: yes)
   k=20  best 1.067 (epoch 0) -> 1.067 (epoch 0)   worst 7.979 (epoch 30) -> 2.843 (epoch 32)   at epochs 0: 1.07 -> 1.07  10: 7.44 -> 2.67  25: 7.96 -> 2.82  60: 7.80 -> 2.82
+        N7 (c): worst -64.4% (expected -10% or lower: yes), best +0.0% (expected +2% or lower: yes)
+
+Food-101
+  k=10  best 1.267 (epoch 26) -> 1.214 (epoch 54)   worst 1.353 (epoch 57) -> 1.316 (epoch 0)   at epochs 0: 1.34 -> 1.32  10: 1.31 -> 1.29  25: 1.27 -> 1.25  60: 1.34 -> 1.21
+        N7 (c): worst -2.8% (expected -10% or lower: NO), best -4.2% (expected +2% or lower: yes)
+  k=20  best 1.186 (epoch 41) -> 1.134 (epoch 60)   worst 1.257 (epoch 0) -> 1.244 (epoch 8)   at epochs 0: 1.26 -> 1.24  10: 1.24 -> 1.23  25: 1.20 -> 1.18  60: 1.23 -> 1.13
+        N7 (c): worst -1.1% (expected -10% or lower: NO), best -4.4% (expected +2% or lower: yes)
+
+Stanford Cars
+  k=10  best 0.988 (epoch 59) -> 0.998 (epoch 51)   worst 0.998 (epoch 3) -> 0.998 (epoch 0)   at epochs 0: 1.00 -> 1.00  10: 1.00 -> 1.00  25: 1.00 -> 1.00  60: 0.99 -> 1.00
+        N7 (c): worst +0.0% (expected -10% or lower: NO), best +1.0% (expected +2% or lower: yes)
+  k=20  best 0.991 (epoch 59) -> 0.998 (epoch 23)   worst 0.998 (epoch 3) -> 0.998 (epoch 3)   at epochs 0: 1.00 -> 1.00  10: 1.00 -> 1.00  25: 1.00 -> 1.00  60: 0.99 -> 1.00
+        N7 (c): worst +0.0% (expected -10% or lower: NO), best +0.7% (expected +2% or lower: yes)

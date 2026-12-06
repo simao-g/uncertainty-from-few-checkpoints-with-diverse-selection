@@ -1,0 +1,66 @@
+Post hoc checks for docs/report/results_vs_expectations_cars_food.md ('What Stanford Cars shows', section 9)
+
+== 1. The one-class start ==
+Share of validation predictions in the most frequent class (%), mean over seeds: at checkpoint 1 (after 51 SGD
+steps) and at the last checkpoint of each epoch shown
+              ckpt 1   ep 1  ep 2  ep 5  ep 10  ep 15  ep 20  ep 25  ep 30  ep 50  ep 100
+dataset                                                                                  
+cifar10         27.1   16.9  14.0  13.1   12.2   12.1   11.1   12.1   10.8   11.4    10.8
+cifar100        97.1   74.9  51.0   4.5    2.5    2.0    2.5    2.2    1.6    1.5     1.4
+svhn            99.8   20.2  19.4  19.5   20.0   19.2   19.2   19.7   19.7   19.4    19.4
+fashionmnist    15.8   12.7  11.8  11.6   10.7   11.1   10.8   11.0   10.5   10.5    10.5
+gtsrb           48.5    6.1   5.9   5.9    5.9    5.9    5.9    5.9    5.9    5.9     5.9
+food           100.0   98.2  97.4  87.5   54.6   27.6    9.7    4.9    2.9    2.6     1.5
+cars           100.0  100.0  99.9  99.9   99.6   99.6   98.7   98.1   98.5   97.4    92.3
+  epoch 10, range over seeds: cifar10 11.4-12.7; cifar100 2.3-2.9; svhn 19.6-20.3; fashionmnist 10.4-11.1; gtsrb 5.7-6.2; food 50.3-60.0; cars 98.9-100.0
+
+First epoch whose last checkpoint has under 10% of the validation predictions in one class, per seed
+(the three datasets with 100 classes or more), with the SGD steps by then where known:
+  cifar100  epoch 5, epoch 5, epoch 5
+  food      epoch 25, epoch 20, epoch 25; 13,325 steps, 10,660 steps, 13,325 steps; steps at learning rate 0.01 (epochs 1-25): 13,325
+  cars      never (by epoch 100), never (by epoch 100), never (by epoch 100); -, -, -; steps at learning rate 0.01 (epochs 1-25): 1,450
+  (only the epochs shown above are checked)
+
+Test accuracy (%) at the last checkpoint of epochs 10, 25, 50 and 100, mean over seeds, and epoch 10's share of
+the final accuracy:
+              ep 10  ep 25  ep 50  ep 100  ep 10 / final %
+dataset                                                   
+cifar10        81.3   86.0   87.6    89.5             90.9
+cifar100       49.1   57.2   60.8    62.5             78.6
+svhn           94.6   95.6   95.7    95.9             98.7
+fashionmnist   90.8   90.9   91.8    91.9             98.8
+gtsrb          95.5   95.8   95.8    96.0             99.5
+food           21.3   49.5   65.3    74.1             28.8
+cars            0.6    1.0    1.5     4.1             15.2
+
+== 2. Stanford Cars' final models (test points unless noted) ==
+'its class' = the class the final model predicts most often; score = SPTD with all checkpoints
+                                                             seed 42  seed 43  seed 44
+classes the final model predicts                               56.00    39.00    44.00
+points in its class (%)                                        89.73    92.20    91.01
+accuracy on them (%)                                            0.62     0.43     0.56
+accuracy on the other points (%)                               43.10    40.67    37.48
+mean top softmax probability                                    0.76     0.77     0.79
+mean cross-entropy                                              5.16     5.57     5.72
+  an even spread's (ln 196)                                     5.28     5.28     5.28
+mean entropy                                                    1.20     1.17     1.11
+cross-entropy + 1.28 x entropy                                  6.70     7.06     7.13
+  an even spread's                                             12.03    12.03    12.03
+checkpoint 1: validation points in one class (%)              100.00   100.00   100.00
+checkpoint 1: that class is the final model's (1 = yes)         1.00     1.00     1.00
+checkpoint 1: validation agreement with the final model (%)    91.41    92.52    92.88
+points at score 0 (%)                                          71.12    80.57    69.21
+error rate at score 0 (%)                                      99.34    99.57    99.50
+points in its class at score 0 (%)                             79.27    87.39    76.05
+other points at score 0 (%)                                     0.00     0.00     0.00
+highest-scored tenth: share of points (%)                      10.01    10.01    10.01
+highest-scored tenth: accuracy (%)                             28.70    27.83    23.73
+all points: accuracy (%)                                        4.99     3.57     3.88
+
+== 3. The code's training loss for a model that can't tell the classes apart ==
+loss = mean cross-entropy + 1.28 x mean entropy (main.py: 0.01 x the entropy summed over a mini-batch
+of 128). Labels spread evenly over the classes; the prediction puts probability q on one class and spreads 1 - q
+evenly over the others. q = 1/C is the even spread.
+  Stanford Cars C = 196: even spread: cross-entropy 5.28, loss 12.03;  q = 0.90: cross-entropy 7.54, loss 8.63;  lowest loss at q = 0.90: cross-entropy 7.49, loss 8.63
+  Food-101      C = 101: even spread: cross-entropy 4.62, loss 10.52;  q = 0.90: cross-entropy 6.84, loss 7.85;  lowest loss at q = 0.88: cross-entropy 6.69, loss 7.84
+  CIFAR-100     C = 100: even spread: cross-entropy 4.61, loss 10.50;  q = 0.90: cross-entropy 6.83, loss 7.83;  lowest loss at q = 0.88: cross-entropy 6.68, loss 7.82

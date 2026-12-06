@@ -268,12 +268,17 @@ def test_npz_round_trip():
     run = synthetic_run(n=500)
     rng = np.random.RandomState(1)
     run.softmax_te = rng.dirichlet(np.ones(10), size=500).astype(np.float32)
-    run.config = {"dataset": "synthetic", "seed": 0, "epochs": 20, "schedule_interval": 5, "lr": 0.01}
+    run.config = {"dataset": "synthetic", "seed": 0, "epochs": 20, "schedule_interval": 5, "lr": 0.01,
+                  "dataset_path": "/disk/someone/sptd/datasets/", "results_path": "/disk/someone/sptd/results/run_v3/"}
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "synthetic_seed0.npz"
         save_npz(run, path)
         again = load_run(path)
         assert run_differences(run, again) == [] and again.preds_te.dtype == np.int64
+        # the file keeps no path of the machine that trained the run
+        assert again.config["dataset_path"] == "datasets/" and again.config["results_path"] == "run_v3/"
+        with np.load(path) as z:
+            assert again.config["lr"] == 0.01 and "someone" not in str(z["meta"])
         assert find_runs(tmp) == [path]
         with np.load(path) as z:
             assert z["preds_te"].dtype == np.uint8  # 10 classes fit in one byte

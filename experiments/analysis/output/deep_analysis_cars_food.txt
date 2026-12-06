@@ -1,0 +1,378 @@
+Deep analysis of 6 runs (food, cars); numbers for docs/report/results_vs_expectations_cars_food.md
+
+====================================================================================================
+Q1. Where the useful checkpoints are: separation per checkpoint, SPTD on one epoch, and the AURC-vs-start curve
+====================================================================================================
+
+food (test, mean over seeds; final error 25.9%). TPR, FPR, J in %; one-epoch SPTD AURC x1000; fluct = % of points whose prediction changes within the epoch
+epoch                    1      2      3      5      8      10     15     20     24     25     26     30    49     50     51     74     75     76     99
+TPR                    98.7   98.7   98.5   97.5   94.7   91.9   84.3   77.4   75.0   67.2   66.5   65.0  58.0   51.7   50.5   48.3   42.9   42.7   38.8
+FPR                    97.8   97.1   95.7   90.7   78.3   69.8   52.9   41.1   37.3   26.5   25.2   23.5  17.1   12.1   11.3    9.7    7.1    6.6    5.6
+J                       1.0    1.5    2.8    6.8   16.4   22.1   31.4   36.3   37.7   40.7   41.2   41.5  40.9   39.6   39.2   38.6   35.9   36.1   33.2
+one-epoch AURC        245.9  238.3  226.3  196.8  159.3  142.3  118.8  107.8  103.3  109.5  108.2  103.9  96.9  113.6  114.9  103.4  127.7  127.4  122.4
+fluct                   7.6    9.8   20.8   39.1   68.7   77.6   86.7   82.6   80.9   62.6   60.6   61.3  57.0   41.6   39.6   42.4   29.8   28.9   30.4
+fluct (final errors)    6.2    6.9   16.1   30.5   63.5   76.1   95.2   97.4   97.5   89.3   88.8   90.5  91.4   77.8   76.8   83.1   66.1   65.5   70.8
+  one-epoch AURC, mean over the last 15 epochs of each phase (x1000): phase 1: 117.4, phase 2: 99.0, phase 3: 105.7, phase 4: 120.5  (phase 2 / phase 1: 0.84)
+  best single epoch per seed: [49, 48, 45]
+  across the drop at epoch 25 (epoch 24 -> 26): TPR 75.0% -> 66.5%, FPR 37.3% -> 25.2%, J 37.7% -> 41.2%, fluct among final errors 97.5% -> 88.8%
+  across the drop at epoch 50 (epoch 49 -> 51): TPR 58.0% -> 50.5%, FPR 17.1% -> 11.3%, J 40.9% -> 39.2%, fluct among final errors 91.4% -> 76.8%
+  across the drop at epoch 75 (epoch 74 -> 76): TPR 48.3% -> 42.7%, FPR 9.7% -> 6.6%, J 38.6% -> 36.1%, fluct among final errors 83.1% -> 65.5%
+
+cars (test, mean over seeds; final error 95.9%). TPR, FPR, J in %; one-epoch SPTD AURC x1000; fluct = % of points whose prediction changes within the epoch
+epoch                    1      2      3      5      8      10     15     20     24     25     26     30     49     50     51     74     75     76     99
+TPR                     5.6    6.1    7.4    5.5    6.2    5.5    5.4    4.9    5.0    5.1    4.8    4.8    4.4    4.5    4.0    4.8    3.7    3.0    5.1
+FPR                    88.1   87.9   88.6   87.2   86.3   86.3   85.4   80.3   79.0   77.8   77.6   79.9   65.5   60.0   61.0   43.7   42.1   38.3   20.1
+J                     -82.5  -81.9  -81.2  -81.7  -80.1  -80.8  -80.0  -75.4  -73.9  -72.8  -72.8  -75.1  -61.1  -55.5  -57.0  -38.9  -38.4  -35.3  -15.0
+one-epoch AURC        992.9  992.8  993.1  992.9  993.0  992.9  992.3  990.8  990.7  989.8  990.1  990.8  986.1  984.9  983.6  978.7  977.5  975.1  964.4
+fluct                   0.1    1.4    4.6    0.7    2.8    1.4    0.5    1.9    2.1    2.8    1.2    1.2    2.5    4.0    1.5    6.9    3.6    2.3    0.0
+fluct (final errors)    0.1    1.3    4.3    0.5    2.5    1.1    0.4    1.4    1.7    2.3    0.8    0.8    1.8    3.1    1.0    5.9    2.8    1.7    0.0
+  one-epoch AURC, mean over the last 15 epochs of each phase (x1000): phase 1: 992.0, phase 2: 987.4, phase 3: 979.6, phase 4: 970.4  (phase 2 / phase 1: 1.00)
+  best single epoch per seed: [99, 99, 99]
+  across the drop at epoch 25 (epoch 24 -> 26): TPR 5.0% -> 4.8%, FPR 79.0% -> 77.6%, J -73.9% -> -72.8%, fluct among final errors 1.7% -> 0.8%
+  across the drop at epoch 50 (epoch 49 -> 51): TPR 4.4% -> 4.0%, FPR 65.5% -> 61.0%, J -61.1% -> -57.0%, fluct among final errors 1.8% -> 1.0%
+  across the drop at epoch 75 (epoch 74 -> 76): TPR 4.8% -> 3.0%, FPR 43.7% -> 38.3%, J -38.9% -> -35.3%, fluct among final errors 5.9% -> 1.7%
+
+Onset of the useful region: first epoch where J reaches 90% of its first-phase maximum (test; per seed), and where J peaks
+  food         onset [18, 18, 19]  peak [24, 24, 23]  peak J [37.7, 38.4, 37.0]  J in epoch 0 [-0.5, 0.9, -0.2]
+  cars         onset [0, 0, 0]  peak [0, 21, 0]  peak J [-48.4, -78.4, -40.5]  J in epoch 0 [-48.4, -84.1, -40.5]
+
+Spearman correlation, across starts 0-60, between diverse selection's test AURC and the mean J of its picks (T-2 left out), per seed:
+  cars         k= 3: [-1.0, -1.0, -0.94]
+  cars         k= 5: [-1.0, -1.0, -0.96]
+  cars         k=10: [-0.99, -0.89, -0.99]
+  food         k= 3: [-0.19, -0.34, -0.46]
+  food         k= 5: [-0.15, -0.19, -0.45]
+  food         k=10: [-0.55, -0.72, -0.61]
+
+Diverse selection's test AURC (x1000) against its start epoch, k = 3, mean over seeds (figures/start_curve.png)
+start_epoch     0      2      5      8      10     15     20     22     24     25     26     30     40     49     50     51     55     60
+dataset                                                                                                                                  
+food         140.1  135.1  130.1  121.8  118.1  117.3  116.3  115.0  114.7  116.5  115.3  117.9  116.8  123.8  127.8  129.7  131.8  130.8
+cars         984.6  990.9  990.4  990.3  990.3  990.5  988.8  988.8  983.3  981.9  981.7  981.7  981.7  980.2  979.4  978.9  978.9  976.4
+
+====================================================================================================
+Q2 and Q4. Why rules R1-R5 start where they do: their quantities per learning-rate phase, and what the change rate is made of
+====================================================================================================
+
+Each rule's quantity on validation, mean over the last 5 epochs of each phase (mean over seeds; [min, max] over seeds for phase 1)
+
+food
+phase                     phase 1  phase 2  phase 3  phase 4
+R1 recent change m=2 (%)     53.1     32.6     23.2     16.8
+R2 change / peak (%)         82.7     50.5     35.8     25.9
+R4 agreement (%)             48.1     68.9     77.5     83.1
+R5 accuracy / final (%)      63.7     87.4     95.8     99.8
+  phase 1 range over seeds: R1 [52.7, 53.8], R2 [80.4, 84.2], R4 [47.8, 48.4], R5 [63.4, 64.1]
+
+cars
+phase                     phase 1  phase 2  phase 3  phase 4
+R1 recent change m=2 (%)      1.8      2.3      4.9      5.1
+R2 change / peak (%)          9.3     13.7     30.7     32.0
+R4 agreement (%)             92.9     93.6     94.3     95.5
+R5 accuracy / final (%)      25.8     40.5     67.9     98.1
+  phase 1 range over seeds: R1 [1.0, 2.7], R2 [6.0, 14.4], R4 [92.4, 93.4], R5 [13.5, 41.7]
+
+Does the phase-1 plateau tell whether a rule starts in phase 1? (R1, R2, R4, R5; every run and setting) 70 of 96 cases agree. The others:
+dataset  seed rule      setting  plateau_passes  start_epoch  starts_in_phase1  agree
+   cars    43   R2 <25% of peak            True          NaN             False  False
+   cars    43   R2 <50% of peak            True         99.0             False  False
+   food    42   R1     m=2, <5%           False          2.0              True  False
+   food    42   R1    m=2, <10%           False          2.0              True  False
+   food    42   R1    m=2, <15%           False          2.0              True  False
+   food    42   R1    m=2, <20%           False          2.0              True  False
+   food    42   R1     m=3, <5%           False          3.0              True  False
+   food    42   R1    m=3, <10%           False          3.0              True  False
+   food    42   R1    m=3, <15%           False          3.0              True  False
+   food    42   R1    m=3, <20%           False          3.0              True  False
+   food    43   R1     m=2, <5%           False          2.0              True  False
+   food    43   R1    m=2, <10%           False          2.0              True  False
+   food    43   R1    m=2, <15%           False          2.0              True  False
+   food    43   R1    m=2, <20%           False          2.0              True  False
+   food    43   R1     m=3, <5%           False          3.0              True  False
+   food    43   R1    m=3, <10%           False          3.0              True  False
+   food    43   R1    m=3, <15%           False          3.0              True  False
+   food    43   R1    m=3, <20%           False          3.0              True  False
+   food    44   R1     m=2, <5%           False          2.0              True  False
+   food    44   R1    m=2, <10%           False          2.0              True  False
+   food    44   R1    m=2, <15%           False          2.0              True  False
+   food    44   R1    m=2, <20%           False          2.0              True  False
+   food    44   R1     m=3, <5%           False          3.0              True  False
+   food    44   R1    m=3, <10%           False          3.0              True  False
+   food    44   R1    m=3, <15%           False          3.0              True  False
+   food    44   R1    m=3, <20%           False          3.0              True  False
+  settings that start in phase 1 in every seed: food 8 of 16, cars 11 of 16
+
+Share of the starts of R1-R5 within 3 epochs after a learning-rate drop (epochs 25-27, 50-52, 75-77):
+dataset  share  starts_after_drop  starts  chance
+   cars   0.00                  0      50    0.09
+   food   0.16                  8      51    0.09
+
+Start epochs per seed of R1-R5 (rules that never start are left out):
+dataset                food       cars
+lab                                   
+R1 m=2, <10%          2/2/2      2/2/2
+R1 m=2, <15%          2/2/2      2/2/2
+R1 m=2, <20%          2/2/2      2/2/2
+R1 m=2, <5%           2/2/2      2/2/2
+R1 m=3, <10%          3/3/3      3/3/3
+R1 m=3, <15%          3/3/3      3/3/3
+R1 m=3, <20%          3/3/3      3/3/3
+R1 m=3, <5%           3/3/3      3/3/3
+R2 <25% of peak    77/77/77  3/never/3
+R2 <50% of peak    33/28/28     3/99/3
+R3 knee            28/29/28     3/99/3
+R4 >=70%           42/47/44      0/0/0
+R4 >=80%           73/75/67      0/0/0
+R4 >=90%           99/99/99      0/0/0
+R5 >=90% of final  46/47/48   81/70/74
+R5 >=95% of final  53/50/55   81/78/86
+R5 >=98% of final  75/75/75   81/83/86
+
+The one-epoch change rate, decomposed, mean over epochs 20-24 (end of phase 1) and seeds, % of all points unless noted
+
+val
+dataset                                         food  cars
+change                                          52.9   1.8
+final errors (% of points)                      31.3  96.0
+change among final errors                       68.9   1.3
+change among correct                            45.6  13.7
+share of the change from final errors           40.8  69.6
+right->wrong                                    10.5   0.1
+wrong->right                                    11.4   0.2
+wrong->other wrong                              31.0   1.5
+share of the change that is wrong->other wrong  58.6  82.3
+
+test
+dataset                                         food  cars
+change                                          50.8   1.7
+final errors (% of points)                      25.9  95.9
+change among final errors                       69.8   1.2
+change among correct                            44.2  11.9
+share of the change from final errors           35.6  70.5
+right->wrong                                    11.0   0.1
+wrong->right                                    12.1   0.2
+wrong->other wrong                              27.7   1.4
+share of the change that is wrong->other wrong  54.6  80.8
+
+What R4 measures, split: disagreement with the final model (test, mean over seeds) falls between the epochs shown; points of it from the final model's correct predictions (FPR x share correct) and from its errors (TPR x share wrong)
+  food         epochs 1->10: 22.5 (20.7 correct, 1.8 errors: 8%); epochs 10->24: 28.5 (24.1 correct, 4.4 errors: 15%); epochs 24->26: 11.1 (8.9 correct, 2.2 errors: 20%)
+  cars         epochs 1->10: 0.2 (0.1 correct, 0.1 errors: 58%); epochs 10->24: 0.8 (0.3 correct, 0.5 errors: 61%); epochs 24->26: 0.3 (0.1 correct, 0.2 errors: 78%)
+
+====================================================================================================
+Q3. What diverse selection does that random picks from the same window don't (controls after each rule's start)
+====================================================================================================
+Rules that start in every seed of their dataset.
+
+Diverse against 'random in 25 epochs': rules where diverse is better in every seed, worse in every seed, number of rules, median relative gap (control - diverse) / diverse in %
+dataset       cars              food            
+k               3     5     10    3     5     10
+better        13.0  19.0  21.0  11.0  21.0  22.0
+worse          0.0   0.0   0.0  11.0   1.0   1.0
+rules         22.0  22.0  22.0  23.0  23.0  23.0
+median gap %   0.1   0.2   0.2   0.1   5.2   5.9
+
+Diverse against 'random to next drop': rules where diverse is better in every seed, worse in every seed, number of rules, median relative gap (control - diverse) / diverse in %
+dataset       cars              food            
+k               3     5     10    3     5     10
+better        15.0  21.0  21.0  12.0  22.0  22.0
+worse          0.0   0.0   0.0  11.0   1.0   1.0
+rules         22.0  22.0  22.0  23.0  23.0  23.0
+median gap %   0.1   0.2   0.2   1.3   6.4   7.0
+
+Diverse against 'evenly spaced to next drop': rules where diverse is better in every seed, worse in every seed, number of rules, median relative gap (control - diverse) / diverse in %
+dataset       cars              food            
+k               3     5     10    3     5     10
+better        14.0  16.0  20.0   9.0  21.0  20.0
+worse          0.0   0.0   0.0  11.0   1.0   1.0
+rules         22.0  22.0  22.0  23.0  23.0  23.0
+median gap %   0.1   0.2   0.2  -1.3   3.7   5.8
+
+The mean gap between the 25-epoch window control and diverse selection, split into three parts (% of the gap):
+            gap x1000  staying before the next drop  even spacing instead of random  the rest (diverse vs evenly spaced)
+dataset k                                                                                                               
+cars    3        1.39                         -22.0                             4.0                                118.0
+        5        1.75                          -9.0                            -1.0                                110.0
+        10       2.18                          -2.0                             2.0                                100.0
+food    3       -2.48                         -12.0                            -9.0                                121.0
+        5        3.61                           1.0                            60.0                                 39.0
+        10       3.00                         -17.0                            45.0                                 72.0
+
+Why diverse picks stay before the next drop: Hamming distance of each epoch's checkpoints to T-2 (validation, % of points, mean over seeds); diverse selection starts from T-2 and adds the farthest checkpoints
+epoch    epoch 10  epoch 20  epoch 24  epoch 26  epoch 30  epoch 49  epoch 51  epoch 74  epoch 76
+dataset                                                                                          
+cars          8.4       7.6       7.9       7.5       7.7       7.3       6.6       6.5       5.5
+food         64.4      43.9      40.9      31.6      30.0      24.7      19.5      18.0      14.8
+
+What the picks look like (mean over rules and seeds): share of picks in a later phase than the start (%), mean pick epoch, J of the picks (%), share of test points no pick flags (%), error rate among them (%)
+                                       crossed  mean_pick_epoch  picks_J  unflagged  unflagged_error
+dataset k  method                                                                                   
+cars    3  diverse                        57.8             49.2    -51.0       84.9             98.9
+           evenly spaced to next drop      0.0             27.8    -66.7       88.4             99.0
+           random in 25 epochs            15.7             28.5    -69.4       88.4             99.0
+           random to next drop             0.0             26.6    -70.7       88.3             99.0
+        5  diverse                        69.1             61.2    -40.6       82.0             99.0
+           evenly spaced to next drop      0.0             27.8    -68.3       87.9             99.1
+           random in 25 epochs            15.6             28.6    -69.4       87.8             99.1
+           random to next drop             0.0             26.5    -70.6       87.7             99.1
+        10 diverse                        79.5             73.1    -32.3       79.3             99.1
+           evenly spaced to next drop      0.0             27.8    -69.0       87.1             99.1
+           random in 25 epochs            15.4             28.6    -69.4       87.1             99.1
+           random to next drop             0.0             26.6    -70.6       87.1             99.1
+food    3  diverse                         4.5             32.8     28.9       33.5              9.3
+           evenly spaced to next drop      0.0             36.9     28.7       36.9              7.8
+           random in 25 epochs            23.2             36.9     33.1       44.8              8.8
+           random to next drop             0.0             33.9     32.1       41.5              8.4
+        5  diverse                        15.2             37.0     33.2       29.8              7.3
+           evenly spaced to next drop      0.0             36.9     30.3       31.6              6.0
+           random in 25 epochs            23.5             36.9     33.1       36.8              6.7
+           random to next drop             0.0             34.0     32.2       34.2              6.4
+        10 diverse                        13.1             39.0     35.4       26.2              6.1
+           evenly spaced to next drop      0.0             36.9     30.5       27.0              4.5
+           random in 25 epochs            23.4             36.9     33.1       30.3              5.0
+           random to next drop             0.0             34.0     32.3       28.1              4.8
+
+Rules for which diverse is worse than evenly spaced picks in every seed (mean start epoch in brackets), with the picks' J and mean pick epoch, diverse vs evenly spaced (mean over seeds):
+  food k=3 R0 0% (start 0): J 17.1% vs 19.5%, pick epoch 11.1 vs 12.5
+  food k=3 R0 5% (start 5): J 19.9% vs 22.8%, pick epoch 13.2 vs 15.0
+  food k=3 R1 m=2, <10% (start 2): J 18.0% vs 20.3%, pick epoch 11.4 vs 13.5
+  food k=3 R1 m=2, <15% (start 2): J 18.0% vs 20.3%, pick epoch 11.4 vs 13.5
+  food k=3 R1 m=2, <20% (start 2): J 18.0% vs 20.3%, pick epoch 11.4 vs 13.5
+  food k=3 R1 m=2, <5% (start 2): J 18.0% vs 20.3%, pick epoch 11.4 vs 13.5
+  food k=3 R1 m=3, <10% (start 3): J 18.5% vs 20.9%, pick epoch 12.4 vs 14.0
+  food k=3 R1 m=3, <15% (start 3): J 18.5% vs 20.9%, pick epoch 12.4 vs 14.0
+  food k=3 R1 m=3, <20% (start 3): J 18.5% vs 20.9%, pick epoch 12.4 vs 14.0
+  food k=3 R1 m=3, <5% (start 3): J 18.5% vs 20.9%, pick epoch 12.4 vs 14.0
+  food k=3 R4 >=90% (start 99): J nan% vs 0.0%, pick epoch nan vs 99.9
+  food k=5 R4 >=90% (start 99): J nan% vs 0.0%, pick epoch nan vs 99.9
+  food k=10 R4 >=90% (start 99): J nan% vs 0.0%, pick epoch nan vs 99.9
+
+====================================================================================================
+Q5. SPTD with all checkpoints against Softmax Response (exact AURC x1000; 95% paired bootstrap interval over test points)
+====================================================================================================
+dataset  seed  aurc_sptd_all  aurc_sr  diff    lo    hi  p_better  auroc_sptd_all  auroc_sr
+   cars    42         989.10   906.62 82.48 71.95 93.34     0.000           0.126     0.504
+   cars    43         993.98   928.49 65.49 55.95 75.73     0.000           0.092     0.477
+   cars    44         991.94   928.09 63.85 54.11 74.03     0.000           0.122     0.510
+   food    42          72.12    72.14 -0.02 -1.49  1.54     0.521           0.887     0.874
+   food    43          72.44    74.77 -2.33 -3.46 -1.11     1.000           0.886     0.868
+   food    44          69.95    74.01 -4.06 -5.31 -2.78     1.000           0.881     0.869
+
+Errors SR is confident about (SR uncertainty below the median point): share of SR's errors, and their mean uncertainty percentile under each score (1 = most uncertain). Points no checkpoint flags (SPTD score 0) and their error rate. Errors among the 10% of points each score trusts most, and the last epoch at which SPTD's ones changed prediction:
+dataset  seed  sr_confident_errors  their_percentile_sptd_all  their_percentile_sr  unflagged  unflagged_error  errors_in_trusted_tenth_sptd_all  errors_in_trusted_tenth_sr  their_last_change_epoch
+   cars    42                0.501                      0.397                0.258      0.711            0.993                               795                         659                    0.000
+   cars    43                0.503                      0.426                0.256      0.806            0.996                               801                         706                    0.000
+   cars    44                0.501                      0.411                0.256      0.692            0.995                               801                         700                    0.000
+   food    42                0.074                      0.482                0.398      0.000            1.000                                11                           3                   22.182
+   food    43                0.079                      0.465                0.400      0.000            0.000                                 9                           1                   24.636
+   food    44                0.079                      0.507                0.410      0.000              NaN                                 6                           1                   24.909
+
+Selective risk (%) at each coverage, mean over seeds
+dataset              cars   food
+risk_sptd_all_0.1   99.47   0.34
+risk_sr_0.1         85.61   0.07
+risk_sptd_all_0.25  99.47   0.94
+risk_sr_0.25        93.52   0.57
+risk_sptd_all_0.5   99.47   3.88
+risk_sr_0.5         96.04   3.99
+risk_sptd_all_0.75  99.34  12.13
+risk_sr_0.75        96.74  13.23
+risk_sptd_all_0.9   98.37  19.81
+risk_sr_0.9         96.54  20.52
+risk_sptd_all_0.95  97.47  22.75
+risk_sr_0.95        96.22  23.01
+risk_sptd_all_1     95.85  25.91
+risk_sr_1           95.74  25.79
+
+====================================================================================================
+S2. Does validation rank the starts as test does? (Spearman correlation across starts 0-60, per seed)
+====================================================================================================
+  cars         k= 3: rho [0.96, 0.79, 0.92]; best start on validation [0, 59, 25], on test [0, 59, 51]
+  cars         k= 5: rho [0.97, 0.79, 0.64]; best start on validation [50, 50, 25], on test [50, 59, 43]
+  cars         k=10: rho [0.95, 0.79, 0.82]; best start on validation [50, 50, 33], on test [50, 59, 51]
+  food         k= 3: rho [0.88, 0.9, 0.89]; best start on validation [19, 24, 38], on test [19, 24, 18]
+  food         k= 5: rho [0.86, 0.8, 0.91]; best start on validation [12, 35, 29], on test [21, 25, 26]
+  food         k=10: rho [0.87, 0.86, 0.91]; best start on validation [26, 25, 26], on test [42, 30, 26]
+
+====================================================================================================
+Task 4.8. Each rule against R0 10% (diverse selection, test AURC): sign in every seed vs 95% bootstrap interval in every seed
+====================================================================================================
+'+' = rule better than R0 10%, '-' = worse. 'sign' counts rules lower (higher) in every seed, Phase 4's criterion;
+'interval' counts rules whose interval excludes 0 in every seed, so the difference exceeds test-sampling noise in every seed.
+Rules that start in every seed of their dataset.
+dataset    cars       food       
+k            3  5  10   3  5   10
++ sign        3  3  3    1  2   4
++ interval    3  3  3    0  0   0
+- sign        0  0  0   16  8  11
+- interval    0  0  0   16  5   5
+
+Every rule against R0 10%, by k: '++' ('--') better (worse) beyond noise in every seed, '+' ('-') in every seed by sign only, '=' mixed; with each seed's start epoch (decimal)
+
+food
+k                       start epoch   3   5  10
+rule setting                                   
+R0   0%                 0.0/0.0/0.0  --   -   =
+R1   m=2, <20%          2.1/2.1/2.0  --   =   =
+     m=2, <15%          2.1/2.1/2.0  --   =   =
+     m=2, <10%          2.1/2.1/2.0  --   =   =
+     m=2, <5%           2.1/2.1/2.0  --   =   =
+     m=3, <20%          3.1/3.1/3.0  --   =   -
+     m=3, <15%          3.1/3.1/3.0  --   =   -
+     m=3, <10%          3.1/3.1/3.0  --   =   -
+     m=3, <5%           3.1/3.1/3.0  --   =   -
+R0   5%                 5.0/5.0/5.0  --   =   =
+     20%             20.0/20.0/20.0   =   =   -
+R6   first LR drop   25.0/25.0/25.0   +   =   +
+R3   knee            28.8/29.4/28.6   =   +   +
+R0   30%             30.0/30.0/30.0   =   +   +
+R2   <50% of peak    33.3/28.4/28.5   =   =   +
+R4   >=70%           42.8/47.5/44.6   =   -   =
+R5   >=90% of final  46.5/47.5/48.8  --   -   -
+     >=95% of final  53.2/50.8/55.1  --  --  --
+R4   >=80%           73.2/75.1/67.6  --  --  --
+R5   >=98% of final  75.1/75.1/75.1  --  --  --
+R2   <25% of peak    77.9/77.7/77.5  --  --  --
+R4   >=90%           99.9/99.9/99.9  --  --  --
+
+cars
+k                       start epoch   3   5  10
+rule setting                                   
+R0   0%                 0.0/0.0/0.0   =   =   =
+R4   >=70%              0.5/0.0/0.5   =   =   =
+     >=80%              0.5/0.0/0.5   =   =   =
+     >=90%              0.5/0.0/0.5   =   =   =
+R1   m=2, <5%           2.5/2.0/2.5   =   =   =
+     m=2, <10%          2.5/2.0/2.5   =   =   =
+     m=2, <15%          2.5/2.0/2.5   =   =   =
+     m=2, <20%          2.5/2.0/2.5   =   =   =
+     m=3, <5%           3.5/3.0/3.5   =   =   =
+     m=3, <20%          3.5/3.0/3.5   =   =   =
+R3   knee              3.5/99.0/3.5   =   =   =
+R1   m=3, <15%          3.5/3.0/3.5   =   =   =
+R2   <50% of peak      3.5/99.5/3.5   =   =   =
+R1   m=3, <10%          3.5/3.0/3.5   =   =   =
+R0   5%                 5.0/5.0/5.0   =   =   =
+     20%             20.0/20.0/20.0   =   =   =
+R6   first LR drop   25.0/25.0/25.0   =   =   =
+R0   30%             30.0/30.0/30.0   =   =   =
+R5   >=95% of final  81.0/78.0/86.0  ++  ++  ++
+     >=90% of final  81.0/70.0/74.0  ++  ++  ++
+     >=98% of final  81.0/83.0/86.0  ++  ++  ++
+
+Rules better than R0 10% in every seed, with their per-seed differences x1000 and intervals:
+  cars      k= 3 R5 >=90% of final   -25.58 [-28.99, -22.29], -11.35 [-13.86, -9.23], -18.72 [-21.80, -15.88]
+  cars      k= 3 R5 >=95% of final   -25.58 [-28.99, -22.29], -16.47 [-19.52, -13.82], -19.26 [-22.25, -16.44]
+  cars      k= 3 R5 >=98% of final   -25.58 [-28.99, -22.29], -16.47 [-19.52, -13.82], -19.26 [-22.25, -16.44]
+  cars      k= 5 R5 >=90% of final   -21.94 [-25.18, -18.93], -8.34 [-10.43, -6.57], -15.28 [-17.91, -12.74]
+  cars      k= 5 R5 >=95% of final   -21.94 [-25.18, -18.93], -14.14 [-16.90, -11.84], -15.29 [-17.94, -12.61]
+  cars      k= 5 R5 >=98% of final   -21.94 [-25.18, -18.93], -14.14 [-16.90, -11.84], -15.29 [-17.94, -12.61]
+  cars      k=10 R5 >=90% of final   -18.62 [-21.59, -15.82], -5.07 [-6.84, -3.59], -11.69 [-14.08, -9.46]
+  cars      k=10 R5 >=95% of final   -18.62 [-21.59, -15.82], -9.68 [-12.06, -7.64], -12.94 [-15.36, -10.64]
+  cars      k=10 R5 >=98% of final   -18.62 [-21.59, -15.82], -10.38 [-12.72, -8.34], -12.94 [-15.36, -10.64]
+  food      k= 3 R6 first LR drop    -0.33 [-2.55, 1.94], -1.19 [-3.43, 1.05], -3.25 [-5.77, -0.71]
+  food      k= 5 R0 30%              -0.18 [-2.61, 2.23], -4.26 [-6.76, -2.06], -2.77 [-5.24, -0.26]
+  food      k= 5 R3 knee             -0.18 [-2.61, 2.23], -4.26 [-6.76, -2.06], -2.77 [-5.24, -0.26]
+  food      k=10 R0 30%              -0.07 [-1.72, 1.58], -3.06 [-5.00, -1.29], -3.48 [-5.43, -1.64]
+  food      k=10 R2 <50% of peak     -0.24 [-2.13, 1.35], -1.55 [-3.31, 0.33], -3.24 [-5.19, -1.32]
+  food      k=10 R3 knee             -0.07 [-1.72, 1.58], -2.65 [-4.57, -0.81], -3.24 [-5.19, -1.32]
+  food      k=10 R6 first LR drop    -0.17 [-1.83, 1.28], -2.44 [-4.29, -0.85], -4.36 [-6.23, -2.57]

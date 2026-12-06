@@ -183,6 +183,13 @@ def find_runs(results_dir, include_legacy=False):
 
 # --------------------------------------------------------------------------- compact files (task 8.3)
 NPZ_FORMAT = 1
+
+
+def public_config(config):
+    """A run's settings without the paths of the machine that trained it, which name its user: each path
+    setting (a key ending in _path) keeps only its last folder. No analysis reads them."""
+    return {k: (Path(v).name + "/" if k.endswith("_path") and isinstance(v, str) and v.startswith("/") else v)
+            for k, v in config.items()}
 ARRAYS = ("preds_val", "preds_te", "true_val", "true_te", "softmax_te")
 
 
@@ -191,7 +198,7 @@ def save_npz(run, path):
 
     Class indices are stored in the smallest unsigned type that holds them (uint8 for every dataset
     here, which all have fewer than 256 classes), and load_npz casts them back to their original
-    type: nothing is lost. The softmax outputs keep their type.
+    type: nothing is lost. The softmax outputs keep their type. The settings lose their paths (public_config).
     """
     arrays, dtypes = {}, {}
     for name in ARRAYS:
@@ -205,7 +212,7 @@ def save_npz(run, path):
             a = a.astype(np.min_scalar_type(int(a.max()) if a.size else 0))
         arrays[name] = a
     meta = {"format": NPZ_FORMAT, "dataset": run.dataset, "seed": run.seed, "epochs": run.epochs,
-            "schedule_interval": run.schedule_interval, "config": run.config,
+            "schedule_interval": run.schedule_interval, "config": public_config(run.config),
             "source": Path(run.path).name, "dtypes": dtypes}
     np.savez_compressed(path, meta=np.array(json.dumps(meta)), **arrays)
 
@@ -228,8 +235,11 @@ def load_npz(path):
 
 
 def run_differences(a, b):
-    """What differs between two runs: settings, or arrays not identical bit for bit (empty if none)."""
-    diffs = [f for f in ("dataset", "seed", "epochs", "schedule_interval", "config") if getattr(a, f) != getattr(b, f)]
+    """What differs between two runs: settings (paths aside, see public_config), or arrays not identical
+    bit for bit (empty if none)."""
+    diffs = [f for f in ("dataset", "seed", "epochs", "schedule_interval") if getattr(a, f) != getattr(b, f)]
+    if public_config(a.config) != public_config(b.config):
+        diffs.append("config")
     for name in ARRAYS:
         x, y = getattr(a, name), getattr(b, name)
         if x is None or y is None:

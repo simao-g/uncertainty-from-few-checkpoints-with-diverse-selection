@@ -1,0 +1,240 @@
+Task 5.3: numbers for docs/report/results_vs_expectations_cars_food.md (expectations N1, N5 and N6 in docs/report/expectations_cars_food.md, committed in 5c8db01 before the runs were trained)
+
+== Where each rule starts (epoch, per seed) ==
+dataset           cars        food      
+seed                42  43 44   42 43 44
+lab                                     
+R0 0%                0   0  0    0  0  0
+R0 5%                5   5  5    5  5  5
+R0 10%              10  10 10   10 10 10
+R0 20%              20  20 20   20 20 20
+R0 30%              30  30 30   30 30 30
+R1 m=2, <5%          2   2  2    2  2  2
+R1 m=2, <10%         2   2  2    2  2  2
+R1 m=2, <15%         2   2  2    2  2  2
+R1 m=2, <20%         2   2  2    2  2  2
+R1 m=3, <5%          3   3  3    3  3  3
+R1 m=3, <10%         3   3  3    3  3  3
+R1 m=3, <15%         3   3  3    3  3  3
+R1 m=3, <20%         3   3  3    3  3  3
+R2 <25% of peak      3 NaN  3   77 77 77
+R2 <50% of peak      3  99  3   33 28 28
+R3 knee              3  99  3   28 29 28
+R4 >=70%             0   0  0   42 47 44
+R4 >=80%             0   0  0   73 75 67
+R4 >=90%             0   0  0   99 99 99
+R5 >=90% of final   81  70 74   46 47 48
+R5 >=95% of final   81  78 86   53 50 55
+R5 >=98% of final   81  83 86   75 75 75
+R6 first LR drop    25  25 25   25 25 25
+
+Spread across seeds (max - min epoch), largest per dataset:
+  food: R4 >=80% 8, R2 <50% of peak 5, R4 >=70% 5, R5 >=95% of final 5
+  cars: R2 <50% of peak 96, R3 knee 96, R5 >=90% of final 11, R5 >=95% of final 8
+
+== Test AURC (x1000) against the starting epoch, mean over seeds ==
+food
+start_epoch     0      1      2      3      5      8      10     12     15     20     24     25     26     30     40     49     50     51     60
+k                                                                                                                                               
+3            140.1  137.9  135.1  133.6  130.1  121.8  118.1  117.8  117.3  116.3  114.7  116.5  115.3  117.9  116.8  123.8  127.8  129.7  130.8
+5            107.3  106.8  106.2  105.9  105.1  104.3  102.5  100.9  102.0  103.5  102.7  101.8   99.5  100.1  103.1  107.8  109.1  111.1  110.8
+10            95.6   94.8   93.8   94.7   93.7   93.9   93.3   94.4   94.3   93.9   92.0   91.0   90.6   91.1   91.2   94.7   95.3   96.4   96.1
+  k=3: best start epoch 24 (per seed [19, 24, 18]); best-worst gap over starts 0-30: 25.4
+  k=5: best start epoch 26 (per seed [21, 25, 26]); best-worst gap over starts 0-30: 7.9
+  k=10: best start epoch 26 (per seed [42, 30, 26]); best-worst gap over starts 0-30: 5.3
+cars
+start_epoch     0      1      2      3      5      8      10     12     15     20     24     25     26     30     40     49     50     51     60
+k                                                                                                                                               
+3            984.6  990.9  990.9  990.9  990.4  990.3  990.3  990.3  990.5  988.8  983.3  981.9  981.7  981.7  981.7  980.2  979.4  978.9  976.4
+5            990.3  990.1  990.1  990.1  989.8  989.7  989.6  989.6  989.8  989.0  989.0  986.5  986.5  984.2  984.2  983.8  981.3  980.6  979.7
+10           989.6  989.6  989.6  989.6  989.4  989.3  989.2  989.2  989.4  988.7  988.5  988.0  987.4  985.3  984.8  984.3  981.8  980.8  980.0
+  k=3: best start epoch 59 (per seed [0, 59, 51]); best-worst gap over starts 0-30: 9.2
+  k=5: best start epoch 59 (per seed [50, 59, 43]); best-worst gap over starts 0-30: 6.0
+  k=10: best start epoch 59 (per seed [50, 59, 51]); best-worst gap over starts 0-30: 4.3
+
+== Diverse selection per rule: mean test AURC (x1000), and verdict against R0 10% ==
+food
+rule                         k=3         k=5        k=10
+R0 0%                   140.1  -    107.3  -     95.6  =
+R0 5%                   130.1  -    105.1  =     93.7  =
+R0 10%                  118.1  =    102.5  =     93.3  =
+R0 20%                  116.3  =    103.5  =     93.9  -
+R0 30%                  117.9  =    100.1  +     91.1  +
+R1 m=2, <5%             135.1  -    106.2  =     93.8  =
+R1 m=2, <10%            135.1  -    106.2  =     93.8  =
+R1 m=2, <15%            135.1  -    106.2  =     93.8  =
+R1 m=2, <20%            135.1  -    106.2  =     93.8  =
+R1 m=3, <5%             133.6  -    105.9  =     94.7  -
+R1 m=3, <10%            133.6  -    105.9  =     94.7  -
+R1 m=3, <15%            133.6  -    105.9  =     94.7  -
+R1 m=3, <20%            133.6  -    105.9  =     94.7  -
+R2 <25% of peak         142.7  -    125.1  -    108.5  -
+R2 <50% of peak         117.3  =    100.6  =     91.6  +
+R3 knee                 117.9  =    100.1  +     91.3  +
+R4 >=70%                120.2  =    104.5  -     92.7  =
+R4 >=80%                135.9  -    118.6  -    103.3  -
+R4 >=90%                259.1  -    259.1  -    259.1  -
+R5 >=90% of final       122.8  -    106.2  -     93.8  -
+R5 >=95% of final       129.7  -    111.1  -     96.5  -
+R5 >=98% of final       143.3  -    125.3  -    108.8  -
+R6 first LR drop        116.5  +    101.8  =     91.0  +
+cars
+rule                         k=3         k=5        k=10
+R0 0%                   984.6  =    990.3  =    989.6  =
+R0 5%                   990.4  =    989.8  =    989.4  =
+R0 10%                  990.3  =    989.6  =    989.2  =
+R0 20%                  988.8  =    989.0  =    988.7  =
+R0 30%                  981.7  =    984.2  =    985.3  =
+R1 m=2, <5%             990.9  =    990.1  =    989.6  =
+R1 m=2, <10%            990.9  =    990.1  =    989.6  =
+R1 m=2, <15%            990.9  =    990.1  =    989.6  =
+R1 m=2, <20%            990.9  =    990.1  =    989.6  =
+R1 m=3, <5%             990.4  =    989.8  =    989.4  =
+R1 m=3, <10%            990.4  =    989.8  =    989.4  =
+R1 m=3, <15%            990.4  =    989.8  =    989.4  =
+R1 m=3, <20%            990.4  =    989.8  =    989.4  =
+R2 <25% of peak          2 seeds     2 seeds     2 seeds
+R2 <50% of peak         981.1  =    980.6  =    980.2  =
+R3 knee                 983.6  =    983.0  =    982.7  =
+R4 >=70%                990.9  =    990.1  =    989.6  =
+R4 >=80%                990.9  =    990.1  =    989.6  =
+R4 >=90%                990.9  =    990.1  =    989.6  =
+R5 >=90% of final       971.8  +    974.5  +    977.4  +
+R5 >=95% of final       969.9  +    972.5  +    975.5  +
+R5 >=98% of final       969.9  +    972.5  +    975.3  +
+R6 first LR drop        981.9  =    986.5  =    988.0  =
+
+Mean rank over datasets and k (lower is better), top 8:
+lab
+R2 <50% of peak      3.7
+R0 30%               4.2
+R3 knee              4.3
+R6 first LR drop     4.5
+R5 >=90% of final    7.0
+R0 20%               7.8
+R0 10%               8.0
+R5 >=95% of final    8.7
+
+== H3: where diverse selection picks, and diverse against controls after the same start ==
+food      k= 3: T-2 picked 100%, other picks within 25 epochs 100%; of 23 rules, diverse better in all seeds than: window 11, random after start 12, uniform after start 19; worse than window: ['R0 0%', 'R0 5%', 'R1 m=2, <10%', 'R1 m=2, <15%', 'R1 m=2, <20%', 'R1 m=2, <5%', 'R1 m=3, <10%', 'R1 m=3, <15%', 'R1 m=3, <20%', 'R1 m=3, <5%', 'R4 >=90%']
+food      k= 5: T-2 picked 100%, other picks within 25 epochs 50%; of 23 rules, diverse better in all seeds than: window 21, random after start 21, uniform after start 19; worse than window: ['R4 >=90%']
+food      k=10: T-2 picked 100%, other picks within 25 epochs 47%; of 23 rules, diverse better in all seeds than: window 22, random after start 10, uniform after start 9; worse than window: ['R4 >=90%']
+cars      k= 3: T-2 picked 100%, other picks within 25 epochs 27%; of 22 rules, diverse better in all seeds than: window 12, random after start 2, uniform after start 11; worse than window: []
+cars      k= 5: T-2 picked 100%, other picks within 25 epochs 13%; of 22 rules, diverse better in all seeds than: window 19, random after start 1, uniform after start 13; worse than window: []
+cars      k=10: T-2 picked 100%, other picks within 25 epochs 13%; of 22 rules, diverse better in all seeds than: window 21, random after start 19, uniform after start 17; worse than window: []
+
+== Reference rows (x1000, per seed) ==
+food      SR [72.1, 74.8, 74.0]  all checkpoints [72.1, 72.4, 70.0] (all - SR [-0.02, -2.33, -4.06])  best diverse k=10 91.0 (ratio to SR 1.24)  k=3: diverse R0 10% [117.8, 117.7, 118.8] vs uniform [142.8, 150.3, 147.5]
+cars      SR [906.6, 928.5, 928.1]  all checkpoints [989.1, 994.0, 991.9] (all - SR [82.48, 65.49, 63.85])  best diverse k=10 975.3 (ratio to SR 1.06)  k=3: diverse R0 10% [988.3, 992.3, 990.4] vs uniform [975.8, 989.3, 982.5]
+
+S2: setting chosen on validation, excess test AURC over the rule's best setting:
+  cars: within 10% in 100% of 15 cases, median 0.0%, max 0.1%
+  food: within 10% in 100% of 15 cases, median 0.0%, max 0.9%
+
+== Accuracy and training curves: the last checkpoint, and the first epoch at which each validation curve settles ==
+food
+                                   42     43     44
+test accuracy %                 73.87  73.81  74.61
+validation accuracy %           69.11  68.08  68.99
+validation - test               -4.76  -5.73  -5.62
+agreement >= 90% from epoch     99.90  99.90  99.90
+1-epoch change < 5% from epoch   1.10   1.10   1.10
+cars
+                                  42    43    44
+test accuracy %                 4.99  3.57  3.88
+validation accuracy %           4.54  3.80  3.68
+validation - test              -0.45  0.23 -0.20
+agreement >= 90% from epoch     0.50  0.00  0.50
+1-epoch change < 5% from epoch  1.50  1.00  1.50
+
+== N5, N6: where R4 >=70% and R5 >=90% of final start (epoch, per seed) ==
+food  R4 >=70%           42.82 / 47.45 / 44.64;  epoch 25 or later in every seed: True;  epoch 50 or later in every seed: False
+food  R5 >=90% of final  46.55 / 47.45 / 48.82;  epoch 25 or later in every seed: True;  epoch 50 or later in every seed: False
+cars  R4 >=70%           0.50 / 0.00 / 0.50;  epoch 25 or later in every seed: False;  epoch 50 or later in every seed: False
+cars  R5 >=90% of final  81.00 / 70.00 / 74.00;  epoch 25 or later in every seed: True;  epoch 50 or later in every seed: True
+
+== N6: diverse selection after each rule, % above the lowest point of the AURC-vs-start curve (whole-epoch starts 0-60, means over seeds; Table 17's distances) ==
+food  R5 >=90% of final  k=3: 7.0% (within 25%);  k=5: 6.8% (within 25%);  k=10: 3.5% (within 25%)
+food  R4 >=70%           k=3: 4.8% (within 25%);  k=5: 5.1% (within 25%);  k=10: 2.3% (within 25%)
+cars  R5 >=90% of final  k=3: -0.5% (within 25%);  k=5: -0.5% (within 25%);  k=10: -0.3% (within 25%)
+cars  R4 >=70%           k=3: 1.5% (within 25%);  k=5: 1.1% (within 25%);  k=10: 1.0% (within 25%)
+
+== Exploratory, not an expectation: diverse selection after each rule, % above the lowest point of the AURC-vs-start curve, every dataset in the output (mean over seeds). 'worst' is the largest over the datasets where the rule starts in every seed ('datasets') ==
+k=3
+dataset            cifar10  cifar100  svhn  fashionmnist  gtsrb   food  cars  worst  datasets
+lab                                                                                          
+R5 >=90% of final      1.7       3.1   8.1          -0.9  -12.5    7.0  -0.5    8.1         7
+R4 >=70%               6.1      14.7   6.6          -3.2  -21.9    4.8   1.5   14.7         7
+R5 >=95% of final      2.7      14.7   5.2           2.8  -11.7   13.0  -0.7   14.7         7
+R4 >=80%               2.6      23.5   9.6          -2.1  -16.1   18.4   1.5   23.5         7
+R5 >=98% of final     22.9      22.1  11.5           3.1   -2.7   24.9  -0.7   24.9         7
+R1 m=2, <20%           0.1      34.0   5.8           0.0   14.7   17.8   1.5   34.0         7
+R1 m=2, <15%           5.3      41.4   1.8           2.2   21.9   17.8   1.5   41.4         7
+R1 m=2, <10%          24.2      50.2   5.0           1.1   21.9   17.8   1.5   50.2         7
+R1 m=3, <10%          24.2      50.3  13.1           5.3   50.4   16.5   1.4   50.4         7
+R1 m=3, <15%           5.9      41.8   7.3           5.6   50.4   16.5   1.4   50.4         7
+R1 m=3, <20%          -0.3      39.6   7.3           5.6   50.4   16.5   1.4   50.4         7
+R2 <50% of peak        5.9      15.9   7.3           5.6   50.4    2.2   0.5   50.4         7
+R0 0%                 50.2      18.5  71.6          19.1   16.5   22.1   0.8   71.6         7
+R3 knee                3.8      20.1  10.5           5.4   76.8    2.8   0.7   76.8         7
+R0 5%                  5.5       1.6   8.2           6.2   79.3   13.4   1.4   79.3         7
+R0 10%                 2.0       0.9  12.1           9.3   90.5    2.9   1.4   90.5         7
+R0 20%                 4.5       3.3  23.3          17.4   95.3    1.4   1.3   95.3         7
+R6 first LR drop      18.3      11.9  34.2          44.2   97.3    1.5   0.6   97.3         7
+R0 30%                21.9      20.5  36.4          62.4   99.2    2.8   0.5   99.2         7
+R4 >=90%              14.0      52.4   8.9           1.2  -12.5  125.8   1.5  125.8         7
+R2 <25% of peak        3.7      41.8  13.1           5.3   50.4   24.4   NaN   50.4         6
+R1 m=2, <5%           46.8       NaN  11.9          53.6   23.4   17.8   1.5   53.6         6
+R1 m=3, <5%           48.9       NaN  14.3          54.1   51.7   16.5   1.4   54.1         6
+k=5
+dataset            cifar10  cifar100  svhn  fashionmnist  gtsrb   food  cars  worst  datasets
+lab                                                                                          
+R5 >=90% of final      5.1       2.2  14.3           5.1   -3.1    6.8  -0.5   14.3         7
+R4 >=70%              13.8      16.9  14.0           0.2  -18.0    5.1   1.1   16.9         7
+R5 >=95% of final     -0.0      16.9   6.3           1.4   -3.2   11.7  -0.7   16.9         7
+R4 >=80%               6.3      24.7  17.3           5.7  -11.2   19.2   1.1   24.7         7
+R5 >=98% of final     22.3      23.6  12.0           1.2    1.1   26.0  -0.7   26.0         7
+R1 m=2, <20%           2.8      40.2   7.2           0.0   39.5    6.8   1.1   40.2         7
+R1 m=2, <15%           5.3      50.6   4.1           1.9   47.0    6.8   1.1   50.6         7
+R0 0%                 42.3       6.4  51.7          10.0    0.0    7.9   1.1   51.7         7
+R1 m=2, <10%          22.9      63.5  10.3           0.4   48.8    6.8   1.1   63.5         7
+R1 m=3, <15%           2.8      50.7   8.4           1.7   94.6    6.5   1.0   94.6         7
+R1 m=3, <20%           2.7      49.0   9.8           1.7   94.6    6.5   1.0   94.6         7
+R2 <50% of peak        9.1      18.9   9.8           1.7   94.6    1.1   0.1   94.6         7
+R1 m=3, <10%          22.9      65.0  12.5           2.1   95.3    6.5   1.0   95.3         7
+R3 knee                5.1      21.6  12.4           4.3  155.2    0.6   0.3  155.2         7
+R4 >=90%              14.2      68.2   6.4           3.5   -3.1  160.5   1.1  160.5         7
+R0 5%                  6.7       0.2  10.6           2.8  162.1    5.7   1.0  162.1         7
+R0 10%                 3.5       0.6  11.8          13.5  182.4    3.0   1.0  182.4         7
+R0 20%                 0.0       3.4  20.0          15.8  191.7    4.0   0.9  191.7         7
+R6 first LR drop      19.4      14.1  36.2          68.2  195.0    2.4   0.7  195.0         7
+R0 30%                22.6      22.0  41.1          99.0  195.1    0.6   0.5  195.1         7
+R1 m=2, <5%           61.6       NaN  10.9          83.9   50.7    6.8   1.1   83.9         6
+R2 <25% of peak        5.5      50.7  12.5           2.1   95.3   25.8   NaN   95.3         6
+R1 m=3, <5%           62.1       NaN  14.2          86.1   98.3    6.5   1.0   98.3         6
+k=10
+dataset            cifar10  cifar100  svhn  fashionmnist  gtsrb   food  cars  worst  datasets
+lab                                                                                          
+R5 >=90% of final      8.6       1.7   3.4           7.1    7.1    3.5  -0.3    8.6         7
+R5 >=95% of final      1.9      16.2   0.2           2.0   11.6    6.5  -0.5   16.2         7
+R4 >=80%              12.5      22.0   5.5           5.9    1.2   14.0   1.0   22.0         7
+R4 >=70%              23.7      16.2   4.5           3.4   -3.8    2.3   1.0   23.7         7
+R5 >=98% of final     24.1      20.8   0.3           2.7   28.7   20.0  -0.5   28.7         7
+R0 0%                 45.1       3.5  15.0           8.1    0.0    5.4   1.0   45.1         7
+R1 m=2, <20%           9.8      42.7   0.3           0.0  122.1    3.5   1.0  122.1         7
+R1 m=2, <15%           6.1      54.6   2.5           0.3  128.8    3.5   1.0  128.8         7
+R1 m=2, <10%          24.9      74.0   1.9           0.4  133.1    3.5   1.0  133.1         7
+R4 >=90%              17.7      79.2   1.3           2.1    7.1  185.8   1.0  185.8         7
+R1 m=3, <15%           4.2      55.3   2.6           4.6  231.3    4.5   1.0  231.3         7
+R1 m=3, <20%           9.4      53.5   1.8           4.6  231.3    4.5   1.0  231.3         7
+R2 <50% of peak       14.3      17.8   2.2           4.6  231.3    1.1   0.0  231.3         7
+R1 m=3, <10%          24.9      75.5   2.5           4.5  234.1    4.5   1.0  234.1         7
+R3 knee                4.7      18.9   4.7           4.5  359.9    0.8   0.3  359.9         7
+R0 5%                 15.8       0.4   0.0           5.0  369.8    3.4   1.0  369.8         7
+R0 10%                 5.9       0.6   1.8          12.6  408.4    2.9   0.9  408.4         7
+R0 20%                 0.3       1.7  12.9          19.1  427.8    3.6   0.9  427.8         7
+R0 30%                25.7      19.3  29.0         143.4  437.6    0.5   0.5  437.6         7
+R6 first LR drop      22.4      14.3  27.8         103.4  440.2    0.4   0.8  440.2         7
+R1 m=2, <5%           72.9       NaN   3.5         124.7  139.6    3.5   1.0  139.6         6
+R2 <25% of peak        3.9      55.3   2.3           5.7  234.1   19.7   NaN  234.1         6
+R1 m=3, <5%           73.6       NaN   0.9         129.1  239.0    4.5   1.0  239.0         6

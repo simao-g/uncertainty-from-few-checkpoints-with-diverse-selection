@@ -16,8 +16,9 @@ Writes to <out>/figures/:
     budget_curve.png         test AURC with k checkpoints over that of all checkpoints, against k (Phase 7;
                              needs budget_sweep.csv from budget_sweep.py, and is skipped without it)
 
-Each figure function takes the output folder and returns the figure, so notebooks/results.ipynb
-draws the same figures inline. With more than 3 datasets, the per-dataset panels wrap after 3.
+Each figure function takes the output folder and returns the figure, so the report's notebook (built by
+build_notebook.py) draws the same figures inline. With more than 3 datasets, the per-dataset panels wrap after 3.
+Stanford Cars is left out of every figure (LEFT_OUT): its runs didn't train.
 
 Colours: datasets take the reference palette's categorical slots in a fixed order (the colour
 follows the dataset in every figure); verdicts use its blue/red diverging pair with a gray middle.
@@ -49,8 +50,13 @@ plt.rcParams.update({
 })
 
 
+# Stanford Cars' runs didn't train (3.6-5.0% test accuracy; report section 8.10), so its panels would say nothing
+# about checkpoint selection: the figures leave it out.
+LEFT_OUT = ("cars",)
+
+
 def datasets(df):
-    return [d for d in SLOTS if d in set(df["dataset"])]
+    return [d for d in SLOTS if d in set(df["dataset"]) and d not in LEFT_OUT]
 
 
 def panels(n, width, height, **kw):
@@ -72,6 +78,9 @@ def mark_drops(ax, label=True):
             if label:
                 ax.annotate("LR halved" if i == 0 else "", (d, 1), xycoords=("data", "axes fraction"),
                             xytext=(3, -2), textcoords="offset points", va="top", fontsize=7.5, color=INK2)
+
+
+LABEL_AT = {("food", "R0 10%"): (2, 8)}  # above the point: below it, the label would run into R0 20%'s point
 
 
 def start_curve(out, k=3):
@@ -97,10 +106,12 @@ def start_curve(out, k=3):
             if lab == "R0 10%":
                 verdict = "tie"
             epoch = st[(st["dataset"] == d) & (st["lab"] == lab)]["start_epoch"].mean()
+            if epoch > 80:
+                continue  # off the x-axis (Food-101's R4 >=90% starts at the last checkpoint)
             ax.plot(epoch, g.mean() * 1000, "o", markersize=6, color=VERDICT[verdict][0], markeredgecolor=SURFACE,
                     markeredgewidth=1.2, zorder=3)
             if lab in ("R0 10%", "R6 first LR drop"):
-                ax.annotate(lab.replace(" first LR drop", ""), (epoch, g.mean() * 1000), xytext=(4, -10),
+                ax.annotate(lab.replace(" first LR drop", ""), (epoch, g.mean() * 1000), xytext=LABEL_AT.get((d, lab), (4, -10)),
                             textcoords="offset points", fontsize=7.5, color=INK2)
         ax.set_xlim(0, 80)
         mark_drops(ax)
@@ -188,7 +199,7 @@ def rule_quantity(out, m=2):
     mark_drops(ax)
     ax.set_xlabel("epoch")
     ax.set_ylabel(f"mean one-epoch change rate,\nlast {m} epochs (validation)")
-    ax.legend(loc="upper right", bbox_to_anchor=(0.97, 0.93), fontsize=8)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=6, fontsize=8, frameon=False)  # below: no room inside
     ax.set_title("What R1 measures: it steps down at the drops; on GTSRB it is near 0 by epoch 5", loc="left", pad=16)
     ax.annotate(f"mean of 3 seeds; dots: where R1 (m = {m}) starts, for every threshold and seed", (0, 1),
                 xycoords="axes fraction", xytext=(0, 4), textcoords="offset points", fontsize=7.5, color=INK2)

@@ -114,6 +114,8 @@ def diversity_controls(r, s):
             x = dv[(dv["dataset"] == d) & (dv["k"] == k)]
             anchor, window = [], []
             for _, row in x.iterrows():
+                if not isinstance(row["checkpoints"], str):  # the rule fired at the last checkpoint: no picks (task 5.3)
+                    continue
                 idx = [int(i) for i in row["checkpoints"].split()]
                 anchor.append(last in idx)
                 window.append(all(i < row["start"] + 25 * per_epoch for i in idx if i != last))

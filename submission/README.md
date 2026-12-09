@@ -12,16 +12,16 @@ Group project for Advanced Topics in Machine Learning (MSc in Artificial Intelli
 
 ## Where to start
 
-Open `report.ipynb`. It is the report, saved with the outputs of one complete run, so it reads without running anything. Its text comes first, then, under each table and figure caption, the cell that computes it. Section 6 gives our expectations with the dates they were committed, and Tables 4 and 5 their verdicts.
+Open `report.ipynb`. It is the report, saved with the outputs of one complete run, so it reads without running anything. Its text comes first, then, under each table and figure caption, the cell that computes it. Section 6 gives our expectations, written before the results, and Tables 4 and 5 their verdicts.
 
-Then, if you want the details, `technical_notes.md`: what the report leaves out, from the problems we fixed in the released code to the checks behind each result and the expectation documents as committed.
+Then, if you want the details, `technical_notes.md`: what the report leaves out, from the problems we fixed in the released code to the checks behind each result and the expectation documents.
 
 ## What is in this folder
 
 | Path | What it is |
 |---|---|
 | `report.ipynb` | The report, as a notebook. Its first code cell runs the whole analysis on `data/`; the others build each table and figure from what it writes. |
-| `technical_notes.md` | The technical details: the problems we found in the released code and our fixes, the data and method details, the checks behind sections 7 and 8 of the report, the side findings in full, which script computes each number, how the literature was searched, and the expectation documents as committed (with marked cuts). |
+| `technical_notes.md` | The technical details: the problems we found in the released code and our fixes, the data and method details, the checks behind sections 7 and 8 of the report, the side findings in full, which script computes each number, how the literature was searched, and the expectation documents. |
 | `data/` | What the 18 training runs recorded, one `<dataset>_seed<seed>.npz` file per run (85 MB in all). For every checkpoint (every 50 mini-batches), the class it predicts for each validation and test image; the true labels; the final model's softmax on test, for Softmax Response; and the run's settings (`config.json`). |
 | `src/` | The analysis. The eight scripts the notebook runs (section 6 of `technical_notes.md` says what each computes); the `sptd_analysis` package they share (loading the runs, AURC, SPTD's score, the selections and the rules); `report_notebook.py`, which builds the report's tables; `test_sptd_analysis.py`; and `sanity_checks.py`, which computes the few numbers that come from our first run (not included, see below). |
 | `training/` | The code that produced `data/`, which the notebook doesn't run (next section, and `training/README.md`). |

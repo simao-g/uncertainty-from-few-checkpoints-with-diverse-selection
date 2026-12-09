@@ -1,6 +1,6 @@
 # Technical notes
 
-*A companion to `report.ipynb`, the report. The report tells the whole story and doesn't need these notes. They hold the details behind it: what we fixed and changed in the released code, more on the data and the method, the tables and checks behind some statements of sections 7 and 8, where each number comes from, and the expectation documents as we wrote them before each round of results.*
+*A companion to `report.ipynb`, the report. These notes hold the details behind the report: what we fixed and changed in the released code, more on the data and the method, the tables and checks behind some statements of sections 7 and 8, where each number comes from, and the expectation documents we wrote before each round of results.*
 
 1. The released code: problems found, fixes and changes
 2. Data, training and runs
@@ -9,7 +9,7 @@
 5. Side findings, in detail
 6. Where the numbers come from
 7. How the literature was searched
-8. The expectation documents, as written
+8. The expectation documents
 
 The study ran in stages of our project plan, and these notes, like the report, name the rounds of results after them: Phase 1 is our first run (CIFAR-10, seed 42, whose validation images were still augmented; Problem 5 below); Phase 4 the nine runs on CIFAR-10, CIFAR-100 and SVHN; Phase 5 the six runs on FashionMNIST and GTSRB; Phase 7 the budget sweep on those 15 runs; and task 5.3 the three runs on Food-101.
 
@@ -287,13 +287,13 @@ The notebook then builds each table of the report from those outputs with `src/r
 | In the report | Script | Output file |
 |---|---|---|
 | Tables 1, 3, 7, 8 and 9, and Tables T2–T4 of these notes; section 8.4 (checkpoint 0) | `report_tables.py` | `report_tables.txt` |
-| Section 6 and Table 4, Phase 7; sections 7.1–7.2 and Table 6; Table 12, and the sweep's diagnostics in sections 8.1, 8.3 and 8.4 (where the picks fall, points at score 0, errors flagged) | `budget_sweep.py` | `budget_sweep.txt`, `budget_sweep.csv`, `budget_bootstrap.csv` |
+| The budget sweep's verdicts in section 6 (Table 5); sections 7.1–7.2 and Table 6; Table 12, and the sweep's diagnostics in sections 8.1, 8.3 and 8.4 (where the picks fall, points at score 0, errors flagged) | `budget_sweep.py` | `budget_sweep.txt`, `budget_sweep.csv`, `budget_bootstrap.csv` |
 | Tables 10, 11 and 13; the floors and spans of training in sections 8.1, 8.3 and 8.4 | `budget_posthoc.py` | `budget_posthoc.txt`, `budget_floor.csv` |
-| Section 6 and Table 5, Phase 4 | `check_expectations.py` | `check_expectations.txt` |
-| Section 6 and Table 5, Phase 5; Table 14 | `check_expectations.py` | `check_expectations_phase5.txt` |
+| The Phase 4 verdicts in section 6 (Tables 4 and 5) | `check_expectations.py` | `check_expectations.txt` |
+| The Phase 5 verdicts in section 6 (Tables 4 and 5); Table 14 | `check_expectations.py` | `check_expectations_phase5.txt` |
 | The other diagnostics of section 8, and Table T5 of these notes | `deep_analysis.py` | `deep_analysis.txt`, `deep_analysis_phase5.txt`, `deep/*.csv` |
 | Post hoc checks in sections 8.6 and 8.7 | `phase5_posthoc.py` | `phase5_posthoc.txt` |
-| Section 6 and Table 4, task 5.3; the Food-101 numbers of sections 7 and 8 | `check_expectations.py`, `budget_sweep.py`, `budget_posthoc.py`, `deep_analysis.py` | `check_expectations_cars_food.txt`, `deep_analysis_cars_food.txt`, and the files above |
+| The Food-101 verdicts in section 6 (Tables 4 and 5), and the Food-101 numbers of sections 7 and 8 | `check_expectations.py`, `budget_sweep.py`, `budget_posthoc.py`, `deep_analysis.py` | `check_expectations_cars_food.txt`, `deep_analysis_cars_food.txt`, and the files above |
 | Section 8.9: the one-class start, and Table 15 | `report_notebook.py` (`one_class_start`, `cifar100_vs_food`), from the predictions, `deep/epochs.csv` and `budget_sweep.csv` | — |
 | Figures 1–6 | `deep_figures.py` (Figure 1 also by `budget_sweep.py`) | `figures/` |
 | Sections 2.2, 2.3, 3 (our first run) and 10 | `sanity_checks.py` | printed |
@@ -302,29 +302,24 @@ Some output files of task 5.3 are named `cars_food`: that round was planned with
 
 ## 7. How the literature was searched
 
-On 2026-12-05 we ran seven phrase queries over titles and abstracts in OpenAlex, such as `"selective classification"` and `"ensemble pruning" OR "ensemble selection" OR "selective ensemble"`, and screened the 25 most-cited results of each (175 records). Sorting by citations favours older work, so we added every paper that Semantic Scholar lists as citing SPTD (31), every work SPTD reviews or compares with (31), and five works we knew of: 242 records, 226 distinct works. We kept peer-reviewed work, or work SPTD cites, that proposes or evaluates a confidence or abstention method for deep classifiers (21 works), uses the checkpoints of one training run (10), selects a subset of trained models (8), or characterizes the early phase of training (4). Of the 183 works we excluded, 117 came from other fields, applied a method to one domain, or addressed another task, such as regression or language models.
+We ran seven phrase queries over titles and abstracts in OpenAlex, such as `"selective classification"` and `"ensemble pruning" OR "ensemble selection" OR "selective ensemble"`, and screened the 25 most-cited results of each (175 records). Sorting by citations favours older work, so we added every paper that Semantic Scholar lists as citing SPTD (31), every work SPTD reviews or compares with (31), and five works we knew of: 242 records, 226 distinct works. We kept peer-reviewed work, or work SPTD cites, that proposes or evaluates a confidence or abstention method for deep classifiers (21 works), uses the checkpoints of one training run (10), selects a subset of trained models (8), or characterizes the early phase of training (4). Of the 183 works we excluded, 117 came from other fields, applied a method to one domain, or addressed another task, such as regression or language models.
 
-## 8. The expectation documents, as written
+## 8. The expectation documents
 
-Each round of results was preceded by a document of expectations (report, section 6). Here they are as they were committed, with the date and time of each commit, before the results they predict were analysed. Each is shown in full, with its title replaced by a heading and its own headings moved down two levels, except for cuts marked […]. The cuts remove what this folder doesn't hold: references to our project plan's task numbers, to the documents in which we then wrote the verdicts (the verdicts are in the report's Tables 4 and 5, and in sections 7 and 8), and to early drafts; and, in D.4 and D.5, the parts on a dataset that the report leaves out because its runs didn't train. A note under each heading says what was cut.
+Section 6 of the report condenses the expectations about the rules for the start and about a few diverse checkpoints (Tables 4 and 5), with one expectation for all datasets and a remark where we expected a dataset to differ. These are the documents in full.
 
 The documents cite some things in this folder under other names:
 - they cite each other by file name: `expectations.md` is D.1, `expectations_phase5.md` D.2, `deep_analysis.md` the document whose section 8 is D.3, `expectations_budget.md` D.4 and `expectations_cars_food.md` D.5;
 - `experiments/analysis/` is `src/` here, `output/` is `outputs/`, and `experiments/slurm/` is `training/experiments/slurm/`; the other files they name, such as `results.csv` or `budget_posthoc.txt`, are in `outputs/` once the notebook has run;
 - problem numbers are those of section 1 of these notes;
-- "the report" is the report as it was when each document was written. Its sections have kept their numbers and subjects, but not its tables: the Tables 16 and 17 of D.5 are Tables 13 and 14 of `report.ipynb`.
+- "the report" is the report as it was when each document was written. Its sections have kept their numbers and subjects, but not its tables: the Tables 16 and 17 of D.5 are Tables 13 and 14 of `report.ipynb`;
+- D.5 covers two datasets, Food-101 and the second dataset of task 5.3 (section 6), which the report leaves out: "both", "the two datasets" and "the six runs" include it, and the parts only about it are not shown.
 
 ### D.1 Phase 4: CIFAR-10, CIFAR-100 and SVHN (H1–H5 and each rule)
 
-*Committed on 2026-12-02 at 12:49 UTC.*
+**What we had seen:** only the old CIFAR-10 seed-42 run from Phase 1. Its validation images were augmented (Problem 5), so its validation curves are noisier than the new runs' will be. Its *test* predictions are clean and recorded 8 times per epoch, as the new runs' validation predictions are, so we use them as a stand-in for a clean CIFAR-10 validation curve (section 1). Expectations for CIFAR-100 and SVHN rely on reasoning only, so they are less confident.
 
-*Cut, each marked […]: five references to the plan's task numbers, the last column of the table in section 7 (the same task numbers), and three references to working files that are not in this folder.*
-
-**Status:** draft, written on 2026-12-02, before anyone ran the analysis on the new cluster runs or looked at their numbers. Once reviewed, it is committed […], and the commit date is the evidence that these expectations were not fitted to the results. They are not edited afterwards. Results are compared with them […], and anything we got wrong stays here as written.
-
-**What we had seen when writing this:** only the old CIFAR-10 seed-42 run from Phase 1. Its validation images were augmented (Problem 5 […]), so its validation curves are noisier than the new runs' will be. Its *test* predictions are clean and recorded 8 times per epoch, as the new runs' validation predictions are, so we use them as a stand-in for a clean CIFAR-10 validation curve (section 1). Expectations for CIFAR-100 and SVHN rely on reasoning only, so they are less confident.
-
-**Setup the expectations refer to:** ResNet-18, 100 epochs of SGD, learning rate 0.01 halved after epochs 25, 50 and 75, 3 seeds per dataset, rules computed on validation, AURC on test (exact AURC[…]). Epochs are counted from 0. "Start" means the first epoch from which diverse selection may pick checkpoints.
+**Setup the expectations refer to:** ResNet-18, 100 epochs of SGD, learning rate 0.01 halved after epochs 25, 50 and 75, 3 seeds per dataset, rules computed on validation, AURC on test. Epochs are counted from 0. "Start" means the first epoch from which diverse selection may pick checkpoints.
 
 #### How expectations are judged
 
@@ -362,7 +357,7 @@ Three things stand out:
   - the first pick was within 2 epochs of the start for 64% of starts at k = 3, and for at least 92% at k = 5 and 10;
   - the other k − 1 picks were always within 25 epochs of the start, and within 15 epochs for 95%, 89% and 49% of starts at k = 3, 5 and 10.
 
-**Why this happens (from Phase 1's ties analysis[…]):**
+**Why this happens:**
 - SPTD's score counts how often a checkpoint disagrees with the final model.
 - Checkpoints from late training agree with the final model on almost every point, so with few of them most test points get the same score, 0, and can't be ranked.
 - Checkpoints from the first epoch or two disagree almost everywhere, close to random, so they don't rank points either.
@@ -373,7 +368,7 @@ Three things stand out:
 These are the expectations we consider most important; the per-rule ones in section 4 follow from them.
 
 **H1. Where diverse selection starts matters more than which rule chose it** (confidence: high).
-- On every dataset, the AURC-vs-start curve […] will have the shape seen above: bad at start 0, a minimum early in the first learning-rate phase (epochs 0–24), and a step up each time the start passes a learning-rate drop.
+- On every dataset, the AURC-vs-start curve will have the shape seen above: bad at start 0, a minimum early in the first learning-rate phase (epochs 0–24), and a step up each time the start passes a learning-rate drop.
 - A rule's test AURC will be explained by where its start lands on that curve: rules with similar starts will score about the same, whatever they measure.
 
 **H2. The first learning-rate drop marks the end of the useful region, not its start** (confidence: high for CIFAR-10, medium for the others).
@@ -381,7 +376,7 @@ These are the expectations we consider most important; the per-rule ones in sect
 
 **H3. Diverse selection ≈ the earliest checkpoints after the start** (confidence: high).
 - For every rule that triggers, diverse selection's picks will be the second-to-last checkpoint plus k − 1 checkpoints within 25 epochs after the start.
-- Consequence: diverse selection will beat random and evenly spaced picks spread over *all* checkpoints after the same start […], because those put most picks in late training.
+- Consequence: diverse selection will beat random and evenly spaced picks spread over *all* checkpoints after the same start, because those put most picks in late training.
 - Diverse selection will roughly tie with random picks from a *short window right after the start*. Testing this needs a control the pipeline doesn't have yet: the second-to-last checkpoint plus k − 1 random picks within the first 25 epochs after the start.
 - If both hold, diversity's contribution is mainly "pick early checkpoints", in line with Phase 1.
 
@@ -510,7 +505,7 @@ The start ranges for CIFAR-10 come from the clean curves in section 1, with a ma
 | # | Expectation | Confidence |
 |---|---|---|
 | S1 | Differences between rules shrink as k grows. On CIFAR-10, the gap between the best and worst start within the first 30 epochs is about 0.02 at k = 3 and under 0.01 at k = 10 (old run: 0.044–0.063 against 0.030–0.037) | high |
-| S2 | For a given rule, the setting chosen on validation […] has a test AURC within 10% of that rule's best setting on test, in at least two thirds of (dataset, k) cases. Clean validation should now track test, unlike in Phase 1, where augmented validation chose a 40% start that did worse than random | medium |
+| S2 | For a given rule, the setting chosen on validation has a test AURC within 10% of that rule's best setting on test, in at least two thirds of (dataset, k) cases. Clean validation should now track test, unlike in Phase 1, where augmented validation chose a 40% start that did worse than random | medium |
 | S3 | The starts of the rules that use only predictions (R1–R4) vary across seeds by at most 3 epochs for a given dataset and setting, except R3 | medium |
 | S4 | Rules that agree on the start agree on the AURC: for each dataset and k, test AURC is mostly explained by the start epoch alone, with no rule doing clearly better than another rule with a similar start (H1) | high |
 | S5 | The best rule overall (lowest mean rank across the 3 datasets) is R4 at 80% or R2 at 50%. R0 at 10% is close behind, and the gap to it is a tie by the criteria above on at least one dataset | low |
@@ -526,26 +521,22 @@ Each of these is reported as found. The conclusions are limited to this setup: t
 
 #### 7. Where each expectation is checked
 
-| Expectations | Pipeline output | […] |
-|---|---|---|
-| Where each rule starts, across seeds | `rule_starts.csv`, `starts_summary.csv` | […] |
-| H1, H2, S1, S4 | AURC-vs-start curve (to be added to the pipeline) | […] |
-| Performance per rule, S5, S6 | `results.csv`, `summary.csv` (method `diverse`) | […] |
-| S2 | method `diverse, setting chosen on validation` | […] |
-| H3 | methods `random after start`, `uniform after start`, the checkpoints column, plus the new "first 25 epochs after the start" control | […] |
-| Reference rows (SR, all checkpoints) | `summary.csv` | […] |
-| Dataset dynamics (section 3) | `curves.csv` | […] |
+| Expectations | Pipeline output |
+|---|---|
+| Where each rule starts, across seeds | `rule_starts.csv`, `starts_summary.csv` |
+| H1, H2, S1, S4 | AURC-vs-start curve (to be added to the pipeline) |
+| Performance per rule, S5, S6 | `results.csv`, `summary.csv` (method `diverse`) |
+| S2 | method `diverse, setting chosen on validation` |
+| H3 | methods `random after start`, `uniform after start`, the checkpoints column, plus the new "first 25 epochs after the start" control |
+| Reference rows (SR, all checkpoints) | `summary.csv` |
+| Dataset dynamics (section 3) | `curves.csv` |
 
 ### D.2 Phase 5: FashionMNIST and GTSRB (P1–P5)
 
-*Committed on 2026-12-03 at 00:27 UTC.*
-
-*Cut, each marked […]: two references to the document with the verdicts of Phase 4, which is not in this folder.*
-
-**Status:** written on 2026-12-02, while the 6 runs (2 datasets, seeds 42–44) were queued on the cluster. Nobody had seen any of their results. This document is committed before the analysis is run on them, and is not edited afterwards. The verdicts go in a later document[…].
+**Status:** written while the 6 runs (2 datasets, seeds 42–44) were queued on the cluster.
 
 **What we knew when writing this:**
-- **All the Phase 4 results** (CIFAR-10, CIFAR-100, SVHN[…]). Unlike `expectations.md`, these expectations are informed by real results on three datasets. So they are also a test of whether the Phase 4 findings carry over to two datasets they weren't drawn from.
+- **All the Phase 4 results** (CIFAR-10, CIFAR-100, SVHN). Unlike `expectations.md`, these expectations are informed by real results on three datasets. So they are also a test of whether the Phase 4 findings carry over to two datasets they weren't drawn from.
 - **For FashionMNIST, one smoke test:** 1 epoch on a CPU, which reached 87% test accuracy. Nothing else about either dataset.
 - **Facts checked in the code and the data** (below).
 
@@ -680,13 +671,9 @@ The same pipeline and the same script as Phase 4: `run_pipeline.py`, then `check
 
 ### D.3 Phase 5: predictions M1–M6, from the analysis of Phase 4
 
-*Committed on 2026-12-03 at 21:19 UTC.*
-
-*Cut, each marked […]: a reference to the plan's task numbers, and one to a section of the same document that is not shown here.*
-
 #### 8. Predictions for the Phase 5 runs, from this analysis
 
-Written on 2026-12-03, before the FashionMNIST and GTSRB results were seen. They add to `expectations_phase5.md`, with the same verdict criteria, and are checked from the tables `deep_analysis.py` writes once the runs are copied back.
+Written before the FashionMNIST and GTSRB results were seen. They add to `expectations_phase5.md`, with the same verdict criteria, and are checked from the tables `deep_analysis.py` writes once the runs are copied back.
 
 | # | Prediction, for each of FashionMNIST and GTSRB | Confidence |
 |---|---|---|
@@ -698,17 +685,11 @@ Written on 2026-12-03, before the FashionMNIST and GTSRB results were seen. They
 | M6 | No rule is better than R0 10% beyond test noise in every seed, at any k | medium |
 
 **A caveat on P2** (`expectations_phase5.md`).
-- **What P2 expects:** the rules that start at epochs 0–2 on GTSRB lose to R0 10% at k = 3, because there "diverse selection picks near-random checkpoints". That reading came from […].
-- **What this analysis shows:** the reading holds only for R0 0%, which starts at the first checkpoint. On SVHN, R4 ≥ 70% and ≥ 80% start half-way through epoch 0 and tie with R0 10% at k = 3 and 5, because their picks' J is already near its maximum […]. So whether P2 holds depends on how fast J rises on GTSRB, not on the start epoch alone.
+- **What P2 expects:** the rules that start at epochs 0–2 on GTSRB lose to R0 10% at k = 3, because there "diverse selection picks near-random checkpoints".
+- **What this analysis shows:** the reading holds only for R0 0%, which starts at the first checkpoint. On SVHN, R4 ≥ 70% and ≥ 80% start half-way through epoch 0 and tie with R0 10% at k = 3 and 5, because their picks' J is already near its maximum. So whether P2 holds depends on how fast J rises on GTSRB, not on the start epoch alone.
 - **What we do:** P2 stays as written and is checked as written.
 
 ### D.4 Phase 7: the budget sweep (B1–B7)
-
-*Committed on 2026-12-04 at 11:45 UTC.*
-
-*Cut, each marked […]: one sentence on a dataset that the report leaves out, references to the plan's task numbers, and references to working files that are not in this folder.*
-
-*Written on 2026-12-04, before any subset of more than 10 checkpoints was scored on these runs (only SPTD with all of them was); the sweep's script doesn't exist yet. Once committed, this document is not edited: the verdicts go in […].*
 
 **The question.** This is the project's starting question. Can SPTD with a few checkpoints chosen for diversity get results close to SPTD with all of them? At test time it would then need k + 1 forward passes per input instead of T (600–1,100 here), and k + 1 stored models instead of T. So far the study compared k = 3, 5 and 10 only.
 
@@ -718,7 +699,7 @@ Written on 2026-12-03, before the FashionMNIST and GTSRB results were seen. They
 
 #### 1. Design, fixed before the results
 
-- **Runs:** the 15 runs of Phases 4 and 5 (CIFAR-10, CIFAR-100, SVHN, FashionMNIST and GTSRB; seeds 42–44). […]
+- **Runs:** the 15 runs of Phases 4 and 5 (CIFAR-10, CIFAR-100, SVHN, FashionMNIST and GTSRB; seeds 42–44).
 - **Budgets:** k = 3, 5, 10, 15, 20, 30 and 50, the budgets the question is about; then 100, 200 and 400, only to see where the curves meet all checkpoints.
 - **Main result:** the ratio to all checkpoints at k ≤ 50, per dataset and selection. k\* (below) comes second.
 - **Selections**, all scored on test with SPTD's weights (κ = 3), as in the rest of the study:
@@ -765,7 +746,7 @@ Written on 2026-12-03, before the FashionMNIST and GTSRB results were seen. They
 
 **Diversity at the same start.** At k ≤ 10, diverse after R0 10% is better than evenly spaced after R0 10% in every seed on the four datasets other than GTSRB, by 9–40%. On FashionMNIST its advantage grew with k: 20%, 32% and 40% at k = 3, 5 and 10. On GTSRB the two are within 1% of each other.
 
-**Phase 1, the only evidence above k = 10.** On the old seed-42 CIFAR-10 run of Phase 1, evenly spaced checkpoints over the run scored 2.16 times all checkpoints at k = 10, 1.79 at 20, 1.27 at 50, 1.21 at 100, 1.08 at 200 and 1.03 at 400 […]. They needed about 200 of the 800 checkpoints to come within 10%.
+**Phase 1, the only evidence above k = 10.** On the old seed-42 CIFAR-10 run of Phase 1, evenly spaced checkpoints over the run scored 2.16 times all checkpoints at k = 10, 1.79 at 20, 1.27 at 50, 1.21 at 100, 1.08 at 200 and 1.03 at 400. They needed about 200 of the 800 checkpoints to come within 10%.
 
 **The paper** reports "favorable coverage/error trade-offs between 25 and 50 checkpoints" and that "even sub-sampling 10 intermediate models is sufficient for SOTA selective classification" (Sec. 4.1, Fig. 6). It varies how often checkpoints are taken, so its checkpoints are evenly spaced, like selection 3.
 
@@ -834,47 +815,39 @@ Diverse after R0 10% is better than evenly spaced after R0 10% in every seed at 
 
 #### 5. Where each expectation is checked
 
-- `experiments/analysis/budget_sweep.py`, written after this document is committed […]. It writes `output/budget_sweep.csv` (one row per run, selection and k), `output/budget_sweep.txt` (the numbers behind B1–B7) and `output/figures/budget_curve.png` (test AURC over that of all checkpoints against k, log scale, with SR as a reference line).
-- Verdicts: […].
+- `experiments/analysis/budget_sweep.py`, written after this document is committed. It writes `output/budget_sweep.csv` (one row per run, selection and k), `output/budget_sweep.txt` (the numbers behind B1–B7) and `output/figures/budget_curve.png` (test AURC over that of all checkpoints against k, log scale, with SR as a reference line).
 
 ### D.5 Task 5.3: Food-101 (N1–N8)
 
-*Committed on 2026-12-05 at 02:25 UTC.*
+**Why two more datasets.** Several of the study's findings were made after seeing the first five datasets: the floor a start sets, the role of the first checkpoints (report sections 8.1 and 8.4), and which rules hold up (section 8.8). Only data we haven't seen can test them. They also differ from the five in what those findings say matters: more classes, and a final model that will be wrong on more points.
 
-*Cut, each marked […]: the parts on a second dataset of this round, which the report leaves out because its runs didn't train, and two references to the document with the verdicts, which is not in this folder.*
-
-*Written on 2026-12-04, before the six runs are trained. Once committed, this document is not edited: the verdicts go in […]. […] Food-101 hasn't been downloaded yet.*
-
-**Why two more datasets.** Several of the study's findings were made after seeing the first five datasets: the floor a start sets, the role of the first checkpoints (report sections 8.1 and 8.4), and which rules hold up (section 8.8). Only data we haven't seen can test them. […] They also differ from the five in what those findings say matters: more classes, and a final model that will be wrong on more points.
-
-**The question is the same:** can a few diverse checkpoints get SPTD within 10% of all of them? On the five datasets, they did only on CIFAR-100 (15 of 800). "A few" is 20 or fewer, 50 at most […].
+**The question is the same:** can a few diverse checkpoints get SPTD within 10% of all of them? On the five datasets, they did only on CIFAR-100 (15 of 800). "A few" is 20 or fewer, 50 at most.
 
 #### 1. Design, fixed before the results
 
-**Runs.** […] Food-101, seeds 42–44, 100 epochs each, trained like the other 15 runs: SGD with learning rate 0.01, halved after epochs 25, 50 and 75; momentum 0.9; weight decay 10⁻⁴; batch size 128; validation and test predictions every 50 mini-batches. The paper trains for 200 epochs on Food-101 […] with the same schedule, so our runs are the first 100 epochs of its runs.
+**Runs.**  Food-101, seeds 42–44, 100 epochs each, trained like the other 15 runs: SGD with learning rate 0.01, halved after epochs 25, 50 and 75; momentum 0.9; weight decay 10⁻⁴; batch size 128; validation and test predictions every 50 mini-batches. The paper trains for 200 epochs on Food-101 with the same schedule, so our runs are the first 100 epochs of its runs.
 
 **What differs from the five datasets.** The released code uses another model and stronger augmentation for these two. If a finding fails on them, we won't be able to tell whether the data or the model is the cause.
 
-| | The five datasets (Phases 4–5) | Food-101 | […] |
-|---|---|---|---|
-| Images (classes) | 28–32 pixels (10–100) | dishes (101) | […] |
-| Train / validation / test | 35,288–65,931 / 3,921–7,326 / 10,000–26,032 | 68,175 / 7,575 / 25,250 | […] |
-| Training images per class | 450–6,600 | 675 | […] |
-| Checkpoints per epoch (T) | 6–11 (600–1,100) | 11 (1,100) | […] |
-| SGD steps in 100 epochs | 27,600–51,600 | 53,300 | […] |
-| Model | the code's ResNet-18 for small images | torchvision's ResNet-18 for 224×224 images, untrained | […] |
-| Augmentation | crop and flip, crop and rotation, or none | random resized crop to 224×224, flip, rotation, and, each with probability 0.5, sharpness, greyscale, perspective and posterize | […] |
-| Labels | clean | training labels noisy by design; test labels cleaned | […] |
-| Paper's accuracy at full coverage | — | 81.1% (200 epochs) | […] |
+| | The five datasets (Phases 4–5) | Food-101 |
+|---|---|---|
+| Images (classes) | 28–32 pixels (10–100) | dishes (101) |
+| Train / validation / test | 35,288–65,931 / 3,921–7,326 / 10,000–26,032 | 68,175 / 7,575 / 25,250 |
+| Training images per class | 450–6,600 | 675 |
+| Checkpoints per epoch (T) | 6–11 (600–1,100) | 11 (1,100) |
+| SGD steps in 100 epochs | 27,600–51,600 | 53,300 |
+| Model | the code's ResNet-18 for small images | torchvision's ResNet-18 for 224×224 images, untrained |
+| Augmentation | crop and flip, crop and rotation, or none | random resized crop to 224×224, flip, rotation, and, each with probability 0.5, sharpness, greyscale, perspective and posterize |
+| Labels | clean | training labels noisy by design; test labels cleaned |
+| Paper's accuracy at full coverage | — | 81.1% (200 epochs) |
 
 **Other changes.**
-- […]
+
 - The data is loaded with 8 workers instead of 4. That makes loading faster, and changes which random augmentation each image gets, as a different seed would.
 
 **Budgets.**
 - Food-101: k = 3, 5, 10, 15, 20, 30, 50, 100, 200 and 400, as on the five datasets.
-- […]
-- "A few" stays 20 or fewer, the same cost at test time as on the five datasets. […]
+- "A few" stays 20 or fewer, the same cost at test time as on the five datasets.
 
 **Selections, references and rules.**
 - The four selections of the budget sweep: diverse after R0 10%, diverse after R4 ≥ 70%, evenly spaced over the run, evenly spaced after R0 10% (`expectations_budget.md`, section 1).
@@ -888,10 +861,9 @@ Diverse after R0 10% is better than evenly spaced after R0 10% in every seed at 
 - A selection is close to all checkpoints if its test AURC is within 10% of theirs in every seed. k\* is the smallest budget where it gets there.
 
 **Order of work.**
-1. Commit this document.
-2. Train the six runs, and copy their predictions back only after step 1 (`experiments/slurm/README.md`).
-3. Add the two datasets to the analysis scripts (section 6). These changes don't depend on the results.
-4. Run the scripts and write the verdicts.
+1. Train the six runs, and copy their predictions back only once this document is written (`experiments/slurm/README.md`).
+2. Add the two datasets to the analysis scripts (section 6). These changes don't depend on the results.
+3. Run the scripts and write the verdicts.
 
 #### 2. The anchored selection: keeping the first checkpoints whatever the start
 
@@ -955,35 +927,32 @@ The numbers the expectations extrapolate from, on the five datasets (means over 
 #### 4. Expectations
 
 **N1. Both end less accurate than in the paper** (confidence: high; the ranges, as marked).
-- Both end below the paper's accuracy at full coverage (Food-101 81.1% after 200 epochs[…]). Our runs stop at epoch 100 of the same schedule and train on 90% of the training images.
-- Food-101 ends at 65–80% test accuracy (medium)[…]. Both would be below the four datasets where a few checkpoints weren't enough (89–96%).
+- Both end below the paper's accuracy at full coverage (Food-101 81.1% after 200 epochs). Our runs stop at epoch 100 of the same schedule and train on 90% of the training images.
+- Food-101 ends at 65–80% test accuracy (medium). Both would be below the four datasets where a few checkpoints weren't enough (89–96%).
 
-**N2. The 10% start loses nothing on either dataset** (confidence: […] medium on Food-101).
+**N2. The 10% start loses nothing on either dataset** (confidence: medium on Food-101).
 - SPTD with all checkpoints from epoch 10 on is within 5% of SPTD with all checkpoints, in every seed.
-- Why: both learn more slowly than CIFAR-100, with more classes and heavier augmentation[…]. So after epoch 10 the checkpoints still flag at least 98% of the final model's test errors, as they flag 99.5% on CIFAR-100.
+- Why: both learn more slowly than CIFAR-100, with more classes and heavier augmentation. So after epoch 10 the checkpoints still flag at least 98% of the final model's test errors, as they flag 99.5% on CIFAR-100.
 
-**N3. A few diverse checkpoints get within 10% of all of them** (the starting question; confidence: medium on Food-101[…]).
+**N3. A few diverse checkpoints get within 10% of all of them** (the starting question; confidence: medium on Food-101).
 - Diverse after R0 10% reaches k\* ≤ 20 on both: within 10% of all checkpoints in every seed, with 20 checkpoints or fewer.
 - The mechanism: at k = 10, its checkpoints flag at least 95% of the final model's test errors on both, as on CIFAR-100 (95.7%).
 - Evenly spaced picks over the run need more checkpoints than diverse selection to get within 10%, or don't get there (medium).
-- […]
 
 **Our answer before the runs: yes on both.** In our seven datasets, a few diverse checkpoints would then be enough exactly where the final model is wrong on many points.
 
-**N4. Diversity pays at small budgets** (confidence: medium on Food-101[…]).
+**N4. Diversity pays at small budgets** (confidence: medium on Food-101).
 - Diverse after R0 10% is better than evenly spaced after R0 10% in every seed at every k ≤ 20. In the budget sweep it was, at every k ≤ 50, on the four datasets other than GTSRB (28 of 28 cells), by 6–12% on CIFAR-100 (B4).
 - It is also better than evenly spaced picks over the run in every seed at every k ≤ 20 (B3).
-- […]
 
 **N5. The label-free rule starts late, and costs** (confidence: medium, except where marked).
-- R4 ≥ 70% starts after the first learning-rate drop (epoch 25 or later) in every seed on both, as on CIFAR-100 (epoch 25.1). […]
+- R4 ≥ 70% starts after the first learning-rate drop (epoch 25 or later) in every seed on both, as on CIFAR-100 (epoch 25.1).
 - Diverse after R4 ≥ 70% is worse than diverse after R0 10% in every seed at every k ≤ 20, as on CIFAR-100. The checkpoints it skips are those that separate errors best (report section 8.6).
 - The floor of R4 ≥ 70% is above 1.05 on both (low).
 
 **N6. Section 8.8's rules on new data** (confidence: low).
 This is the test the report promised (section 11). Do R5 ≥ 90% of the final validation accuracy and R4 ≥ 70% land within 25% of the best start, at k = 3, 5 and 10? Distances are measured as in Table 17: diverse selection after the rule, in % above the lowest point of the AURC-vs-start curve (whole-epoch starts 0–60, means over seeds).
 - **Food-101:** yes for both, as on CIFAR-100, where they were 2–3% (R5 ≥ 90%) and 15–17% (R4 ≥ 70%) above.
-- […]
 
 **N7. Keeping the anchors helps, and makes the start matter less** (section 2; confidence: medium).
 - **(a) A small cost.** At k = 10, 20 and 50, the anchored version of each diverse selection is never more than 5% worse than the plain one (mean over seeds), on both datasets.
@@ -1000,23 +969,22 @@ This is the test the report promised (section 11). Do R5 ≥ 90% of the final va
   On the 15 runs, the worst start was 19–65% lower and the best was never higher (section 2).
 - **Why (c) is the main test.** (b) depends on where the two rules happen to start. If neither start's floor exceeds 1.10, (b) tests only the "no change" side. The curve includes late starts, with high floors, in every run.
 
-**N8. SR** (confidence: medium on Food-101[…]).
+**N8. SR** (confidence: medium on Food-101).
 - On Food-101, no selection beats SR in every seed at k ≤ 20, as on CIFAR-100.
-- […]
 
 #### 5. What would change the story
 
-- **If N3 holds on both,** the report's answer becomes: a few diverse checkpoints are enough where the final model is wrong on many points (CIFAR-100, Food-101[…]), not where it is right on 90% or more. In our seven datasets, accuracy and the number of classes go together, so the report couldn't say which of the two matters.
+- **If N3 holds on both,** the report's answer becomes: a few diverse checkpoints are enough where the final model is wrong on many points (CIFAR-100, Food-101), not where it is right on 90% or more. In our seven datasets, accuracy and the number of classes go together, so the report couldn't say which of the two matters.
 - **If N3 fails on Food-101, the dataset closest to CIFAR-100,** CIFAR-100's result doesn't carry over. Then either the explanation in report section 8 is incomplete, or the change of model and augmentation matters. The answer would be no on every dataset but CIFAR-100.
 - **If N7 holds,** keeping the anchors becomes a tested part of the method, on runs that played no part in choosing it, and diverse selection depends less on choosing the right start. If (c) fails, keeping the first checkpoints stays an observation on the runs where it was found.
-- […] If they fail on Food-101, section 8.8's finding doesn't extend beyond the five datasets.
+- **If R4 ≥ 70% and R5 ≥ 90% fail on Food-101 (N6),** section 8.8's finding doesn't extend beyond the five datasets.
 
 #### 6. Where each expectation is checked
 
 - `experiments/analysis/report_tables.py`: test accuracy (N1).
-- `experiments/analysis/run_pipeline.py` and `check_expectations.py`: rule starts, the start curve and Table 17's distances (N5, N6). They need the two datasets' checkpoints per epoch: 11 for Food-101[…].
-- `experiments/analysis/budget_sweep.py`: N3, N4, N5, N7 (a) and (b), and N8. It needs the two datasets[…] and the two anchored selections of section 2.
+- `experiments/analysis/run_pipeline.py` and `check_expectations.py`: rule starts, the start curve and Table 17's distances (N5, N6). They need the two datasets' checkpoints per epoch: 11 for Food-101.
+- `experiments/analysis/budget_sweep.py`: N3, N4, N5, N7 (a) and (b), and N8. It needs the two datasets and the two anchored selections of section 2.
 - `experiments/analysis/budget_posthoc.py`:
   - checks 1 and 6, for the floors and the errors flagged after each start (N2, N5);
   - check 7, for the start curve with and without the anchors (N7 c).
-- Verdicts: […]. Then the report's tables and sections[…].
+

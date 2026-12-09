@@ -2,7 +2,8 @@
 references to files outside it.
 
 submission/ holds, besides what this script copies:
-    README.md, requirements.txt, slides.txt   written by hand
+    README.md, requirements.txt               written by hand
+    G4_presentation.pdf                       the slides
     report.ipynb, technical_notes.md          built by build_notebook.py; the notebook is then executed
     data/                                     written by export_data.py (task 8.3)
 This script (re)writes:

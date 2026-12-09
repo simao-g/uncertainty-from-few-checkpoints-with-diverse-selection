@@ -1,6 +1,6 @@
 # Technical notes
 
-*A companion to `report.ipynb`, the report. The report tells the whole story and doesn't need these notes. They hold the details behind it: what we fixed and changed in the released code, more on the data and the method, the tables and checks behind some statements of sections 7 and 8, where each number comes from, and the expectation documents as we wrote them before each round of results.*
+*A companion to `report.ipynb`, the report. These notes hold the details behind the report: what we fixed and changed in the released code, more on the data and the method, the tables and checks behind some statements of sections 7 and 8, where each number comes from, and the expectation documents we wrote before each round of results.*
 
 1. The released code: problems found, fixes and changes
 2. Data, training and runs
@@ -9,7 +9,7 @@
 5. Side findings, in detail
 6. Where the numbers come from
 7. How the literature was searched
-8. The expectation documents, as written
+8. The expectation documents
 
 The study ran in stages of our project plan, and these notes, like the report, name the rounds of results after them: Phase 1 is our first run (CIFAR-10, seed 42, whose validation images were still augmented; Problem 5 below); Phase 4 the nine runs on CIFAR-10, CIFAR-100 and SVHN; Phase 5 the six runs on FashionMNIST and GTSRB; Phase 7 the budget sweep on those 15 runs; and task 5.3 the three runs on Food-101.
 
@@ -287,13 +287,13 @@ The notebook then builds each table of the report from those outputs with `src/r
 | In the report | Script | Output file |
 |---|---|---|
 | Tables 1, 3, 7, 8 and 9, and Tables T2–T4 of these notes; section 8.4 (checkpoint 0) | `report_tables.py` | `report_tables.txt` |
-| Section 6 and Table 4, Phase 7; sections 7.1–7.2 and Table 6; Table 12, and the sweep's diagnostics in sections 8.1, 8.3 and 8.4 (where the picks fall, points at score 0, errors flagged) | `budget_sweep.py` | `budget_sweep.txt`, `budget_sweep.csv`, `budget_bootstrap.csv` |
+| The budget sweep's verdicts in section 6 (Table 5); sections 7.1–7.2 and Table 6; Table 12, and the sweep's diagnostics in sections 8.1, 8.3 and 8.4 (where the picks fall, points at score 0, errors flagged) | `budget_sweep.py` | `budget_sweep.txt`, `budget_sweep.csv`, `budget_bootstrap.csv` |
 | Tables 10, 11 and 13; the floors and spans of training in sections 8.1, 8.3 and 8.4 | `budget_posthoc.py` | `budget_posthoc.txt`, `budget_floor.csv` |
-| Section 6 and Table 5, Phase 4 | `check_expectations.py` | `check_expectations.txt` |
-| Section 6 and Table 5, Phase 5; Table 14 | `check_expectations.py` | `check_expectations_phase5.txt` |
+| The Phase 4 verdicts in section 6 (Tables 4 and 5) | `check_expectations.py` | `check_expectations.txt` |
+| The Phase 5 verdicts in section 6 (Tables 4 and 5); Table 14 | `check_expectations.py` | `check_expectations_phase5.txt` |
 | The other diagnostics of section 8, and Table T5 of these notes | `deep_analysis.py` | `deep_analysis.txt`, `deep_analysis_phase5.txt`, `deep/*.csv` |
 | Post hoc checks in sections 8.6 and 8.7 | `phase5_posthoc.py` | `phase5_posthoc.txt` |
-| Section 6 and Table 4, task 5.3; the Food-101 numbers of sections 7 and 8 | `check_expectations.py`, `budget_sweep.py`, `budget_posthoc.py`, `deep_analysis.py` | `check_expectations_cars_food.txt`, `deep_analysis_cars_food.txt`, and the files above |
+| The Food-101 verdicts in section 6 (Tables 4 and 5), and the Food-101 numbers of sections 7 and 8 | `check_expectations.py`, `budget_sweep.py`, `budget_posthoc.py`, `deep_analysis.py` | `check_expectations_cars_food.txt`, `deep_analysis_cars_food.txt`, and the files above |
 | Section 8.9: the one-class start, and Table 15 | `report_notebook.py` (`one_class_start`, `cifar100_vs_food`), from the predictions, `deep/epochs.csv` and `budget_sweep.csv` | — |
 | Figures 1–6 | `deep_figures.py` (Figure 1 also by `budget_sweep.py`) | `figures/` |
 | Sections 2.2, 2.3, 3 (our first run) and 10 | `sanity_checks.py` | printed |
@@ -302,14 +302,15 @@ Some output files of task 5.3 are named `cars_food`: that round was planned with
 
 ## 7. How the literature was searched
 
-On 2026-12-05 we ran seven phrase queries over titles and abstracts in OpenAlex, such as `"selective classification"` and `"ensemble pruning" OR "ensemble selection" OR "selective ensemble"`, and screened the 25 most-cited results of each (175 records). Sorting by citations favours older work, so we added every paper that Semantic Scholar lists as citing SPTD (31), every work SPTD reviews or compares with (31), and five works we knew of: 242 records, 226 distinct works. We kept peer-reviewed work, or work SPTD cites, that proposes or evaluates a confidence or abstention method for deep classifiers (21 works), uses the checkpoints of one training run (10), selects a subset of trained models (8), or characterizes the early phase of training (4). Of the 183 works we excluded, 117 came from other fields, applied a method to one domain, or addressed another task, such as regression or language models.
+We ran seven phrase queries over titles and abstracts in OpenAlex, such as `"selective classification"` and `"ensemble pruning" OR "ensemble selection" OR "selective ensemble"`, and screened the 25 most-cited results of each (175 records). Sorting by citations favours older work, so we added every paper that Semantic Scholar lists as citing SPTD (31), every work SPTD reviews or compares with (31), and five works we knew of: 242 records, 226 distinct works. We kept peer-reviewed work, or work SPTD cites, that proposes or evaluates a confidence or abstention method for deep classifiers (21 works), uses the checkpoints of one training run (10), selects a subset of trained models (8), or characterises the early phase of training (4). Of the 183 works we excluded, 117 came from other fields, applied a method to one domain, or addressed another task, such as regression or language models.
 
-## 8. The expectation documents, as written
+## 8. The expectation documents
 
-Each round of results was preceded by a document of expectations (report, section 6). Here they are as they were committed, with the date and time of each commit, before the results they predict were analysed. Each is shown in full, with its title replaced by a heading and its own headings moved down two levels, except for cuts marked […]. The cuts remove what this folder doesn't hold: references to our project plan's task numbers, to the documents in which we then wrote the verdicts (the verdicts are in the report's Tables 4 and 5, and in sections 7 and 8), and to early drafts; and, in D.4 and D.5, the parts on a dataset that the report leaves out because its runs didn't train. A note under each heading says what was cut.
+Section 6 of the report condenses the expectations about the rules for the start and about a few diverse checkpoints (Tables 4 and 5), with one expectation for all datasets and a remark where we expected a dataset to differ. These are the documents in full.
 
 The documents cite some things in this folder under other names:
 - they cite each other by file name: `expectations.md` is D.1, `expectations_phase5.md` D.2, `deep_analysis.md` the document whose section 8 is D.3, `expectations_budget.md` D.4 and `expectations_cars_food.md` D.5;
 - `experiments/analysis/` is `src/` here, `output/` is `outputs/`, and `experiments/slurm/` is `training/experiments/slurm/`; the other files they name, such as `results.csv` or `budget_posthoc.txt`, are in `outputs/` once the notebook has run;
 - problem numbers are those of section 1 of these notes;
-- "the report" is the report as it was when each document was written. Its sections have kept their numbers and subjects, but not its tables: the Tables 16 and 17 of D.5 are Tables 13 and 14 of `report.ipynb`.
+- "the report" is the report as it was when each document was written. Its sections have kept their numbers and subjects, but not its tables: the Tables 16 and 17 of D.5 are Tables 13 and 14 of `report.ipynb`;
+- D.5 covers two datasets, Food-101 and the second dataset of task 5.3 (section 6), which the report leaves out: "both", "the two datasets" and "the six runs" include it, and the parts only about it are not shown.
